@@ -444,6 +444,8 @@ muse-recipes/
 
 Conventions Claude must follow: TypeScript everywhere (CDK, Lambdas, frontend, CLI). No console-created AWS resources except CDK bootstrap and the pre-existing Route 53 zone. Schema changes are additive only in v1 (never rename/delete a DynamoDB attribute in a deploy). No secrets in git — CI uses OIDC. Every handler validates input, logs structured JSON (no prompt content in logs), and returns a correlation ID. Every public page is server-rendered/static HTML with `og:` tags (SEO is the growth loop).
 
+**Web design (Yash, Dec 7): the web piece must look very aesthetic and minimal.** Clean, uncluttered, lots of whitespace, restrained typography and colour, no noisy cards or cluttered marketplace chrome. The template and its screenshots should be the hero, not the UI around them.
+
 ---
 
 ## 5. Implementation plan for Claude Code (milestones + acceptance criteria)
