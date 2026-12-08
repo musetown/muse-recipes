@@ -1,0 +1,5 @@
+# Prose is hand-wrapped; DESIGN.md is the build brief and is not reformatted.
+*.md
+package-lock.json
+dist/
+cdk.out/
