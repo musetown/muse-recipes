@@ -1,0 +1,76 @@
+:root {
+  --paper: #fbfaf8;
+  --ink: #16161a;
+  --quiet: #76767e;
+  --rule: #e6e4df;
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #111113;
+    --ink: #ededee;
+    --quiet: #8e8e96;
+    --rule: #26262a;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  width: min(100% - 3rem, 34rem);
+  margin-inline: auto;
+  padding-block: 6rem;
+}
+
+.mark {
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--quiet);
+}
+
+h1 {
+  margin-top: 2.5rem;
+  font-family: ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  font-size: clamp(1.75rem, 8vw, 3.25rem);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.lede {
+  margin-top: 1.75rem;
+  max-width: 30rem;
+  font-size: 1.0625rem;
+  color: var(--quiet);
+  text-wrap: pretty;
+}
+
+.status {
+  margin-top: 3.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.875rem;
+  color: var(--quiet);
+}
