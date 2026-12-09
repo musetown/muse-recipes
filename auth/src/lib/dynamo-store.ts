@@ -129,7 +129,7 @@ export class DynamoAuthStore implements AuthStore {
 
   async getClient(clientId: string, now: number): Promise<OAuthClient | undefined> {
     const result = await this.client.send(
-      new GetCommand({ TableName: this.tableName, Key: clientKey(clientId) }),
+      new GetCommand({ TableName: this.tableName, Key: clientKey(clientId), ConsistentRead: true }),
     );
     const ttl: unknown = result.Item?.ttl;
     if (typeof ttl === 'number' && ttl <= now) return undefined;

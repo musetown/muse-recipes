@@ -60,7 +60,7 @@ export function toRequest(event: APIGatewayProxyEventV2, requestId: string): Aut
     headers: Object.fromEntries(
       Object.entries(event.headers).map(([name, value]) => [name.toLowerCase(), value]),
     ),
-    cookies: parseCookies(event.cookies ?? []),
+    cookies: parseCookies((event.cookies ?? []).flatMap((value) => value.split(';'))),
     body: event.isBase64Encoded
       ? Buffer.from(event.body ?? '', 'base64').toString('utf8')
       : (event.body ?? ''),

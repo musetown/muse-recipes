@@ -232,7 +232,13 @@ export async function session(deps: AuthDeps, request: AuthRequest): Promise<Aut
     deps.store.getSession(principal.sub, principal.sessionId),
     deps.store.getUser(principal.sub),
   ]);
-  if (!current || current.revokedAt !== undefined || !user || user.deletedAt !== undefined) {
+  if (
+    !current ||
+    current.revokedAt !== undefined ||
+    current.expiresAt <= seconds(deps.now()) ||
+    !user ||
+    user.deletedAt !== undefined
+  ) {
     return unauthenticated();
   }
   return json(200, {
@@ -291,7 +297,6 @@ export function logRefreshFailure(
     level: result.reason === 'reuse' ? 'warn' : 'info',
     event: 'auth.refresh.refused',
     reason: result.reason,
-    sub: result.sub,
-    sessionId: result.sessionId,
+    // A refused refresh token can contain attacker-chosen IDs or personal data.
   });
 }

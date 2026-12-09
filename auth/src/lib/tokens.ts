@@ -22,24 +22,35 @@ export interface TokenSet {
 const seconds = (date: Date) => Math.floor(date.getTime() / 1000);
 
 /**
- * A refresh token is random and means nothing by itself: `mrr.<user>.<session>.<secret>`.
+ * A refresh token is random: `mrr.<user>.<session>.<proof>.<secret>`.
  * The first two parts only say which item to read; the table holds a hash of
- * the whole token, so a copy of the table cannot be used to sign in.
+ * the whole token and its stable proof, so a copy of the table cannot sign in.
+ * The proof authenticates reuse/revocation even after rotation: knowing the
+ * public user/session IDs in an access JWT cannot be used to end a session.
  */
 const REFRESH_PREFIX = 'mrr';
 
-function newRefreshToken(sub: string, sessionId: string): string {
-  return [REFRESH_PREFIX, base64url(sub), sessionId, randomToken()].join('.');
+function newRefreshToken(sub: string, sessionId: string, proof: string): string {
+  return [REFRESH_PREFIX, base64url(sub), sessionId, proof, randomToken()].join('.');
 }
 
-function parseRefreshToken(token: string): { sub: string; sessionId: string } | undefined {
+function parseRefreshToken(
+  token: string,
+): { sub: string; sessionId: string; proof: string } | undefined {
   if (token.length > 1024) return undefined;
-  const [prefix, encodedSub, sessionId, secret, ...extra] = token.split('.');
-  if (prefix !== REFRESH_PREFIX || !encodedSub || !sessionId || !secret || extra.length > 0) {
+  const [prefix, encodedSub, sessionId, proof, secret, ...extra] = token.split('.');
+  if (
+    prefix !== REFRESH_PREFIX ||
+    !encodedSub ||
+    !sessionId ||
+    !proof ||
+    !secret ||
+    extra.length > 0
+  ) {
     return undefined;
   }
   const sub = fromBase64url(encodedSub);
-  return sub ? { sub, sessionId } : undefined;
+  return sub ? { sub, sessionId, proof } : undefined;
 }
 
 /** The access JWT (RFC 9068 claims): who, for which resource, with which scopes and role. */
@@ -88,7 +99,8 @@ export async function startSession(
 ): Promise<TokenSet | undefined> {
   const now = seconds(deps.now());
   const sessionId = input.sessionId ?? randomToken(16);
-  const refreshToken = newRefreshToken(input.user.sub, sessionId);
+  const proof = randomToken();
+  const refreshToken = newRefreshToken(input.user.sub, sessionId, proof);
   const session: Session = {
     sub: input.user.sub,
     sessionId,
@@ -96,6 +108,7 @@ export async function startSession(
     audience: input.audience,
     scope: input.scope,
     tokenHash: sha256(refreshToken),
+    refreshProofHash: sha256(proof),
     authTime: input.authTime,
     createdAt: now,
     lastUsedAt: now,
@@ -155,6 +168,7 @@ export async function refreshSession(
   if (session.revokedAt !== undefined) return fail('revoked');
   if (session.expiresAt <= now) return fail('expired');
   if (session.clientId !== input.clientId) return fail('wrong_client');
+  if (!safeEqual(sha256(parsed.proof), session.refreshProofHash)) return fail('unknown');
 
   const presented = sha256(input.refreshToken);
   if (!safeEqual(presented, session.tokenHash)) {
@@ -169,7 +183,7 @@ export async function refreshSession(
     return fail('user_gone');
   }
 
-  const refreshToken = newRefreshToken(sub, sessionId);
+  const refreshToken = newRefreshToken(sub, sessionId, parsed.proof);
   const rotated = await deps.store.rotateSession(sub, sessionId, {
     from: presented,
     to: sha256(refreshToken),
@@ -209,6 +223,7 @@ export async function revokeRefreshToken(
   const session = await deps.store.getSession(parsed.sub, parsed.sessionId);
   if (!session || session.revokedAt !== undefined) return undefined;
   if (input.clientId !== undefined && session.clientId !== input.clientId) return undefined;
+  if (!safeEqual(sha256(parsed.proof), session.refreshProofHash)) return undefined;
   const current = safeEqual(sha256(input.refreshToken), session.tokenHash);
   await deps.store.revokeSession(
     parsed.sub,
@@ -216,5 +231,5 @@ export async function revokeRefreshToken(
     current ? 'signed_out' : 'reuse',
     seconds(deps.now()),
   );
-  return parsed;
+  return { sub: parsed.sub, sessionId: parsed.sessionId };
 }

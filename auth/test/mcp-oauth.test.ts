@@ -386,6 +386,31 @@ describe('MCP authorization server', () => {
       expect((await guard.verify(next.access_token, 'mcp')).role).toBe('admin');
     });
 
+    it('does not let public session IDs revoke a session with a fabricated refresh token', async () => {
+      const { clientId, code, verifier } = await connect();
+      const first = bodyOf(await exchange(clientId, code, verifier)) as Record<string, string>;
+      const parts = String(first.refresh_token).split('.');
+      parts[3] = 'fabricated-proof';
+      parts[4] = 'fabricated-secret';
+      const forged = parts.join('.');
+      expect((await refresh(clientId, forged)).status).toBe(400);
+      expect(
+        (
+          await world.call('POST', '/api/auth/revoke', {
+            form: { token: forged, client_id: clientId },
+          })
+        ).status,
+      ).toBe(200);
+      expect((await refresh(clientId, String(first.refresh_token))).status).toBe(200);
+    });
+
+    it('does not log personal data embedded in refused refresh token identifiers', async () => {
+      const secret = 'private-person@example.com';
+      const encoded = Buffer.from(secret).toString('base64url');
+      await refresh('unknown-client', `mrr.${encoded}.untrusted-session.proof.secret`);
+      expect(JSON.stringify(world.logs)).not.toContain(secret);
+    });
+
     it('refuses a refresh token presented by another client', async () => {
       const { clientId, code, verifier } = await connect();
       const first = bodyOf(await exchange(clientId, code, verifier)) as Record<string, string>;

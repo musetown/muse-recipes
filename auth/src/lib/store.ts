@@ -71,6 +71,8 @@ export interface Session {
   readonly audience: string;
   readonly scope: string;
   readonly tokenHash: string;
+  /** Hash of a stable random proof carried only by refresh tokens, never access JWTs. */
+  readonly refreshProofHash: string;
   readonly authTime: number;
   readonly createdAt: number;
   readonly lastUsedAt: number;

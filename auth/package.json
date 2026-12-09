@@ -3,11 +3,13 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Sign-in with Google, our own sessions and JWTs, and the OAuth 2.1 authorization server for MCP clients (DESIGN.md §2.2, §3.6)",
+  "description": "Sign-in with Google, our own sessions and JWTs, and the OAuth 2.1 authorization server for MCP clients (DESIGN.md \u00a72.2, \u00a73.6)",
   "exports": {
     "./config": "./src/config.ts",
     "./guard": "./src/guard.ts",
-    "./signing-key": "./src/lib/secrets.ts"
+    "./signing-key": "./src/lib/secrets.ts",
+    "./runtime": "./src/runtime.ts",
+    "./middleware": "./src/middleware.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -27,7 +27,7 @@ export type GoogleFailure =
 export class GoogleError extends Error {
   constructor(
     readonly reason: GoogleFailure,
-    /** For the log: an HTTP status or Google's error code. */
+    /** For the log: an HTTP status or a fixed local validation reason. */
     readonly detail?: string,
   ) {
     super(`Google sign-in failed: ${reason}`);
@@ -116,9 +116,10 @@ export async function exchangeGoogleCode(
         redirect_uri: client.redirectUri,
       }).toString(),
       signal: AbortSignal.timeout(10_000),
+      redirect: 'error',
     });
-  } catch (error) {
-    throw new GoogleError('exchange_failed', error instanceof Error ? error.name : 'unreachable');
+  } catch {
+    throw new GoogleError('exchange_failed', 'unreachable');
   }
 
   let body: Record<string, unknown>;
@@ -128,9 +129,8 @@ export async function exchangeGoogleCode(
     throw new GoogleError('exchange_failed', `status ${response.status}, body not JSON`);
   }
   if (!response.ok) {
-    // Google's error code only ("invalid_grant", "invalid_client"), never its description.
-    const code = typeof body.error === 'string' ? body.error.slice(0, 40) : 'no error code';
-    throw new GoogleError('exchange_failed', `status ${response.status}, ${code}`);
+    // No text from Google's response is safe to put in the log.
+    throw new GoogleError('exchange_failed', `status ${response.status}`);
   }
 
   const claims = typeof body.id_token === 'string' ? claimsOf(body.id_token) : undefined;
@@ -141,6 +141,9 @@ export async function exchangeGoogleCode(
     throw new GoogleError('invalid_id_token', 'issuer');
   }
   if (aud !== client.clientId) throw new GoogleError('invalid_id_token', 'audience');
+  if (claims.azp !== undefined && claims.azp !== client.clientId) {
+    throw new GoogleError('invalid_id_token', 'authorized_party');
+  }
   if (typeof exp !== 'number' || exp * 1000 <= input.now.getTime()) {
     throw new GoogleError('invalid_id_token', 'expired');
   }

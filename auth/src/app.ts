@@ -86,8 +86,8 @@ export function createAuthApp(deps: AuthDeps): (request: AuthRequest) => Promise
       deps.log({
         level: 'error',
         event: 'auth.failed',
-        error: error instanceof Error ? error.name : 'unknown',
-        message: error instanceof Error ? error.message : undefined,
+        // Dependency errors can echo requests, credentials or personal data.
+        // Keep unexpected exceptions out of logs entirely.
       });
       return problem(500, 'internal_error', 'Something went wrong.', request.requestId, {
         headers,
@@ -100,7 +100,7 @@ export function createAuthApp(deps: AuthDeps): (request: AuthRequest) => Promise
     deps.log({
       level: 'info',
       event: 'auth.request',
-      method: request.method,
+      method: `${request.method} ${request.path}` in ROUTES ? request.method : undefined,
       // A known path, or nothing: an unknown one is whatever the caller typed.
       path: `${request.method} ${request.path}` in ROUTES ? request.path : undefined,
       status: response.status,

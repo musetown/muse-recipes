@@ -251,6 +251,7 @@ describe('web sign-in with Google', () => {
 
     it.each([
       ['audience', { aud: 'someone-elses-client.apps.googleusercontent.com' }, 'sign_in_failed'],
+      ['authorized party', { azp: 'another-client' }, 'sign_in_failed'],
       ['issuer', { iss: 'https://evil.example' }, 'sign_in_failed'],
       ['nonce', { nonce: 'replayed-from-another-sign-in' }, 'sign_in_failed'],
       ['expiry', { exp: 1 }, 'sign_in_failed'],
@@ -264,7 +265,7 @@ describe('web sign-in with Google', () => {
       expect(await world.deps.store.getUser('100000000000000000001')).toBeUndefined();
     });
 
-    it('shows "failed" when Google refuses the code, logging only Google’s error code', async () => {
+    it('shows "failed" when Google refuses the code, logging only its HTTP status', async () => {
       world.google.failure = {
         status: 400,
         body: { error: 'invalid_grant', error_description: 'Malformed auth code.' },
@@ -275,7 +276,7 @@ describe('web sign-in with Google', () => {
         level: 'warn',
         event: 'auth.google.refused',
         reason: 'exchange_failed',
-        detail: 'status 400, invalid_grant',
+        detail: 'status 400',
       });
     });
   });

@@ -39,9 +39,9 @@ export function ssmSecret(options: SecretOptions): () => Promise<string> {
     try {
       const result = await ssm.send(new GetParameterCommand({ Name: name, WithDecryption: true }));
       value = result.Parameter?.Value;
-    } catch (error) {
-      const reason = error instanceof Error ? error.name : 'unknown error';
-      throw new ConfigurationError(`Cannot read SSM parameter ${name}: ${reason}`);
+    } catch {
+      // SDK/transport exception names and messages can contain credentials.
+      throw new ConfigurationError(`Cannot read SSM parameter ${name}`);
     }
     const trimmed = value?.trim() ?? '';
     if (trimmed.length < minLength) {

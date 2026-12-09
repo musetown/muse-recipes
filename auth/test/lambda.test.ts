@@ -11,13 +11,36 @@ afterEach(() => {
 });
 
 describe('Lambda wiring', () => {
+  it('never logs dependency exception messages or names that could contain secrets', async () => {
+    const secret = 'test-secret-and-person@example.com';
+    const logs: unknown[] = [];
+    const app = createAuthApp({
+      issuer: 'https://muse-recipes.com',
+      now: () => new Date(),
+      store: {
+        createClient: () => Promise.reject(Object.assign(new Error(secret), { name: secret })),
+      },
+      log: (entry: unknown) => logs.push(entry),
+    } as unknown as AuthDeps);
+    const response = await app({
+      method: 'POST',
+      path: '/api/auth/register',
+      query: new URLSearchParams(),
+      headers: { 'content-type': 'application/json' },
+      cookies: {},
+      requestId: 'r',
+      body: JSON.stringify({ redirect_uris: ['https://client.example/callback'] }),
+    });
+    expect(response.status).toBe(500);
+    expect(JSON.stringify({ logs, response })).not.toContain(secret);
+  });
   it('turns an API Gateway event into a request, cookies and base64 body included', () => {
     const request = toRequest(
       {
         rawPath: '/api/auth/token',
         rawQueryString: 'a=1',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: 'https://x' },
-        cookies: ['__Host-mr_at=abc', '__Secure-mr_rt=d=e'],
+        cookies: ['other=value; __Host-mr_at=abc', '__Secure-mr_rt=d=e'],
         body: Buffer.from('grant_type=refresh_token').toString('base64'),
         isBase64Encoded: true,
         requestContext: { http: { method: 'post' } },
@@ -83,8 +106,17 @@ describe('secrets from SSM Parameter Store', () => {
       .mockRejectedValueOnce(Object.assign(new Error('nope'), { name: 'ParameterNotFound' }))
       .mockResolvedValueOnce({ Parameter: { Value: 'ok' } });
     const secret = ssmSecret({ name: '/p/x', ssm: { send } as never });
-    await expect(secret()).rejects.toThrow('Cannot read SSM parameter /p/x: ParameterNotFound');
+    await expect(secret()).rejects.toThrow('Cannot read SSM parameter /p/x');
     await expect(secret()).resolves.toBe('ok');
+  });
+
+  it('does not expose SSM exception names or messages', async () => {
+    const secret = 'test-credential-person@example.com';
+    const send = vi.fn().mockRejectedValue(Object.assign(new Error(secret), { name: secret }));
+    const read = ssmSecret({ name: '/p/signing-key', ssm: { send } as never });
+    const error = await read().catch((error: unknown) => error);
+    expect(String(error)).toContain('Cannot read SSM parameter /p/signing-key');
+    expect(String(error)).not.toContain(secret);
   });
 
   it('answers 503 "not configured" while a deploy input is missing, and logs which one', async () => {
