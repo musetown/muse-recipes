@@ -7,10 +7,12 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "deploy:site": "tsx deploy/main.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "devDependencies": {
+    "tsx": "^4.23.15",
     "vite": "^8.4.1"
   }
 }

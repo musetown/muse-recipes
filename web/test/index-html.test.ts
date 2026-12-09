@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -26,6 +26,18 @@ describe('placeholder home page', () => {
     expect(meta('og:title')).toBe('Muse Recipes');
     expect(meta('og:url')).toBe('https://muse-recipes.com/');
     expect(meta('og:description')).toBe(meta('description'));
+  });
+
+  it('has a favicon', () => {
+    expect(html).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml" />');
+    expect(existsSync(new URL('../public/favicon.svg', import.meta.url))).toBe(true);
+  });
+
+  // Also what the Content-Security-Policy on the distribution allows: same-origin
+  // files only, nothing inline.
+  it('loads nothing from another origin and has no inline style', () => {
+    expect(html).not.toMatch(/(?:src|href)="(?:https?:)?\/\/(?!muse-recipes\.com)/);
+    expect(html).not.toMatch(/<style\b|\sstyle="/);
   });
 
   it('ships no script', () => {

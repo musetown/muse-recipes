@@ -1,0 +1,14 @@
+{
+  "name": "@muse-recipes/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "REST API Lambdas behind /api/* (DESIGN.md §3). M2: a placeholder; the handlers arrive in M3.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.164"
+  }
+}

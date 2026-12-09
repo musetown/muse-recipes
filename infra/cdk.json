@@ -1,6 +1,8 @@
 {
   "app": "npx tsx bin/muse-recipes.ts",
   "context": {
+    "muse-recipes:costAllocationTagActive": false,
+    "muse-recipes:mcpReservedConcurrency": 10,
     "@aws-cdk-containers/ecs-service-extensions:enableDefaultLogDriver": true,
     "@aws-cdk/aws-apigateway:authorizerChangeDeploymentLogicalId": true,
     "@aws-cdk/aws-apigateway:disableCloudWatchRole": true,

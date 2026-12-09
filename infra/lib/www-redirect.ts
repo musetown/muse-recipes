@@ -1,0 +1,42 @@
+/**
+ * Source of the CloudFront Function that sends `www` to the apex with a 301,
+ * keeping the path and query string (DESIGN.md §3.4). Every other host passes
+ * through untouched.
+ *
+ * CloudFront Functions run their own small JavaScript runtime, so this is
+ * JavaScript in a string, kept to plain ES5. `test/www-redirect.test.ts` runs
+ * the exact string that ships.
+ */
+export function wwwRedirectFunctionCode(options: { apex: string; www: string }): string {
+  return `function handler(event) {
+  var request = event.request;
+  var host = request.headers.host ? request.headers.host.value : '';
+  if (host !== ${JSON.stringify(options.www)}) {
+    return request;
+  }
+
+  // CloudFront hands over the query string parsed, with keys and values as the
+  // viewer sent them, so they go back out unchanged.
+  var pairs = [];
+  for (var key in request.querystring) {
+    var entry = request.querystring[key];
+    if (entry.multiValue) {
+      for (var i = 0; i < entry.multiValue.length; i++) {
+        pairs.push(key + '=' + entry.multiValue[i].value);
+      }
+    } else {
+      pairs.push(key + '=' + entry.value);
+    }
+  }
+  var query = pairs.length > 0 ? '?' + pairs.join('&') : '';
+
+  return {
+    statusCode: 301,
+    statusDescription: 'Moved Permanently',
+    headers: {
+      location: { value: ${JSON.stringify(`https://${options.apex}`)} + request.uri + query }
+    }
+  };
+}
+`;
+}

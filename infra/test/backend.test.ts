@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest';
+import { only, resourcesOf, synthesize, type Resource } from './app';
+
+const { main } = synthesize();
+
+const functions = resourcesOf(main, 'AWS::Lambda::Function');
+const fn = (name: string): [string, Resource] => {
+  const found = Object.entries(functions).find(([, f]) => f.Properties.FunctionName === name);
+  if (!found) throw new Error(`No function named ${name}`);
+  return found;
+};
+const [apiId, api] = fn('muse-recipes-prod-api');
+const [mcpId, mcp] = fn('muse-recipes-prod-mcp');
+
+// DESIGN.md §3.1, §3.8.
+describe('Backend', () => {
+  it('runs both Lambdas on Node.js 22, ARM64, 512 MB, 30 s, outside any VPC', () => {
+    for (const f of [api, mcp]) {
+      expect(f.Properties).toMatchObject({
+        Runtime: 'nodejs22.x',
+        Architectures: ['arm64'],
+        MemorySize: 512,
+        Timeout: 30,
+        Handler: 'index.handler',
+      });
+      expect(f.Properties).not.toHaveProperty('VpcConfig');
+    }
+  });
+
+  it('logs JSON at INFO into log groups that are named after the functions', () => {
+    const logGroups = resourcesOf(main, 'AWS::Logs::LogGroup');
+    for (const f of [api, mcp]) {
+      const logging = f.Properties.LoggingConfig as { LogGroup: { Ref: string } };
+      expect(logging).toMatchObject({ LogFormat: 'JSON', ApplicationLogLevel: 'INFO' });
+      expect(logGroups[logging.LogGroup.Ref]?.Properties).toEqual({
+        LogGroupName: `/aws/lambda/${String(f.Properties.FunctionName)}`,
+        RetentionInDays: 30,
+      });
+    }
+  });
+
+  it('caps the MCP Lambda at 10 concurrent executions and leaves the API one uncapped', () => {
+    expect(mcp.Properties.ReservedConcurrentExecutions).toBe(10);
+    expect(api.Properties).not.toHaveProperty('ReservedConcurrentExecutions');
+  });
+
+  describe('HTTP API', () => {
+    it('sends every method under /api/ to the API Lambda', () => {
+      expect(only(main, 'AWS::ApiGatewayV2::Api').Properties).toMatchObject({
+        Name: 'muse-recipes-prod',
+        ProtocolType: 'HTTP',
+      });
+      expect(only(main, 'AWS::ApiGatewayV2::Route').Properties).toMatchObject({
+        RouteKey: 'ANY /api/{proxy+}',
+        AuthorizationType: 'NONE',
+      });
+      expect(only(main, 'AWS::ApiGatewayV2::Integration').Properties).toMatchObject({
+        IntegrationType: 'AWS_PROXY',
+        IntegrationUri: { 'Fn::GetAtt': [apiId, 'Arn'] },
+        PayloadFormatVersion: '2.0',
+      });
+    });
+
+    it('throttles at 100 requests a second, burst 200', () => {
+      expect(only(main, 'AWS::ApiGatewayV2::Stage').Properties).toMatchObject({
+        StageName: '$default',
+        AutoDeploy: true,
+        DefaultRouteSettings: { ThrottlingRateLimit: 100, ThrottlingBurstLimit: 200 },
+      });
+    });
+  });
+
+  describe('MCP Function URL', () => {
+    it('is public and buffered', () => {
+      expect(only(main, 'AWS::Lambda::Url').Properties).toEqual({
+        AuthType: 'NONE',
+        InvokeMode: 'BUFFERED',
+        TargetFunctionArn: { 'Fn::GetAtt': [mcpId, 'Arn'] },
+      });
+    });
+
+    it('may be invoked by anyone, but only as a Function URL', () => {
+      const permissions = Object.values(resourcesOf(main, 'AWS::Lambda::Permission'))
+        .map((p) => p.Properties)
+        .filter((p) => (p.FunctionName as { 'Fn::GetAtt': string[] })['Fn::GetAtt'][0] === mcpId);
+      expect(permissions).toHaveLength(2);
+      expect(permissions).toContainEqual(
+        expect.objectContaining({
+          Action: 'lambda:InvokeFunctionUrl',
+          Principal: '*',
+          FunctionUrlAuthType: 'NONE',
+        }),
+      );
+      expect(permissions).toContainEqual(
+        expect.objectContaining({
+          Action: 'lambda:InvokeFunction',
+          Principal: '*',
+          InvokedViaFunctionUrl: true,
+        }),
+      );
+    });
+  });
+
+  it('lets only API Gateway invoke the API Lambda', () => {
+    const permissions = Object.values(resourcesOf(main, 'AWS::Lambda::Permission'))
+      .map((p) => p.Properties)
+      .filter((p) => (p.FunctionName as { 'Fn::GetAtt': string[] })['Fn::GetAtt'][0] === apiId);
+    expect(permissions).toEqual([
+      expect.objectContaining({
+        Action: 'lambda:InvokeFunction',
+        Principal: 'apigateway.amazonaws.com',
+      }),
+    ]);
+  });
+});
