@@ -1,0 +1,15 @@
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+import { Catalog } from './service';
+import { DynamoCatalogStore } from './store';
+
+let catalog: Catalog | undefined;
+export function runtimeCatalog(): Catalog {
+  if (catalog) return catalog;
+  const table = process.env.TABLE_NAME;
+  if (!table) throw new Error('TABLE_NAME is required');
+  catalog = new Catalog(
+    new DynamoCatalogStore(DynamoDBDocumentClient.from(new DynamoDBClient({})), table),
+  );
+  return catalog;
+}

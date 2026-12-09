@@ -1,0 +1,260 @@
+import { createHash } from 'node:crypto';
+import { CatalogError, type CatalogStore, type Metadata } from './model';
+
+export { CatalogError } from './model';
+export type { CatalogStore } from './model';
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SEMVER = /^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})$/;
+const invalid = () => new CatalogError(400, 'invalid_arguments', 'Invalid catalog arguments.');
+export function object(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw invalid();
+  return value as Record<string, unknown>;
+}
+function fields(value: Record<string, unknown>, allowed: string[]) {
+  if (Object.keys(value).some((key) => !allowed.includes(key))) throw invalid();
+}
+export function slugOf(value: unknown): string {
+  if (typeof value !== 'string') throw invalid();
+  const slug = value.replace(/^recipe:/, '');
+  if (slug.length > 100 || !SLUG.test(slug)) throw invalid();
+  return slug;
+}
+export function versionOf(value: unknown): string {
+  if (typeof value !== 'string' || !SEMVER.test(value)) throw invalid();
+  return value;
+}
+function compareVersions(a: string, b: string): number {
+  const left = versionOf(a).split('.').map(Number);
+  const right = versionOf(b).split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    const difference = (left[i] ?? 0) - (right[i] ?? 0);
+    if (difference) return difference;
+  }
+  return 0;
+}
+const score = (m: Metadata) => (5 * m.ratingPriorMean + m.ratingSum) / (5 + m.ratingCount);
+function summary(m: Metadata) {
+  return {
+    id: m.id,
+    slug: m.slug,
+    title: m.title,
+    description: m.description,
+    category: m.category,
+    tags: m.tags,
+    author: { display_name: m.author.display_name },
+    recipe_number: m.recipeNumber,
+    version: m.currentVersion,
+    updated_at: m.updatedAt,
+    installs: m.installCount,
+    rating: {
+      count: m.ratingCount,
+      average: m.ratingCount >= 3 ? Math.round(score(m) * 10) / 10 : null,
+    },
+  };
+}
+export interface ListOptions {
+  query?: string;
+  category?: string;
+  tags?: string[];
+  sort: 'popular' | 'newest' | 'rating' | 'updated';
+  limit: number;
+  cursor?: string;
+}
+export function listOptions(input: unknown): ListOptions {
+  const args = object(input);
+  fields(args, ['query', 'category', 'tags', 'sort', 'limit', 'cursor']);
+  for (const key of ['query', 'category', 'cursor']) {
+    if (
+      args[key] !== undefined &&
+      (typeof args[key] !== 'string' || args[key].length > (key === 'cursor' ? 512 : 100))
+    )
+      throw invalid();
+  }
+  if (
+    args.tags !== undefined &&
+    (!Array.isArray(args.tags) ||
+      args.tags.length > 8 ||
+      !args.tags.every((tag) => typeof tag === 'string' && /^[a-z0-9-]{1,40}$/.test(tag)))
+  )
+    throw invalid();
+  if (
+    args.sort !== undefined &&
+    (typeof args.sort !== 'string' ||
+      !['popular', 'newest', 'rating', 'updated'].includes(args.sort))
+  )
+    throw invalid();
+  const limit = args.limit ?? 20;
+  if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1 || limit > 50)
+    throw invalid();
+  return { ...args, sort: args.sort ?? 'popular', limit } as ListOptions;
+}
+function matches(m: Metadata, opts: ListOptions) {
+  return (
+    m.status === 'published' &&
+    (!opts.category || m.category === opts.category) &&
+    (!opts.tags || opts.tags.every((tag) => m.tags.includes(tag))) &&
+    (!opts.query ||
+      `${m.title} ${m.description} ${m.tags.join(' ')}`
+        .toLowerCase()
+        .includes(opts.query.toLowerCase()))
+  );
+}
+export class Catalog {
+  constructor(readonly store: CatalogStore) {}
+
+  async list(input: unknown) {
+    const opts = listOptions(input);
+    const fingerprint = createHash('sha256')
+      .update(
+        JSON.stringify([
+          opts.query ?? '',
+          opts.category ?? '',
+          opts.tags ?? [],
+          opts.sort,
+          opts.limit,
+        ]),
+      )
+      .digest('hex');
+    let offset = 0;
+    if (opts.cursor) {
+      try {
+        const cursor = object(JSON.parse(Buffer.from(opts.cursor, 'base64url').toString('utf8')));
+        if (
+          cursor.fingerprint !== fingerprint ||
+          !Number.isInteger(cursor.offset) ||
+          Number(cursor.offset) < 0 ||
+          Number(cursor.offset) > 2000
+        )
+          throw invalid();
+        offset = Number(cursor.offset);
+      } catch {
+        throw invalid();
+      }
+    }
+    const rows = (await this.store.published()).filter((m) => matches(m, opts));
+    rows.sort((a, b) => {
+      const order =
+        opts.sort === 'popular'
+          ? b.installCount - a.installCount
+          : opts.sort === 'rating'
+            ? score(b) - score(a)
+            : opts.sort === 'updated'
+              ? b.updatedAt.localeCompare(a.updatedAt)
+              : b.createdAt.localeCompare(a.createdAt);
+      return order || a.slug.localeCompare(b.slug);
+    });
+    const templates: ReturnType<typeof summary>[] = [];
+    while (offset < rows.length && templates.length < opts.limit) {
+      const batch = rows.slice(offset, offset + opts.limit - templates.length);
+      offset += batch.length;
+      // GSI propagation is asynchronous. Re-read each result before exposing it.
+      const fresh = await Promise.all(batch.map((row) => this.store.metadata(row.slug)));
+      for (const row of fresh) if (row && matches(row, opts)) templates.push(summary(row));
+    }
+    return {
+      templates,
+      next_cursor:
+        offset < rows.length
+          ? Buffer.from(JSON.stringify({ offset, fingerprint })).toString('base64url')
+          : null,
+    };
+  }
+
+  async get(input: unknown) {
+    const args = object(input);
+    fields(args, ['slug', 'id', 'version']);
+    if ((args.slug === undefined) === (args.id === undefined)) throw invalid();
+    const slug = slugOf(args.slug ?? args.id);
+    const m = await this.store.metadata(slug);
+    if (!m || !['published', 'deprecated', 'removed'].includes(m.status))
+      throw new CatalogError(404, 'not_found', 'Template not found.');
+    if (m.status === 'removed')
+      throw new CatalogError(410, 'removed', 'Template is no longer available.');
+    const requested = args.version === undefined ? m.currentVersion : versionOf(args.version);
+    const record = await this.store.version(slug, requested);
+    if (!record || record.status !== 'published')
+      throw new CatalogError(404, 'not_found', 'Template version not found.');
+    const manifest = record.manifest;
+    return {
+      ...summary(m),
+      version: record.version,
+      latest_version: m.currentVersion,
+      status: m.status,
+      master_prompt: record.masterPrompt,
+      spec: manifest.spec,
+      slots: manifest.slots,
+      screenshots: manifest.assets.screenshots
+        .filter((asset) => asset.sha256 !== null)
+        .map((asset) => ({
+          url: `/assets/templates/${slug}/${record.version}/${asset.path}`,
+          alt: asset.alt,
+          caption: asset.caption,
+        })),
+      changelog: manifest.changelog,
+      compatibility: manifest.compatibility,
+      verification: manifest.verification,
+      license: manifest.license,
+    };
+  }
+
+  async whoami(sub: string) {
+    const profile = await this.store.profile(sub);
+    if (!profile || profile.deletedAt)
+      throw new CatalogError(401, 'invalid_token', 'Account unavailable.');
+    return {
+      id: profile.sub,
+      display_name: profile.name,
+      email: profile.email,
+      avatar: profile.picture ?? null,
+      created_at: profile.createdAt,
+    };
+  }
+
+  async updates(input: unknown) {
+    const args = object(input);
+    fields(args, ['installed']);
+    if (!Array.isArray(args.installed) || args.installed.length > 50) throw invalid();
+    const installed = args.installed.map((entry: unknown) => {
+      const item = object(entry);
+      fields(item, ['template_id', 'version']);
+      return { template_id: slugOf(item.template_id), version: versionOf(item.version) };
+    });
+    return {
+      updates: await Promise.all(
+        installed.map(async (item) => {
+          const m = await this.store.metadata(item.template_id);
+          const base = {
+            template_id: `recipe:${item.template_id}`,
+            installed_version: item.version,
+          };
+          if (!m || !['published', 'deprecated'].includes(m.status))
+            return { ...base, status: 'unavailable' };
+          if (m.status === 'deprecated')
+            return { ...base, status: 'deprecated', latest_version: m.currentVersion };
+          const delta = compareVersions(m.currentVersion, item.version);
+          if (delta <= 0)
+            return {
+              ...base,
+              status: delta === 0 ? 'up_to_date' : 'ahead',
+              latest_version: m.currentVersion,
+            };
+          const current = await this.store.version(m.slug, m.currentVersion);
+          if (!current || current.status !== 'published') return { ...base, status: 'unavailable' };
+          const from = item.version.split('.'),
+            to = m.currentVersion.split('.');
+          return {
+            ...base,
+            status: 'update_available',
+            latest_version: m.currentVersion,
+            class: from[0] !== to[0] ? 'major' : from[1] !== to[1] ? 'minor' : 'patch',
+            changelog: current.manifest.changelog.filter(
+              (change) =>
+                compareVersions(change.version, item.version) > 0 &&
+                compareVersions(change.version, m.currentVersion) <= 0,
+            ),
+          };
+        }),
+      ),
+    };
+  }
+}

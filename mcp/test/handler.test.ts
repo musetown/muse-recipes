@@ -1,0 +1,297 @@
+import type {
+  Context,
+  LambdaFunctionURLEvent,
+  APIGatewayProxyStructuredResultV2,
+} from 'aws-lambda';
+import { describe, expect, it, vi } from 'vitest';
+import { createGuard } from '@muse-recipes/auth/guard';
+import { signJwt, JWT_TYPES } from '../../auth/src/lib/jwt';
+import { fixture } from '../../api/test/support/catalog';
+import { createMcpHandler, PROTOCOL } from '../src/handler';
+const issuer = 'https://muse-recipes.com';
+const key = 'm3-test-signing-key-not-a-production-secret';
+const context = { awsRequestId: 'mcp-test-request' } as Context;
+function request(
+  method: string,
+  params?: unknown,
+  options: { token?: string; notification?: boolean } = {},
+): LambdaFunctionURLEvent {
+  return {
+    rawPath: '/mcp',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      'mcp-protocol-version': PROTOCOL,
+      ...(options.token ? { authorization: `Bearer ${options.token}` } : {}),
+    },
+    requestContext: { http: { method: 'POST', sourceIp: '192.0.2.1' } },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      ...(options.notification ? {} : { id: 1 }),
+      method,
+      ...(params ? { params } : {}),
+    }),
+  } as unknown as LambdaFunctionURLEvent;
+}
+function token(scope = 'recipes:read recipes:install', audience = 'mcp', expired = false) {
+  const now = Math.floor(Date.now() / 1000);
+  return signJwt(
+    {
+      iss: issuer,
+      aud: `${issuer}/${audience}`,
+      sub: 'test-user',
+      sid: 'test-session',
+      role: 'user',
+      client_id: 'test-client',
+      scope,
+      iat: now - 10,
+      exp: expired ? now - 1 : now + 600,
+    },
+    { key, type: JWT_TYPES.access },
+  );
+}
+interface Reply {
+  result: {
+    tools: { name: string }[];
+    protocolVersion: string;
+    instructions: string;
+    isError: boolean;
+    structuredContent: {
+      templates: unknown[];
+      slots: unknown[];
+      master_prompt: string;
+      updates: unknown[];
+    };
+  };
+  error: { code: number };
+}
+const body = (response: APIGatewayProxyStructuredResultV2) =>
+  JSON.parse(response.body ?? '') as Reply;
+async function setup() {
+  const f = await fixture();
+  const log = vi.fn();
+  const guard = vi.fn(() => createGuard({ issuer, signingKey: () => Promise.resolve(key) }));
+  f.put({
+    PK: 'USER#test-user',
+    SK: 'PROFILE',
+    sub: 'test-user',
+    name: 'Test Person',
+    email: 'person@example.com',
+    createdAt: '2026-12-01T00:00:00Z',
+  });
+  return {
+    ...f,
+    log,
+    guard,
+    handler: createMcpHandler({ catalog: f.catalog, guard, issuer, log }),
+  };
+}
+describe('MCP Streamable HTTP against mocked DynamoDB', () => {
+  it('initializes, acknowledges initialization, lists tools, then lists and gets Recipe #1', async () => {
+    const f = await setup();
+    const init = request('initialize', {
+      protocolVersion: PROTOCOL,
+      capabilities: {},
+      clientInfo: { name: 'test-client', version: '1.0' },
+    });
+    delete init.headers['mcp-protocol-version'];
+    const response = await f.handler(init, context);
+    expect(response.statusCode).toBe(200);
+    expect(body(response)).toMatchObject({
+      jsonrpc: '2.0',
+      id: 1,
+      result: { protocolVersion: PROTOCOL, capabilities: { tools: { listChanged: false } } },
+    });
+    const ack = await f.handler(
+      request('notifications/initialized', undefined, { notification: true }),
+      context,
+    );
+    expect(ack.statusCode).toBe(202);
+    expect(ack.body).toBe('');
+    const tools = body(await f.handler(request('tools/list'), context));
+    expect(tools.result.tools.map((t: { name: string }) => t.name)).toEqual([
+      'list_templates',
+      'get_template',
+      'whoami',
+      'check_for_updates',
+    ]);
+    const list = await f.handler(
+      request('tools/call', { name: 'list_templates', arguments: {} }),
+      context,
+    );
+    expect(body(list).result.structuredContent.templates[0]).toMatchObject({
+      slug: 'apartment-gym-workout',
+      version: '1.0.1',
+    });
+    const get = await f.handler(
+      request('tools/call', { name: 'get_template', arguments: { slug: 'apartment-gym-workout' } }),
+      context,
+    );
+    expect(body(get).result.structuredContent.slots).toHaveLength(4);
+    expect(body(get).result.structuredContent.master_prompt).toBe(f.seed.version.masterPrompt);
+    expect(f.guard).not.toHaveBeenCalled();
+  });
+  it.each([
+    'use_template',
+    'upload_template',
+    'update_template',
+    'rate_template',
+    'whoami',
+    'check_for_updates',
+  ])(
+    'unauthenticated %s returns HTTP 401 with OAuth discovery before database access',
+    async (name) => {
+      const f = await setup();
+      const response = await f.handler(request('tools/call', { name, arguments: {} }), context);
+      expect(response.statusCode).toBe(401);
+      expect(response.headers?.['www-authenticate']).toContain(
+        `${issuer}/.well-known/oauth-protected-resource/mcp`,
+      );
+      expect(f.send).not.toHaveBeenCalled();
+      expect(f.guard).not.toHaveBeenCalled();
+    },
+  );
+  it('returns the signed-in profile and checks versions with the required scopes', async () => {
+    const f = await setup();
+    const who = await f.handler(
+      request('tools/call', { name: 'whoami' }, { token: token() }),
+      context,
+    );
+    expect(body(who).result.structuredContent).toEqual({
+      id: 'test-user',
+      display_name: 'Test Person',
+      email: 'person@example.com',
+      avatar: null,
+      created_at: '2026-12-01T00:00:00Z',
+    });
+    const update = await f.handler(
+      request(
+        'tools/call',
+        {
+          name: 'check_for_updates',
+          arguments: {
+            installed: [{ template_id: 'recipe:apartment-gym-workout', version: '1.0.0' }],
+          },
+        },
+        { token: token() },
+      ),
+      context,
+    );
+    expect(body(update).result.structuredContent.updates[0]).toMatchObject({
+      status: 'update_available',
+      class: 'patch',
+      latest_version: '1.0.1',
+    });
+    expect(JSON.stringify(f.log.mock.calls)).not.toContain('person@example.com');
+  });
+  it('rejects wrong audiences, expired JWTs and missing scopes', async () => {
+    const f = await setup();
+    for (const [value, status] of [
+      [token('recipes:read', 'api'), 401],
+      [token('recipes:read', 'mcp', true), 401],
+      [token('recipes:create'), 403],
+    ] as const) {
+      expect(
+        (await f.handler(request('tools/call', { name: 'whoami' }, { token: value }), context))
+          .statusCode,
+      ).toBe(status);
+    }
+  });
+  it('does not execute authenticated deferred writes or advertise them', async () => {
+    const f = await setup();
+    const response = await f.handler(
+      request(
+        'tools/call',
+        { name: 'upload_template', arguments: {} },
+        { token: token('recipes:create') },
+      ),
+      context,
+    );
+    expect(response.statusCode).toBe(200);
+    expect(body(response).result.isError).toBe(true);
+    expect(f.send.mock.calls).toHaveLength(1); // rate counter only
+  });
+  it('returns tool errors for inaccessible templates and protocol errors for invalid arguments', async () => {
+    const f = await setup();
+    const missing = await f.handler(
+      request('tools/call', { name: 'get_template', arguments: { slug: 'missing' } }),
+      context,
+    );
+    expect(body(missing).result.isError).toBe(true);
+    const invalid = await f.handler(
+      request('tools/call', { name: 'list_templates', arguments: { limit: 99 } }),
+      context,
+    );
+    expect(body(invalid).error.code).toBe(-32602);
+    const unknown = await f.handler(
+      request('tools/call', { name: 'untrusted-tool-name' }),
+      context,
+    );
+    expect(body(unknown).error.code).toBe(-32602);
+    expect(JSON.stringify(f.log.mock.calls)).not.toContain('untrusted-tool-name');
+  });
+  it('enforces Origin, HTTP methods, content negotiation and protocol headers', async () => {
+    const f = await setup();
+    for (const [headers, status] of [
+      [{ origin: 'https://evil.example' }, 403],
+      [{ accept: 'application/json' }, 406],
+      [{ 'content-type': 'text/plain' }, 415],
+      [{ 'mcp-protocol-version': '2024-11-05' }, 400],
+    ] as const) {
+      const event = request('ping');
+      Object.assign(event.headers, headers);
+      expect((await f.handler(event, context)).statusCode).toBe(status);
+    }
+    const missing = request('ping');
+    delete missing.headers['mcp-protocol-version'];
+    expect((await f.handler(missing, context)).statusCode).toBe(400);
+    for (const method of ['GET', 'DELETE']) {
+      const event = request('ping');
+      event.requestContext.http.method = method;
+      expect((await f.handler(event, context)).statusCode).toBe(405);
+    }
+  });
+  it('negotiates the supported version and provides an upgrade instruction', async () => {
+    const f = await setup();
+    const response = await f.handler(
+      request('initialize', {
+        protocolVersion: '2024-11-05',
+        capabilities: {},
+        clientInfo: { name: 'old-client', version: '1' },
+      }),
+      context,
+    );
+    expect(body(response).result.protocolVersion).toBe(PROTOCOL);
+    expect(body(response).result.instructions).toContain('upgrade');
+  });
+  it('handles malformed JSON, batches, invalid IDs, base64 and notifications without invoking tools', async () => {
+    const f = await setup();
+    for (const raw of ['{', '[]', 'null', '{"jsonrpc":"2.0","id":null,"method":"ping"}']) {
+      const event = request('ping');
+      event.body = raw;
+      expect((await f.handler(event, context)).statusCode).toBe(400);
+    }
+    const notification = request(
+      'tools/call',
+      { name: 'get_template', arguments: { slug: 'apartment-gym-workout' } },
+      { notification: true },
+    );
+    expect((await f.handler(notification, context)).statusCode).toBe(400);
+    const encoded = request('ping');
+    encoded.body = Buffer.from(encoded.body!).toString('base64');
+    encoded.isBase64Encoded = true;
+    expect((await f.handler(encoded, context)).statusCode).toBe(200);
+  });
+  it('returns rate errors and masks dependency exceptions and sensitive request data', async () => {
+    const f = await setup();
+    f.deny();
+    const limited = await f.handler(request('ping'), context);
+    expect(limited.statusCode).toBe(429);
+    expect(body(limited).error.code).toBe(-32000);
+    expect(Number(limited.headers?.['retry-after'])).toBeGreaterThan(0);
+    f.send.mockRejectedValueOnce(new Error('secret-person@example.com'));
+    const failed = await f.handler(request('ping'), context);
+    expect(failed.statusCode).toBe(500);
+    expect(JSON.stringify({ failed, logs: f.log.mock.calls })).not.toContain('secret-person');
+  });
+});

@@ -3,13 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "MCP server Lambda behind /mcp (DESIGN.md §2.2, §3.8). M2: a placeholder; the server arrives in M3.",
+  "description": "MCP 2025-06-18 Streamable HTTP read tools (M3, not deployed)",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
-    "@muse-recipes/auth": "*"
+    "@muse-recipes/auth": "*",
+    "@muse-recipes/api": "*"
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.164"

@@ -3,15 +3,27 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "REST API Lambdas behind /api/* (DESIGN.md §3). M2: a placeholder; the handlers arrive in M3.",
+  "description": "Public template catalog API and shared read service (M3, not deployed)",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "seed": "tsx seed/main.ts"
   },
   "dependencies": {
-    "@muse-recipes/auth": "*"
+    "@muse-recipes/auth": "*",
+    "@aws-sdk/client-dynamodb": "^3.1187.0",
+    "@aws-sdk/lib-dynamodb": "^3.1187.0",
+    "@muse-recipes/template-spec": "*"
   },
   "devDependencies": {
-    "@types/aws-lambda": "^8.10.164"
+    "@types/aws-lambda": "^8.10.164",
+    "tsx": "^4.23.15"
+  },
+  "exports": {
+    "./catalog": "./src/catalog/service.ts",
+    "./model": "./src/catalog/model.ts",
+    "./store": "./src/catalog/store.ts",
+    "./runtime": "./src/catalog/runtime.ts",
+    "./rate-limit": "./src/catalog/rate-limit.ts"
   }
 }
