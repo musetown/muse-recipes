@@ -14,21 +14,26 @@ A person shares a Muse Space as a reusable template. Another person pastes one p
 
 ## Status
 
-**M0 — repo + guardrails.** The repo has tooling, CI, an empty CDK stack and a placeholder home page. Nothing is deployed: no AWS resources exist for this project yet, and there is no deploy workflow. Milestones M1–M7 are in `DESIGN.md` §5.
+**M1 — template format + Recipe #1.** The `.mrec` template format exists as code: a JSON Schema for the manifest, the `muse-recipe` CLI (`build`, `validate`), the embedded Skill, and Recipe #1 rewritten in the format. Nothing is deployed: no AWS resources exist for this project yet, and there is no deploy workflow. Milestones M2–M7 are in `DESIGN.md` §5.
+
+M1 is not finished. Two of its acceptance criteria are open, and both are launch gates:
+
+1. **Recipe #1 has no screenshots.** The format needs 6 real ones. They are declared in the manifest and missing from the bundle, so `muse-recipe validate` fails on Recipe #1 and says so.
+2. **The fresh-paste test has never been run.** Recipe #1 records no fidelity score and is a draft that cannot publish.
 
 ## Repo
 
-| Path                 | What it is                                                         | State in M0                                        |
+| Path                 | What it is                                                         | State                                              |
 | -------------------- | ------------------------------------------------------------------ | -------------------------------------------------- |
 | `infra/`             | AWS CDK app (TypeScript), one stack `MuseRecipesProd`, `us-west-1` | Empty stack + budget alerts construct, with tests  |
 | `web/`               | Static frontend (Vite)                                             | One placeholder page, no JavaScript                |
 | `api/`               | REST API Lambdas                                                   | Empty — M3                                         |
 | `mcp/`               | MCP server Lambda                                                  | Empty — M3                                         |
-| `template-spec/`     | The `.mrec` format: schema, lint rules, CLI, Skill                 | Empty — M1                                         |
-| `templates/`         | Shipped templates, starting with Recipe #1 apartment-gym-workout   | Empty — M1                                         |
+| `template-spec/`     | The `.mrec` format: schema, lint rules, CLI, Skill                 | Format 1.0, with tests                             |
+| `templates/`         | Shipped templates, starting with Recipe #1 apartment-gym-workout   | Recipe #1, a draft: no screenshots, not verified   |
 | `.github/workflows/` | `ci.yml` (every PR)                                                | `deploy.yml` arrives in M2                         |
 
-`infra` and `web` are npm workspaces. The empty directories join the `workspaces` list in the root `package.json` when their milestone gives them a `package.json`; from then on the root scripts and CI pick them up without further changes.
+`infra`, `web` and `template-spec` are npm workspaces. The empty directories join the `workspaces` list in the root `package.json` when their milestone gives them a `package.json`; from then on the root scripts and CI pick them up without further changes.
 
 ## Run locally
 
@@ -51,6 +56,27 @@ npm run ci      # everything CI runs — must pass before a PR
 | `npm run build`     | Vite build of the site into `web/dist/`                          |
 
 `npm run synth` prints one warning in M0 — "No alertEmail context" — because the budget alerts are left out of the template unless an address is supplied (next section). That warning is expected.
+
+## Templates
+
+A template is a scaffold + build instructions + design language, not a fixed copy (`DESIGN.md` §1). Its source is a folder under `templates/`; `manifest.json` is the only file anyone edits.
+
+```sh
+npm run muse-recipe -- build templates/apartment-gym-workout      # regenerate recipe.md, prompt.txt, skill.md
+npm run muse-recipe -- validate templates/apartment-gym-workout   # schema, lint L01–L15, integrity, privacy
+npm run validate:templates                                        # the same validate, for every shipped template
+```
+
+| Path                                    | What it is                                                                |
+| --------------------------------------- | ------------------------------------------------------------------------- |
+| `template-spec/schema/template-1.0.json` | JSON Schema for `manifest.json`. Served at `/schema/template-1.0.json` in M3. |
+| `template-spec/schema/lint-rules.md`    | Every rule `validate` enforces.                                           |
+| `template-spec/cli/`                    | The `muse-recipe` CLI and its tests.                                      |
+| `template-spec/skill/skill.md`          | The embedded Skill: how a Muse turns any Space into a template, and how it installs one. `build` copies it into each template. |
+
+`recipe.md`, `prompt.txt` and `skill.md` inside a template are generated. Change the manifest and run `build`; a hand-edited file fails `validate`, and a CI test fails if the committed files are not what `build` writes.
+
+`validate` exits 1 on Recipe #1 today because of the missing screenshots, which it reports as `SCREENSHOT BLOCKER`. It is therefore not part of `npm run ci`. CI instead runs a test that Recipe #1 fails for that reason and no other. To clear the blocker, add the six PNGs named in the manifest under `templates/apartment-gym-workout/assets/screenshots/`, run `build` (it records their hashes and sizes), then `validate`.
 
 ## Infrastructure and deploy
 

@@ -3,3 +3,5 @@
 package-lock.json
 dist/
 cdk.out/
+# Written by `muse-recipe build` (plain 2-space JSON), not by Prettier.
+templates/*/manifest.json

@@ -1,0 +1,1124 @@
+{
+  "id": "recipe:apartment-gym-workout",
+  "slug": "apartment-gym-workout",
+  "name": "Apartment Gym Workout",
+  "tagline": "One prompt. Your own copy of the app.",
+  "version": "1.0.1",
+  "template_format_version": "1.0.0",
+  "author": {
+    "display_name": "Muse Recipes",
+    "muse_account_id": "muse-recipes"
+  },
+  "created_at": "2026-12-07T00:00:00Z",
+  "updated_at": "2026-12-08T00:00:00Z",
+  "license": "CC-BY-4.0",
+  "categories": [
+    "fitness"
+  ],
+  "tags": [
+    "workout",
+    "strength",
+    "gym",
+    "home-workout"
+  ],
+  "description": "A date-aware workout app for an apartment gym: three strength days, a long gym-to-home session and a mat routine, with a guided player, a rest timer and form guides. You tell Muse your gym, your class days and your podcast, and it builds your own copy, starting empty.",
+  "compatibility": {
+    "muse_min_version": "2026.12",
+    "space_runtime": "static",
+    "requires": []
+  },
+  "slots": [
+    {
+      "id": "YOUR_GYM_AND_MACHINES",
+      "placeholder": "{{YOUR_GYM_AND_MACHINES}}",
+      "label": "Your gym & machines",
+      "type": "long_text",
+      "required": true,
+      "default": null,
+      "example": "Cybex Eagle machines: chest press, lat pulldown, seated row, leg press, glute kickback, hip abduction, seated leg curl, overhead press; a back-extension bench, dumbbells and mats.",
+      "description": "The gym you train in and the equipment it has. The Find-it notes in the exercise library are written for one common machine line as a starting point; they are rewritten for this equipment.",
+      "prompt_question": "Which gym do you train in, and which machines and equipment does it have?",
+      "sensitive": false
+    },
+    {
+      "id": "YOUR_STUDIO_DAYS",
+      "placeholder": "{{YOUR_STUDIO_DAYS}}",
+      "label": "Your studio / class days",
+      "type": "long_text",
+      "required": false,
+      "default": "None — gym and home only.",
+      "example": "Tuesday: a circuit class. Thursday: a yoga class. Saturday: a yoga class.",
+      "description": "Classes or other training you do outside this app, and on which weekdays. They fill the days between the strength days. The strength days stay put.",
+      "prompt_question": "Do you take any studio classes or train elsewhere on set days? Which class on which weekday?",
+      "sensitive": false
+    },
+    {
+      "id": "YOUR_PODCAST",
+      "placeholder": "{{YOUR_PODCAST}}",
+      "label": "Your podcast",
+      "type": "text",
+      "required": false,
+      "default": null,
+      "example": "A 48-minute interview episode: show name, episode title, link.",
+      "description": "What the podcast card on Home points at: show, episode title and link.",
+      "prompt_question": "What do you want to listen to while you train? Give the show, the episode and a link, or skip it.",
+      "sensitive": false
+    },
+    {
+      "id": "ONE_DAY_OVERRIDES",
+      "placeholder": "{{ONE_DAY_OVERRIDES}}",
+      "label": "One-day overrides",
+      "type": "override_map",
+      "required": false,
+      "default": {},
+      "example": {
+        "2026-12-25": "Example only: rest day — gym closed."
+      },
+      "description": "A map of date to plan, for a shorter, swapped or skipped session on a single date. It changes that date only and never rewrites the week. It ships empty.",
+      "prompt_question": "Is there any single date where the plan should differ, such as a rest day or a shorter session?",
+      "sensitive": false
+    }
+  ],
+  "ambiguities": [
+    {
+      "id": "strength-c-duration",
+      "description": "Strength C is labelled 55 min in the source app, but the original plan had it at about 45 min.",
+      "options": [
+        "45",
+        "55"
+      ],
+      "resolution": "user_choice_at_install",
+      "prompt_question": "Strength C: label it 55 minutes, as the source app does, or about 45, as the original plan had it?"
+    }
+  ],
+  "spec": {
+    "app": {
+      "name": "Apartment Gym Workout",
+      "kind": "workout app",
+      "form_factor": "mobile-first",
+      "shell_width_px": 480,
+      "tabs": [
+        "Home",
+        "Workouts",
+        "Tips"
+      ],
+      "starts_empty": true,
+      "summary": "A workout app for a small gym plus a mat at home. It reads today's date, shows the session for that weekday, and walks me through it one exercise at a time with set checks, rep counts, a rest timer and a session timer. Every exercise has a form guide. Everything in it is program, not history."
+    },
+    "design_tokens": {
+      "colors": [
+        {
+          "id": "background-light",
+          "value": "#F3F4F1",
+          "usage": "page background in light mode"
+        },
+        {
+          "id": "background-dark",
+          "value": "#0A0C0A",
+          "usage": "page background in dark mode"
+        },
+        {
+          "id": "surface-light",
+          "value": "#FFFFFF",
+          "usage": "cards and list rows in light mode"
+        },
+        {
+          "id": "surface-dark",
+          "value": "#141714",
+          "usage": "cards and list rows in dark mode"
+        },
+        {
+          "id": "ink-light",
+          "value": "#141814",
+          "usage": "main text in light mode"
+        },
+        {
+          "id": "ink-dark",
+          "value": "#EFF3EA",
+          "usage": "main text in dark mode"
+        },
+        {
+          "id": "accent-light",
+          "value": "#C8102E",
+          "usage": "crimson accent in light mode: primary buttons, the active tab, links, set checks"
+        },
+        {
+          "id": "accent-fill-dark",
+          "value": "#DC143C",
+          "usage": "crimson fill for primary buttons in dark mode"
+        },
+        {
+          "id": "accent-highlight-dark",
+          "value": "#FF5470",
+          "usage": "crimson text, links and the active tab in dark mode"
+        },
+        {
+          "id": "featured-card",
+          "value": "#161A16",
+          "usage": "background of the featured session card, dark in both modes, with light text"
+        }
+      ],
+      "typography": [
+        {
+          "id": "text",
+          "value": "Archivo",
+          "usage": "headings and body; screen titles at weight 900, card titles at 800"
+        },
+        {
+          "id": "numbers",
+          "value": "IBM Plex Mono",
+          "usage": "numbers, prescriptions, timers, and small uppercase labels"
+        }
+      ],
+      "metrics": [
+        {
+          "id": "shell-width",
+          "value": "480px",
+          "usage": "maximum width of the centered app shell"
+        },
+        {
+          "id": "screen-title",
+          "value": "30px",
+          "usage": "screen titles"
+        },
+        {
+          "id": "body",
+          "value": "16px",
+          "usage": "body text, line height 1.5"
+        },
+        {
+          "id": "card-radius",
+          "value": "18px",
+          "usage": "corner radius of session and podcast cards"
+        },
+        {
+          "id": "featured-radius",
+          "value": "22px",
+          "usage": "corner radius of the featured card"
+        },
+        {
+          "id": "primary-button",
+          "value": "56px",
+          "usage": "minimum height of primary buttons, with a 16px corner radius"
+        },
+        {
+          "id": "tap-target",
+          "value": "44px",
+          "usage": "minimum size of anything tappable"
+        }
+      ],
+      "notes": [
+        "Support light and dark mode, following the device setting.",
+        "Cards have a 1px hairline border and a soft shadow. Lists are calm: no heavy dividers, no gradients.",
+        "The bottom tab bar is fixed, with an icon and a label per tab. It is hidden inside the player."
+      ]
+    },
+    "views": [
+      {
+        "id": "home",
+        "title": "Home",
+        "kind": "tab",
+        "description": "The screen titled \"Train\": what to do today.",
+        "elements": [
+          "A date line for today, in the monospace face, above the title \"Train\".",
+          "A featured dark card for today's session, computed from the date, never hand-picked. It shows the session name, focus, minutes, exercise count and equipment.",
+          "The featured card has three states. Not started: a \"Start here\" badge and a Start workout button. In progress: an \"In progress\" badge, sets done out of total, time on the clock, and a Resume workout button. Finished: a \"Done\" badge, total time, and a button that opens today's summary.",
+          "A \"View today's session\" link on the featured card opens that session's workout detail.",
+          "On a day with no session in this app (a class day, an open day or a rest day), the featured card names the day's plan and has no start button.",
+          "A podcast card showing {{YOUR_PODCAST}}: show, episode and a link that opens in a new tab. If I gave no podcast, show an empty card that reads \"Add your podcast\". Never show a made-up episode.",
+          "A \"Your week\" section with all 5 session cards. Each card shows day, name, focus, minutes, exercise count and place, and opens that session's workout detail."
+        ]
+      },
+      {
+        "id": "workouts",
+        "title": "Workouts",
+        "kind": "tab",
+        "description": "Every session in one list.",
+        "elements": [
+          "Title \"Workouts\" with the line \"Five sessions. Tap one for the full breakdown.\"",
+          "All 5 session cards, the same cards as on Home. Tapping one opens its workout detail."
+        ]
+      },
+      {
+        "id": "tips",
+        "title": "Tips",
+        "kind": "tab",
+        "description": "The screen titled \"Form tips\": the cues that run through every session.",
+        "elements": [
+          "A \"Session cues\" section with 5 cards, each a short title and one line of explanation: Ribs down — exhale and drop the ribs toward the hips before every press and pull. Shoulder blades set — down and slightly together before every upper-body set. Tripod foot — on all leg work, press through heel, big toe and little toe at once. Glutes on before load — squeeze the glutes for two seconds before the first rep. Stop at neutral — on the Back Extension, rise only to one straight line.",
+          "A \"By exercise\" section listing every exercise in the library with its key cue. Tapping a row opens that exercise's form guide."
+        ]
+      },
+      {
+        "id": "workout-detail",
+        "title": "Workout detail",
+        "kind": "screen",
+        "description": "One session, laid out in full before starting it.",
+        "elements": [
+          "A back button, the day or date, the session title and its focus line.",
+          "Chips for minutes, where, and equipment.",
+          "A warm-up row at the top of the list, for every session that has a warm-up.",
+          "Numbered exercise rows, each with the exercise name, its target and its prescription (sets × reps). Sessions with parts show a label above each part.",
+          "A play button on each row starts the player at that exercise.",
+          "An info button on each row opens that exercise's form guide.",
+          "Up and down arrows on each row reorder today's session.",
+          "A safety line on every workout detail: \"Stop any exercise that causes sharp or joint pain.\"",
+          "A fixed Start workout button at the bottom."
+        ]
+      },
+      {
+        "id": "exercise-detail",
+        "title": "Form guide",
+        "kind": "screen",
+        "description": "One exercise from the library: how to find the equipment and how to do the movement.",
+        "elements": [
+          "A back button and the exercise name.",
+          "A demo panel labelled \"Watch the movement\" with a muted, looping, autoplaying demo video slot.",
+          "A prescription grid: sets × reps, tempo, rest and weight.",
+          "A \"Find it\" card with the machine-spotter note.",
+          "Numbered setup steps.",
+          "A highlighted card with the key cue.",
+          "A fixed \"Start from this exercise\" button at the bottom, when opened from a session."
+        ]
+      },
+      {
+        "id": "player",
+        "title": "Player",
+        "kind": "screen",
+        "description": "The guided workout: one screen per exercise, from warm-up to a Done screen.",
+        "elements": [
+          "A top bar with an exit ✕, an \"Exercise N of M\" counter, and a button that opens a jump list of every exercise in the session.",
+          "A segmented progress bar, one segment per step.",
+          "The exercise name and prescription, the Find-it line, the key cue, and collapsible setup steps.",
+          "One check circle per set. Tapping a circle marks that set done.",
+          "A rep stepper per set: minus, a numeric input, plus. It starts at the first number of the rep range.",
+          "A rest timer panel that appears after a set is checked, counting down that exercise's rest time, with Skip rest.",
+          "A live session timer with a pause and resume button.",
+          "Back and Next buttons fixed at the bottom. Next reads Finish on the last step.",
+          "A Done screen after Finish: exercises done, sets done and total time, with Back to Home and Review buttons."
+        ]
+      }
+    ],
+    "collections": [
+      {
+        "id": "sessions",
+        "title": "Sessions",
+        "item_noun": "session",
+        "description": "Three strength days in the gym, one long gym-to-home session, and a mat routine for any day. Each exercise uses its library prescription unless a note in brackets says otherwise.",
+        "standalone": true,
+        "fields": [
+          {
+            "id": "day",
+            "label": "Day",
+            "type": "text",
+            "required": true
+          },
+          {
+            "id": "focus",
+            "label": "Focus",
+            "type": "text",
+            "required": true
+          },
+          {
+            "id": "duration",
+            "label": "Duration",
+            "type": "text",
+            "required": true
+          },
+          {
+            "id": "place",
+            "label": "Where",
+            "type": "text",
+            "required": true
+          },
+          {
+            "id": "equipment",
+            "label": "Equipment",
+            "type": "text",
+            "required": true
+          },
+          {
+            "id": "warm_up",
+            "label": "Warm-up",
+            "type": "text",
+            "required": true
+          },
+          {
+            "id": "exercises",
+            "label": "Exercises",
+            "type": "refs",
+            "required": true,
+            "ref_collection": "library"
+          }
+        ],
+        "items": [
+          {
+            "id": "strength-a",
+            "name": "Strength A",
+            "values": {
+              "day": "Monday",
+              "focus": "Lower body — glutes and hamstrings",
+              "duration": "About 40 min",
+              "place": "Apartment gym",
+              "equipment": "Machines + dumbbells",
+              "warm_up": "5 min easy on the bike, then 10 slow bodyweight glute bridges.",
+              "exercises": [
+                {
+                  "ref": "leg-press"
+                },
+                {
+                  "ref": "glute-kickback"
+                },
+                {
+                  "ref": "hip-abduction"
+                },
+                {
+                  "ref": "seated-leg-curl"
+                },
+                {
+                  "ref": "romanian-deadlift"
+                },
+                {
+                  "ref": "wall-slide"
+                },
+                {
+                  "ref": "dead-bug"
+                }
+              ]
+            }
+          },
+          {
+            "id": "strength-b",
+            "name": "Strength B",
+            "values": {
+              "day": "Wednesday",
+              "focus": "Upper body",
+              "duration": "About 45 min",
+              "place": "Apartment gym",
+              "equipment": "Machines",
+              "warm_up": "5 min easy on the bike, then 10 slow bodyweight glute bridges.",
+              "exercises": [
+                {
+                  "ref": "row"
+                },
+                {
+                  "ref": "lat-pulldown"
+                },
+                {
+                  "ref": "chest-press"
+                },
+                {
+                  "ref": "overhead-press"
+                },
+                {
+                  "ref": "back-extension"
+                }
+              ]
+            }
+          },
+          {
+            "id": "strength-c",
+            "name": "Strength C",
+            "values": {
+              "day": "Friday",
+              "focus": "Full body",
+              "duration": "55 min in the source app, about 45 min in the original plan. Ask me which (open choice strength-c-duration); do not pick silently.",
+              "place": "Apartment gym",
+              "equipment": "Machines + mat",
+              "warm_up": "5 min easy on the bike, then 10 slow bodyweight glute bridges.",
+              "exercises": [
+                {
+                  "ref": "leg-press"
+                },
+                {
+                  "ref": "row"
+                },
+                {
+                  "ref": "chest-press"
+                },
+                {
+                  "ref": "seated-leg-curl"
+                },
+                {
+                  "ref": "back-extension"
+                },
+                {
+                  "ref": "dead-bug"
+                }
+              ]
+            }
+          },
+          {
+            "id": "gym-to-home",
+            "name": "Gym to Home",
+            "values": {
+              "day": "Any day",
+              "focus": "Legs in the gym, then mat work at home",
+              "duration": "About 70 min",
+              "place": "Gym, then home",
+              "equipment": "Machines + dumbbells + mat",
+              "warm_up": "5 min easy on the bike, then 10 slow bodyweight glute bridges.",
+              "exercises": [
+                {
+                  "ref": "leg-press",
+                  "group": "Part 1 · Gym — legs"
+                },
+                {
+                  "ref": "glute-kickback",
+                  "group": "Part 1 · Gym — legs"
+                },
+                {
+                  "ref": "hip-abduction",
+                  "group": "Part 1 · Gym — legs"
+                },
+                {
+                  "ref": "seated-leg-curl",
+                  "group": "Part 1 · Gym — legs"
+                },
+                {
+                  "ref": "romanian-deadlift",
+                  "group": "Part 1 · Gym — legs"
+                },
+                {
+                  "ref": "cat-cow",
+                  "group": "Part 2 · At home — mat"
+                },
+                {
+                  "ref": "figure-4",
+                  "note": "2x45 sec per side",
+                  "group": "Part 2 · At home — mat"
+                },
+                {
+                  "ref": "hip-flexor-stretch",
+                  "note": "2x45 sec per side",
+                  "group": "Part 2 · At home — mat"
+                },
+                {
+                  "ref": "glute-bridge",
+                  "group": "Part 2 · At home — mat"
+                },
+                {
+                  "ref": "wall-slide",
+                  "group": "Part 2 · At home — mat"
+                },
+                {
+                  "ref": "dead-bug",
+                  "group": "Part 2 · At home — mat"
+                }
+              ]
+            }
+          },
+          {
+            "id": "home-mat",
+            "name": "Home Mat Routine",
+            "values": {
+              "day": "Any day",
+              "focus": "Stretches, dead bugs and posture work",
+              "duration": "About 30 min",
+              "place": "At home",
+              "equipment": "Mat only",
+              "warm_up": "None. The player starts at exercise one.",
+              "exercises": [
+                {
+                  "ref": "cat-cow"
+                },
+                {
+                  "ref": "figure-4"
+                },
+                {
+                  "ref": "hip-flexor-stretch"
+                },
+                {
+                  "ref": "glute-bridge"
+                },
+                {
+                  "ref": "wall-slide"
+                },
+                {
+                  "ref": "dead-bug"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "library",
+        "title": "Exercise library",
+        "item_noun": "exercise",
+        "description": "The Find-it notes below are written for one common machine line, Cybex Eagle, as a starting point. Rewrite each one for my equipment: {{YOUR_GYM_AND_MACHINES}}. If I gave no equipment, keep the notes that need no machine and show \"Add your gym machines\" in place of the others.",
+        "standalone": false,
+        "fields": [
+          {
+            "id": "sets_reps",
+            "label": "Sets × reps",
+            "type": "text",
+            "required": true
+          },
+          {
+            "id": "tempo",
+            "label": "Tempo",
+            "type": "text",
+            "required": true
+          },
+          {
+            "id": "rest",
+            "label": "Rest",
+            "type": "text",
+            "required": true
+          },
+          {
+            "id": "weight",
+            "label": "Weight",
+            "type": "text",
+            "required": true
+          },
+          {
+            "id": "key_cue",
+            "label": "Key cue",
+            "type": "text",
+            "required": true
+          },
+          {
+            "id": "find_it",
+            "label": "Find it",
+            "type": "text",
+            "required": true
+          },
+          {
+            "id": "setup_steps",
+            "label": "Setup steps",
+            "type": "list",
+            "required": true
+          },
+          {
+            "id": "demo",
+            "label": "Demo",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "items": [
+          {
+            "id": "row",
+            "name": "Row",
+            "values": {
+              "sets_reps": "3x10-12",
+              "tempo": "2-1-2",
+              "rest": "90s",
+              "weight": "Moderate",
+              "key_cue": "Pull elbows to ribs, squeeze shoulder blades.",
+              "find_it": "Cybex Eagle Row — the chest-pad machine with two independent handles at chest height.",
+              "setup_steps": [
+                "Adjust the seat so the handles sit at mid-chest height.",
+                "Plant your feet and rest your chest lightly on the pad.",
+                "Grip the handles and set your shoulder blades.",
+                "Pull your elbows back to your ribs, then return slowly."
+              ],
+              "demo": "Looping muted demo video slot."
+            }
+          },
+          {
+            "id": "lat-pulldown",
+            "name": "Lat Pulldown",
+            "values": {
+              "sets_reps": "3x10-12",
+              "tempo": "2-1-2",
+              "rest": "90s",
+              "weight": "Moderate",
+              "key_cue": "Elbows down to ribs, chest tall.",
+              "find_it": "Cybex Eagle Lat Pulldown — tall frame, wide bar hanging overhead, thigh pads below.",
+              "setup_steps": [
+                "Adjust the thigh pad so it sits snug on your legs.",
+                "Grip the bar just outside shoulder width.",
+                "Sit tall, chest up, ribs down.",
+                "Pull the bar to your upper chest, driving elbows down."
+              ],
+              "demo": "Looping muted demo video slot."
+            }
+          },
+          {
+            "id": "chest-press",
+            "name": "Chest Press",
+            "values": {
+              "sets_reps": "3x10-12",
+              "tempo": "2-1-1",
+              "rest": "90s",
+              "weight": "Moderate",
+              "key_cue": "Wrists stacked over elbows.",
+              "find_it": "Cybex Eagle Chest Press — seated machine, handles beside your chest, back pad behind you.",
+              "setup_steps": [
+                "Adjust the seat so the handles align with mid-chest.",
+                "Set your back flat on the pad, feet planted.",
+                "Grip the handles with straight wrists.",
+                "Press forward without shrugging your shoulders."
+              ],
+              "demo": "Looping muted demo video slot."
+            }
+          },
+          {
+            "id": "overhead-press",
+            "name": "Overhead Press",
+            "values": {
+              "sets_reps": "3x10-12",
+              "tempo": "2-1-2",
+              "rest": "90s",
+              "weight": "Light",
+              "key_cue": "Ribs down, press straight up.",
+              "find_it": "Cybex Eagle Overhead Press — seated frame with handles starting at shoulder height. Keep it light.",
+              "setup_steps": [
+                "Adjust the seat so handles start at ear-to-shoulder height.",
+                "Back on the pad, ribs down, glutes on.",
+                "Grip with wrists stacked over elbows.",
+                "Press straight up without arching your back."
+              ],
+              "demo": "Looping muted demo video slot."
+            }
+          },
+          {
+            "id": "back-extension",
+            "name": "Back Extension",
+            "values": {
+              "sets_reps": "3x10-12",
+              "tempo": "2-1-2",
+              "rest": "60s",
+              "weight": "Bodyweight",
+              "key_cue": "Hinge from the hips, stop at neutral.",
+              "find_it": "No machine — the 45-degree back-extension bench, usually near the mats and dumbbells.",
+              "setup_steps": [
+                "Set the pad at your hip crease so you can fold freely.",
+                "Lock your heels in, feet flat on the plate.",
+                "Cross your arms and hinge down from the hips.",
+                "Rise to one straight line and stop at neutral."
+              ],
+              "demo": "Looping muted demo video slot."
+            }
+          },
+          {
+            "id": "leg-press",
+            "name": "Leg Press",
+            "values": {
+              "sets_reps": "3x10-12",
+              "tempo": "3-1-1",
+              "rest": "90s",
+              "weight": "Last 2 reps hard",
+              "key_cue": "Tripod foot, knees track over toes.",
+              "find_it": "Cybex Eagle Leg Press — large angled sled with a wide footplate.",
+              "setup_steps": [
+                "Adjust the seat so your knees start near 90 degrees.",
+                "Feet hip-width on the plate, tripod foot: heel, big toe, little toe.",
+                "Release the safeties and take the load.",
+                "Press through the whole foot, soft knees at the top."
+              ],
+              "demo": "Looping muted demo video slot."
+            }
+          },
+          {
+            "id": "glute-kickback",
+            "name": "Glute Kickback",
+            "values": {
+              "sets_reps": "3x10-12 per leg",
+              "tempo": "2-1-2",
+              "rest": "60s",
+              "weight": "Moderate",
+              "key_cue": "Hips square, push through the heel.",
+              "find_it": "Cybex Eagle Glute Kickback — standing station with a chest pad and a foot platform behind you.",
+              "setup_steps": [
+                "Set the chest pad and rest your forearms on the supports.",
+                "Place one foot on the platform, standing knee soft.",
+                "Square your hips and brace your core.",
+                "Push the heel back and up, squeezing the glute."
+              ],
+              "demo": "Looping muted demo video slot."
+            }
+          },
+          {
+            "id": "hip-abduction",
+            "name": "Hip Abduction",
+            "values": {
+              "sets_reps": "3x12-15",
+              "tempo": "2-1-2",
+              "rest": "60s",
+              "weight": "Moderate",
+              "key_cue": "Sit tall, push the knees out.",
+              "find_it": "Cybex Eagle Hip Abduction — seated machine with pads on the outside of your knees.",
+              "setup_steps": [
+                "Sit tall with your back against the pad.",
+                "Set the pads against the outside of your knees.",
+                "Grip the handles and keep your hips still.",
+                "Push the knees out, pause, and return slowly."
+              ],
+              "demo": "Looping muted demo video slot."
+            }
+          },
+          {
+            "id": "seated-leg-curl",
+            "name": "Seated Leg Curl",
+            "values": {
+              "sets_reps": "3x10-12",
+              "tempo": "3-1-1",
+              "rest": "60s",
+              "weight": "Moderate",
+              "key_cue": "Hips pinned, curl heels under.",
+              "find_it": "Cybex Eagle Seated Leg Curl — seated machine, pad behind your calves, thigh pad on top.",
+              "setup_steps": [
+                "Align your knee joint with the machine's pivot.",
+                "Set the thigh pad snug so your hips stay pinned.",
+                "Rest the lower pad just above your heels.",
+                "Curl your heels under the seat, then return slowly."
+              ],
+              "demo": "Looping muted demo video slot."
+            }
+          },
+          {
+            "id": "romanian-deadlift",
+            "name": "Dumbbell Romanian Deadlift",
+            "values": {
+              "sets_reps": "3x8-10",
+              "tempo": "3-1-1",
+              "rest": "90s",
+              "weight": "Moderate",
+              "key_cue": "Hips back, dumbbells slide close.",
+              "find_it": "No machine — a pair of moderate dumbbells from the rack and a clear patch of floor.",
+              "setup_steps": [
+                "Hold dumbbells in front of your thighs, feet hip-width.",
+                "Soft knees, ribs down, shoulder blades set.",
+                "Push your hips back, dumbbells sliding close to your legs.",
+                "Stand tall and squeeze your glutes to finish."
+              ],
+              "demo": "Looping muted demo video slot."
+            }
+          },
+          {
+            "id": "wall-slide",
+            "name": "Wall Slide",
+            "values": {
+              "sets_reps": "3x10-12",
+              "tempo": "Slow",
+              "rest": "45s",
+              "weight": "Bodyweight",
+              "key_cue": "Ribs down, forearms slide up the wall.",
+              "find_it": "No machine — any clear stretch of wall.",
+              "setup_steps": [
+                "Stand with your back, head, and ribs against the wall.",
+                "Step your feet slightly out from the wall.",
+                "Arms in a goalpost, forearms touching the wall.",
+                "Slide the arms up slowly, keeping ribs down."
+              ],
+              "demo": "Looping muted demo video slot."
+            }
+          },
+          {
+            "id": "dead-bug",
+            "name": "Dead Bug",
+            "values": {
+              "sets_reps": "3x6-8 per side",
+              "tempo": "Slow",
+              "rest": "45s",
+              "weight": "Bodyweight",
+              "key_cue": "Low back glued to the floor.",
+              "find_it": "No machine — a mat with room to extend arms and legs.",
+              "setup_steps": [
+                "Lie on your back, arms up, knees bent at 90 degrees.",
+                "Exhale, ribs down, low back pressed into the floor.",
+                "Extend the opposite arm and leg away from you.",
+                "Return to center and switch sides, slowly."
+              ],
+              "demo": "Looping muted demo video slot."
+            }
+          },
+          {
+            "id": "cat-cow",
+            "name": "Cat-Cow",
+            "values": {
+              "sets_reps": "2x8, slow",
+              "tempo": "Slow",
+              "rest": "30s",
+              "weight": "Bodyweight",
+              "key_cue": "Move segment by segment with the breath.",
+              "find_it": "No machine — a mat.",
+              "setup_steps": [
+                "Hands under shoulders, knees under hips.",
+                "Inhale and arch, chest reaching forward.",
+                "Exhale and round, pushing the floor away.",
+                "Move slowly, one segment at a time."
+              ],
+              "demo": "Looping muted demo video slot."
+            }
+          },
+          {
+            "id": "figure-4",
+            "name": "Figure-4",
+            "values": {
+              "sets_reps": "Hold 30s",
+              "tempo": "None, it is a hold",
+              "rest": "None",
+              "weight": "Bodyweight",
+              "key_cue": "Flex the foot, knee drifts away.",
+              "find_it": "No machine — a mat.",
+              "setup_steps": [
+                "Lie on your back with knees bent, feet flat.",
+                "Cross one ankle over the opposite knee, foot flexed.",
+                "Draw the supporting thigh toward your chest.",
+                "Hold and breathe, letting the top knee drift away."
+              ],
+              "demo": "Looping muted demo video slot."
+            }
+          },
+          {
+            "id": "hip-flexor-stretch",
+            "name": "Hip Flexor Stretch",
+            "values": {
+              "sets_reps": "Hold 30s",
+              "tempo": "None, it is a hold",
+              "rest": "None",
+              "weight": "Bodyweight",
+              "key_cue": "Tuck the pelvis, glute on.",
+              "find_it": "No machine — a mat.",
+              "setup_steps": [
+                "Half-kneel with a pad under the down knee.",
+                "Tuck your pelvis and squeeze the glute on that side.",
+                "Shift your hips forward a small amount.",
+                "Hold with ribs down and breathe."
+              ],
+              "demo": "Looping muted demo video slot."
+            }
+          },
+          {
+            "id": "glute-bridge",
+            "name": "Glute Bridge",
+            "values": {
+              "sets_reps": "3x12-15",
+              "tempo": "2-2-2",
+              "rest": "60s",
+              "weight": "Bodyweight",
+              "key_cue": "Ribs down, squeeze glutes at the top.",
+              "find_it": "No machine — a mat.",
+              "setup_steps": [
+                "Feet flat, hip-width, heels under your knees.",
+                "Ribs down, arms resting on the floor.",
+                "Push through your feet and lift your hips.",
+                "Squeeze the glutes at the top, lower slowly."
+              ],
+              "demo": "Looping muted demo video slot."
+            }
+          }
+        ]
+      }
+    ],
+    "behaviour": [
+      {
+        "id": "weekly-program",
+        "title": "Weekly program (computed from today's weekday)",
+        "rules": [
+          "Monday = Strength A. Wednesday = Strength B. Friday = Strength C.",
+          "Tuesday, Thursday and Saturday are for my classes or other training: {{YOUR_STUDIO_DAYS}}. Show each class on the weekday I named, as that day's plan, with no start button. A day I named nothing for is an open day: the featured card says so and offers Gym to Home and Home Mat Routine.",
+          "Sunday = Rest day, unless I named something for it.",
+          "The session for a day is always computed from the date. Nothing about today is hardcoded."
+        ]
+      },
+      {
+        "id": "one-day-overrides",
+        "title": "One-day overrides",
+        "rules": [
+          "Keep a map of date to plan and check it before the weekday program: {{ONE_DAY_OVERRIDES}}.",
+          "If today's date is in the map, the featured card shows that plan for today in place of the weekday session. If the plan names one of the 5 sessions, show that session, ready to start.",
+          "An override changes that date only. It never rewrites the weekly program and never carries into the next day.",
+          "Ship the map empty unless I gave you dates."
+        ]
+      },
+      {
+        "id": "player-flow",
+        "title": "Player",
+        "rules": [
+          "A session starts with its warm-up step, then one step per exercise. Home Mat Routine has no warm-up and starts at exercise one.",
+          "The player can start at any exercise: from a play button on a workout-detail row, from a form guide, or from the jump list.",
+          "Checking a set starts the rest timer automatically, using that exercise's rest time. Skip rest dismisses it. An exercise with no rest time starts no timer.",
+          "The session timer runs from the first step, can be paused and resumed, and keeps counting across exercises.",
+          "Finish on the last step opens the Done screen with exercises done, sets done and total time. Review reopens the session; Back to Home returns to Home, which now shows the session as done."
+        ]
+      },
+      {
+        "id": "reorder",
+        "title": "Reordering",
+        "rules": [
+          "The up and down arrows on a workout detail reorder the exercises for that date only.",
+          "A reorder never changes the program: the same session on another date is in its original order."
+        ]
+      }
+    ],
+    "persistence": {
+      "scope": "per date",
+      "storage": "localStorage in the browser, one record keyed by date",
+      "survives_refresh": [
+        "checked sets",
+        "marked reps",
+        "the current exercise",
+        "the session timer, with elapsed time recomputed",
+        "today's exercise order"
+      ],
+      "rules": [
+        "Reopening the app mid-workout resumes the player at the saved exercise.",
+        "Home reflects the saved state: Start, Resume with \"In progress\", or \"Completed today\".",
+        "Progress older than 14 days is pruned.",
+        "The app starts with empty progress. There are no pre-logged workouts."
+      ]
+    },
+    "checklist": [
+      {
+        "id": "loads",
+        "category": "builds",
+        "check": "The app loads with no errors, and the Home, Workouts and Tips tabs all render."
+      },
+      {
+        "id": "starts-empty",
+        "category": "starts_empty",
+        "check": "A fresh copy has no logged workouts, no checked sets and no history, and the podcast card and gym notes show only what I gave you or a visible empty state."
+      },
+      {
+        "id": "structure",
+        "category": "structure",
+        "check": "Tabs are Home / Workouts / Tips in that order; Workouts lists 5 sessions; each opens its workout detail; a detail row opens the player and the form guide."
+      },
+      {
+        "id": "content-complete",
+        "category": "content",
+        "check": "All 5 sessions and all 16 exercises are present, and every exercise has sets × reps, tempo, rest, weight, a key cue, a Find-it note, 4 setup steps and a demo slot."
+      },
+      {
+        "id": "today-is-right",
+        "category": "behaviour",
+        "check": "Home shows the right session for today's weekday, and a one-day override changes that date only."
+      },
+      {
+        "id": "start-anywhere",
+        "category": "behaviour",
+        "check": "A play button in the middle of a session's list opens the player at that exercise."
+      },
+      {
+        "id": "reorder-one-day",
+        "category": "behaviour",
+        "check": "After moving an exercise, the same session on another date is still in its original order."
+      },
+      {
+        "id": "resume-after-refresh",
+        "category": "behaviour",
+        "check": "Refreshing mid-workout brings back the checked sets, marked reps, current exercise and elapsed time."
+      },
+      {
+        "id": "rest-timer",
+        "category": "behaviour",
+        "check": "Checking a set starts the rest countdown automatically, and Skip rest dismisses it."
+      },
+      {
+        "id": "done-stats",
+        "category": "behaviour",
+        "check": "The Done screen shows the exercises done, sets done and total time that match what was actually done."
+      },
+      {
+        "id": "visual-match",
+        "category": "visual",
+        "check": "The 480px shell, the colours in light and dark mode, the two typefaces, the dark featured card and the card layout match the design tokens and the screenshots."
+      }
+    ]
+  },
+  "assets": {
+    "cover": {
+      "path": "assets/cover.png",
+      "sha256": "67c43afac9d3b6794b2b3b85e6f8f6317a8a374c5f1dbfa430beb5d305fb4230",
+      "width": 1200,
+      "height": 630,
+      "alt": "Apartment Gym Workout: one prompt, your own copy of the app.",
+      "caption": "Marketplace card. A composed title card, not a screenshot."
+    },
+    "screenshots": [
+      {
+        "path": "assets/screenshots/01-home.png",
+        "sha256": null,
+        "width": null,
+        "height": null,
+        "alt": "Home tab, titled Train, in its empty state with the featured session card, an empty podcast card and Your week.",
+        "caption": "Compare the date line, the dark featured card with its Start workout button, the podcast card and the five session cards.",
+        "views": [
+          "home"
+        ]
+      },
+      {
+        "path": "assets/screenshots/02-workouts.png",
+        "sha256": null,
+        "width": null,
+        "height": null,
+        "alt": "Workouts tab listing all five session cards.",
+        "caption": "Compare the five cards: day, name, focus, minutes, exercise count and place on each.",
+        "views": [
+          "workouts"
+        ]
+      },
+      {
+        "path": "assets/screenshots/03-workout-detail.png",
+        "sha256": null,
+        "width": null,
+        "height": null,
+        "alt": "Workout detail for one session with chips, a warm-up row and numbered exercise rows.",
+        "caption": "Compare the chips, the warm-up row, the numbered rows with play, info and reorder controls, and the safety line.",
+        "views": [
+          "workout-detail"
+        ]
+      },
+      {
+        "path": "assets/screenshots/04-player.png",
+        "sha256": null,
+        "width": null,
+        "height": null,
+        "alt": "Player mid-session with set circles, rep steppers, the rest timer and the session timer.",
+        "caption": "Compare the counter, the progress segments, the set circles and rep steppers, the rest timer with Skip rest, and the Back and Next buttons.",
+        "views": [
+          "player"
+        ]
+      },
+      {
+        "path": "assets/screenshots/05-exercise-detail.png",
+        "sha256": null,
+        "width": null,
+        "height": null,
+        "alt": "Form guide for one exercise with the demo panel, prescription grid, Find it, setup steps and key cue.",
+        "caption": "Compare the demo panel, the four-cell prescription grid, the Find it card, the numbered setup steps and the key cue card.",
+        "views": [
+          "exercise-detail"
+        ]
+      },
+      {
+        "path": "assets/screenshots/06-tips.png",
+        "sha256": null,
+        "width": null,
+        "height": null,
+        "alt": "Tips tab, titled Form tips, with five session cue cards and the by-exercise list.",
+        "caption": "Compare the five session cue cards and the by-exercise rows with one key cue each.",
+        "views": [
+          "tips"
+        ]
+      }
+    ]
+  },
+  "changelog": [
+    {
+      "version": "1.0.1",
+      "date": "2026-12-08",
+      "type": "fix",
+      "summary": "Align slot count: the master prompt now lists 4 slots, matching the spec. First bundle in template format 1.0."
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-07",
+      "type": "feature",
+      "summary": "First version: the recipe page with its master prompt, spec and verification checklist."
+    }
+  ],
+  "verification": {
+    "fidelity_score": 0,
+    "grade": null,
+    "checked_at": null,
+    "muse_version": null,
+    "method": null
+  }
+}

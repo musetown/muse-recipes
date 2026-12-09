@@ -9,7 +9,8 @@
   },
   "workspaces": [
     "infra",
-    "web"
+    "web",
+    "template-spec"
   ],
   "scripts": {
     "dev": "npm run dev --workspace web",
@@ -19,7 +20,9 @@
     "test": "npm run test --workspaces --if-present",
     "synth": "npm run synth --workspace infra",
     "build": "npm run build --workspace web",
-    "ci": "npm run lint && npm run typecheck && npm run test && npm run synth && npm run build"
+    "ci": "npm run lint && npm run typecheck && npm run test && npm run synth && npm run build",
+    "muse-recipe": "tsx template-spec/cli/src/main.ts",
+    "validate:templates": "tsx template-spec/cli/src/main.ts validate templates/apartment-gym-workout"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
