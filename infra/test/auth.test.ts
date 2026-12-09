@@ -55,7 +55,7 @@ describe('Google auth infrastructure', () => {
     });
   });
 
-  it('grants auth item reads/writes and two exact secrets; API/MCP only reads and the signing key', () => {
+  it('grants auth item reads/writes and two exact secrets; API/MCP catalog reads, rate counters and the signing key', () => {
     const policies = Object.values(resourcesOf(main, 'AWS::IAM::Policy'));
     for (const [, f] of functions) {
       const role = (f.Properties.Role as { 'Fn::GetAtt': string[] })['Fn::GetAtt'][0];
@@ -69,16 +69,28 @@ describe('Google auth infrastructure', () => {
         }
       ).Statement;
       const isAuth = f === fn;
-      expect(statements).toHaveLength(2);
+      expect(statements).toHaveLength(isAuth ? 2 : 4);
       const data = statements.find((s) => JSON.stringify(s.Action).includes('dynamodb:'));
       expect(data?.Action).toEqual(isAuth ? [...TABLE_ACTIONS] : 'dynamodb:GetItem');
       expect(data?.Resource).toEqual({
         'Fn::GetAtt': [Object.keys(resourcesOf(main, 'AWS::DynamoDB::Table'))[0], 'Arn'],
       });
+      if (!isAuth) {
+        const query = statements.find((s) => s.Action === 'dynamodb:Query');
+        expect(JSON.stringify(query?.Resource)).toContain('/index/GSI1');
+        const update = statements.find((s) => s.Action === 'dynamodb:UpdateItem');
+        expect(update).toMatchObject({
+          Resource: data?.Resource,
+          Condition: { 'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['RATE#*'] } },
+        });
+        expect(JSON.stringify(statements)).not.toMatch(
+          /dynamodb:(PutItem|DeleteItem|Scan|BatchWriteItem)/,
+        );
+      }
       const secret = statements.find((s) => s.Action === 'ssm:GetParameter');
       expect(JSON.stringify(secret?.Resource)).toContain(PARAMETERS.signingKey);
       expect(JSON.stringify(secret?.Resource).includes(PARAMETERS.googleClientSecret)).toBe(isAuth);
-      expect(JSON.stringify(statements)).not.toContain('*');
+      if (isAuth) expect(JSON.stringify(statements)).not.toContain('*');
     }
   });
 

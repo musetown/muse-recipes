@@ -34,7 +34,7 @@ export interface MuseRecipesProdStackProps extends StackProps {
 /**
  * The production stack (DESIGN.md §3): everything regional, in us-west-1, plus
  * the CloudFront distribution and its DNS records. M2 is infrastructure and
- * auth only; the API and MCP Lambdas are placeholders until M3.
+ * auth plus the M3 API/MCP read handlers; product writes are deferred.
  *
  * Auth is our own (DESIGN.md §3.6, Dec 9), with no paid user pool. The Google OAuth client
  * ID is a CloudFormation parameter, passed on the first deploy and remembered.
@@ -66,7 +66,7 @@ export class MuseRecipesProdStack extends Stack {
       googleClientId: googleClientId.valueAsString,
     });
     // The API and MCP guards can verify tokens and read current roles/sessions.
-    // They cannot read Google's secret or mutate auth records.
+    // They cannot read Google's secret or mutate auth/product records; rate counters are the only writes.
     for (const fn of [backend.apiFunction, backend.mcpFunction]) {
       fn.addEnvironment(ENV.issuer, SITE_URL);
       fn.addEnvironment(ENV.tableName, database.table.tableName);
@@ -75,6 +75,19 @@ export class MuseRecipesProdStack extends Stack {
         new iam.PolicyStatement({
           actions: ['dynamodb:GetItem'],
           resources: [database.table.tableArn],
+        }),
+      );
+      fn.addToRolePolicy(
+        new iam.PolicyStatement({
+          actions: ['dynamodb:Query'],
+          resources: [`${database.table.tableArn}/index/GSI1`],
+        }),
+      );
+      fn.addToRolePolicy(
+        new iam.PolicyStatement({
+          actions: ['dynamodb:UpdateItem'],
+          resources: [database.table.tableArn],
+          conditions: { 'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['RATE#*'] } },
         }),
       );
       fn.addToRolePolicy(

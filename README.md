@@ -14,7 +14,7 @@ A person shares a Muse Space as a reusable template. Another person pastes one p
 
 ## Status
 
-**M2B — Google auth and infrastructure, as code.** The infrastructure requested by M2/M2B is defined in CDK and proven by tests on the synthesized templates. **None of it is deployed.** No AWS resource exists for this project, `https://muse-recipes.com` does not load, and Google sign-in is not live. Those wait for Yash's decision to deploy; "Infrastructure and deploy" below says exactly what a deploy would create and how to run it. Milestones M3–M7 are in `DESIGN.md` §5.
+**M3 — API and MCP read paths, as code.** Public catalog reads, authenticated profile/update tools, the seed preview and public schema build on the M2B auth and CDK infrastructure. Tests use mocked DynamoDB and synthesized templates. **None of it is deployed.** No AWS resource exists for this project, `https://muse-recipes.com` does not load, and Google sign-in is not live. Those wait for Yash's decision to deploy; "Infrastructure and deploy" below says exactly what a deploy would create and how to run it. Remaining milestones M4–M7 are in `DESIGN.md` §5.
 
 M1 is not finished. Two of its acceptance criteria are open, and both are launch gates:
 
@@ -30,8 +30,8 @@ M2's own acceptance criteria (`DESIGN.md` §5) are all about the deployed site, 
 | `infra/`             | AWS CDK app (TypeScript): three stacks, `us-west-1` + `us-east-1`  | All of M2's infrastructure, with tests. Not deployed |
 | `web/`               | Static frontend (Vite)                                             | Placeholder home page plus minimal MCP consent/error page; site deploy script |
 | `auth/` | Google sign-in, our JWT sessions, OAuth server and shared middleware | Mocked flow tests; not live |
-| `api/`               | REST API Lambdas                                                   | A placeholder that answers 404 — handlers in M3    |
-| `mcp/`               | MCP server Lambda                                                  | A placeholder that answers 404 — server in M3      |
+| `api/`               | REST API Lambdas                                                   | Public template list/detail handlers; mocked DynamoDB tests    |
+| `mcp/`               | MCP server Lambda                                                  | Four Streamable HTTP read tools; OAuth guards and mocked tests      |
 | `template-spec/`     | The `.mrec` format: schema, lint rules, CLI, Skill                 | Format 1.0, with tests                             |
 | `templates/`         | Shipped templates, starting with Recipe #1 apartment-gym-workout   | Recipe #1, a draft: no screenshots, not verified   |
 | `.github/workflows/` | `ci.yml` (every PR)                                                | `deploy.yml` arrives in M7                         |
@@ -74,9 +74,29 @@ npm run ci      # everything CI runs — must pass before a PR
 | `/connect.html`, `/api/auth/consent` | Explicit allow/cancel consent; no client receives a code beforehand |
 | `/api/auth/token`, `/api/auth/revoke` | Code exchange, refresh and revocation |
 
-`api/src/lib/auth.ts` and `mcp/src/auth.ts` expose middleware for M3/M5 handlers: audience-bound Bearer JWTs, same-origin checks for cookie writes, tool scopes and current reviewer/admin roles. Marketplace routes still return the M2 404 placeholder; this milestone does not implement template tools or their ownership checks. Google identity is keyed by stable Google sub. Reviewer/admin roles are set explicitly in `USER#<sub>` / `PROFILE`; clients cannot assign themselves roles.
+`api/src/lib/auth.ts` and `mcp/src/auth.ts` expose middleware for M3/M5 handlers: audience-bound Bearer JWTs, same-origin checks for cookie writes, tool scopes and current reviewer/admin roles. M3 read handlers use these guards. Product writes and ownership checks remain M5/M6. Google identity is keyed by stable Google sub. Reviewer/admin roles are set explicitly in `USER#<sub>` / `PROFILE`; clients cannot assign themselves roles.
 
 `npm run test --workspace auth` uses mocked Google and a localhost in-memory DynamoDB server. It tests issuance, verification, expiry, refresh rotation/reuse/revocation, concurrent code redemption, PKCE, callback validation, role gates and log redaction. These are code checks; **Google sign-in has not been tested live**. After deployment, verify both web sign-in/refresh/logout and a registered MCP client's consent/code/refresh/revoke flow before enabling product writes.
+
+## M3 read paths (not deployed)
+
+`GET /api/templates` returns `{ templates, next_cursor, requestId }`. Filters are `query`, `category`, repeated `tags`, `sort` (`popular`, `newest`, `rating`, `updated`), `limit` (1–50, default 20) and the returned `cursor`. `GET /api/templates/<slug>?version=1.0.1` returns the published version, or the current version when omitted. Drafts are hidden, removed templates return 410, and deprecated templates remain readable by explicit lookup. Public responses contain no internal database keys or user email. Missing screenshots are omitted, never replaced with invented assets.
+
+`POST /mcp` implements MCP `2025-06-18`: `initialize`, `notifications/initialized`, `ping`, `tools/list` and `tools/call`. Advertised tools are `list_templates`, `get_template`, `whoami` (`recipes:read`) and `check_for_updates` (`recipes:install`). Recognized future write tools return HTTP 401 plus OAuth discovery without a token; authenticated calls explain that those tools are not available yet and do not write product data. Send `Content-Type: application/json`, `Accept: application/json, text/event-stream`, and `MCP-Protocol-Version: 2025-06-18` after initialization. The JSON-response option of Streamable HTTP needs no SSE or Lambda streaming: GET/DELETE return 405, accepted notifications return empty 202, sessions are stateless. Browser Origins must match the site; native clients may omit Origin. Cross-origin browser MCP clients need an explicit reviewed allowlist before use.
+
+The API and MCP share `api/src/catalog/`. GSI1 enumerates at most 2,000 published metadata rows (100 per query), then filtering and deterministic popular/rating/date sorting happen in memory. Each returned metadata row is re-read consistently to hide stale GSI entries after takedown. This is a bounded v1 implementation, not full-text search or a constant-cost index: query matches title, description and tags; heading search is deferred. Cursors bind filters/sort/page size, but do not provide snapshots while the catalog changes. Exceeding the capacity returns an error rather than a partial ranking. Live read p95 <500 ms must be measured after deployment, especially with a populated catalog.
+
+Both handlers share DynamoDB conditional minute counters (TTL cleanup): 60 reads/min per anonymous connection IP, 300/min per authenticated user, and 30 update checks/min per user. 429 includes `Retry-After`; database errors fail closed. IPs are hashed in keys and never logged. The source is the platform's trusted connection address, not caller-supplied forwarding headers. Behind CloudFront this can conservatively group viewers under an edge address; validate proxy behavior and establish trustworthy viewer attribution before public launch. Rate-counter writes are IAM-limited to `RATE#*`; template/user/session writes are not granted to these handlers. Abuse cooldown/trust-flag writes remain with the later write workflows.
+
+`check_for_updates` accepts up to 50 `{ template_id, version }` entries. It compares numeric SemVer and reports `up_to_date`, `update_available` (major/minor/patch plus intervening changelog), `deprecated`, `unavailable` for hidden/missing templates, or `ahead` if the client version exceeds the server version. It never changes an install record. Download/install counters are not incremented by M3.
+
+```sh
+npm run seed --workspace api     # preview two DynamoDB keys; no AWS calls
+```
+
+The seed is generated from the committed Recipe #1 manifest and exact `prompt.txt`, with published version 1.0.1 for code/tests. It is **not a production publication**: screenshots and fresh-paste verification remain open M1 launch gates. The script refuses `--execute` until those gates are recorded complete. After a separate deploy/seed authorization and successful template validation, `npm run seed --workspace api -- --execute --table=<table>` atomically inserts both items and refuses to overwrite existing keys. Do not run it for this milestone. It requires operator write permissions, never granted to the read Lambdas. No S3 assets are uploaded by the seed.
+
+Vite emits the canonical schema into `web/dist/schema/template-1.0.json`; CloudFront's existing site behavior serves it after site deployment. No additional infrastructure resources or credentials are introduced by M3. A future deploy updates the two product Lambda code bundles and their scoped query/rate-counter policies, then uploads the schema with the site. Live API/MCP connectivity, OAuth-client compatibility, proxy limits, schema serving and p95 remain post-deploy checks.
 
 ## Templates
 
@@ -90,7 +110,7 @@ npm run validate:templates                                        # the same val
 
 | Path                                    | What it is                                                                |
 | --------------------------------------- | ------------------------------------------------------------------------- |
-| `template-spec/schema/template-1.0.json` | JSON Schema for `manifest.json`. Served at `/schema/template-1.0.json` in M3. |
+| `template-spec/schema/template-1.0.json` | JSON Schema for `manifest.json`. Emitted byte-for-byte into the site build at `/schema/template-1.0.json`. |
 | `template-spec/schema/lint-rules.md`    | Every rule `validate` enforces.                                           |
 | `template-spec/cli/`                    | The `muse-recipe` CLI and its tests.                                      |
 | `template-spec/skill/skill.md`          | The embedded Skill: how a Muse turns any Space into a template, and how it installs one. `build` copies it into each template. |
@@ -101,7 +121,7 @@ npm run validate:templates                                        # the same val
 
 ## Infrastructure and deploy
 
-**Nothing is deployed.** M2/M2B are infrastructure and auth as code. `https://muse-recipes.com` does not load, Google sign-in is not live, and no AWS resource for this project exists. Deploying is Yash's decision; this section is what that deploy would be. Nobody should run `cdk deploy` or `cdk bootstrap` before that decision is made.
+**Nothing is deployed.** M2/M2B/M3 are infrastructure, auth and read handlers as code. `https://muse-recipes.com` does not load, Google sign-in is not live, and no AWS resource for this project exists. Deploying is Yash's decision; this section is what that deploy would be. Nobody should run `cdk deploy` or `cdk bootstrap` before that decision is made.
 
 Everything is CDK in `infra/`, in the AWS account VibeSplit uses. The account ID is never committed; CDK takes it from the credentials in use. Apart from the existing `muse-recipes.com` hosted zone, the CDK bootstrap and the two deploy-time SSM SecureStrings, no AWS resource is created by hand.
 
@@ -112,7 +132,7 @@ AWS forces a split: CloudFront takes its certificate from `us-east-1` and report
 | Stack                   | Region      | Creates                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ----------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `MuseRecipesProdCert`   | `us-east-1` | The ACM certificate for `muse-recipes.com` and `*.muse-recipes.com`. ACM writes one validation CNAME into the hosted zone.                                                                                                                                                                                                                                                                                                                                                   |
-| `MuseRecipesProd`       | `us-west-1` | The CloudFront distribution with its five behaviours, `www` redirect function and response headers; four alias records (apex and `www`, A and AAAA); the site and assets buckets; the DynamoDB table with three GSIs; the Google auth/session/OAuth Lambda; the API Lambda behind an HTTP API and the MCP Lambda behind a Function URL (both placeholders that answer 404), all three Lambdas with a 30-day log group; five alarms and their SNS topic; the budget. |
+| `MuseRecipesProd`       | `us-west-1` | The CloudFront distribution with its five behaviours, `www` redirect function and response headers; four alias records (apex and `www`, A and AAAA); the site and assets buckets; the DynamoDB table with three GSIs; the Google auth/session/OAuth Lambda; the API Lambda behind an HTTP API and the MCP Lambda behind a Function URL (M3 read handlers), all three Lambdas with a 30-day log group; five alarms and their SNS topic; the budget. |
 | `MuseRecipesProdGlobal` | `us-east-1` | The CloudFront 5xx alarm and its SNS topic. Later, the cost anomaly monitor.                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 `cdk deploy --all` deploys them in that order. Values cross regions as `Fn::GetStackOutput`, which CloudFormation resolves itself, so nothing is copied by hand and there are no custom-resource Lambdas.

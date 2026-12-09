@@ -14,5 +14,8 @@
   },
   "devDependencies": {
     "tsx": "^4.23.15"
+  },
+  "exports": {
+    "./types": "./cli/src/types.ts"
   }
 }

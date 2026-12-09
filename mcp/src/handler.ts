@@ -1,0 +1,252 @@
+import type {
+  Context,
+  LambdaFunctionURLEvent,
+  APIGatewayProxyStructuredResultV2,
+} from 'aws-lambda';
+import { AuthError, bearerToken, wwwAuthenticate, type Guard } from '@muse-recipes/auth/guard';
+import { authorizeMcpTool } from '@muse-recipes/auth/middleware';
+import { runtimeGuard } from '@muse-recipes/auth/runtime';
+import { Catalog, CatalogError, object } from '@muse-recipes/api/catalog';
+import { runtimeCatalog } from '@muse-recipes/api/runtime';
+import { RateLimitError, throttle } from '@muse-recipes/api/rate-limit';
+import { DEFERRED_TOOLS, TOOLS } from './tools';
+
+export const PROTOCOL = '2025-06-18';
+interface Deps {
+  catalog: Catalog;
+  guard: () => Guard;
+  issuer: string;
+  log: (entry: Record<string, unknown>) => void;
+}
+class RpcError extends Error {
+  constructor(
+    readonly code: number,
+    message: string,
+    readonly status = 400,
+  ) {
+    super(message);
+  }
+}
+/** Stateless Streamable HTTP, using its single-JSON-response option; GET/SSE is optional. */
+export function createMcpHandler(deps: Deps) {
+  return async (
+    event: LambdaFunctionURLEvent,
+    context: Context,
+  ): Promise<APIGatewayProxyStructuredResultV2> => {
+    const headers = Object.fromEntries(
+      Object.entries(event.headers).map(([key, value]) => [key.toLowerCase(), value]),
+    );
+    let id: string | number | null = null;
+    let status = 500;
+    let tool: string | undefined;
+    const started = Date.now();
+    const respond = (code: number, body?: unknown, extra: Record<string, string> = {}) => {
+      status = code;
+      return {
+        statusCode: code,
+        headers: {
+          'content-type': 'application/json',
+          'cache-control': 'no-store',
+          'x-request-id': context.awsRequestId,
+          ...(headers.origin === deps.issuer
+            ? { 'access-control-allow-origin': deps.issuer, vary: 'Origin' }
+            : {}),
+          'access-control-expose-headers': 'WWW-Authenticate, Retry-After, X-Request-Id',
+          ...extra,
+        },
+        body: body === undefined ? '' : JSON.stringify(body),
+      };
+    };
+    const result = (value: unknown) => respond(200, { jsonrpc: '2.0', id, result: value });
+    const failure = (
+      http: number,
+      code: number,
+      message: string,
+      extra: Record<string, string> = {},
+    ) => respond(http, { jsonrpc: '2.0', id, error: { code, message } }, extra);
+    try {
+      if (event.rawPath !== '/mcp') return failure(404, -32600, 'Endpoint not found.');
+      if (headers.origin !== undefined && headers.origin !== deps.issuer)
+        return failure(403, -32600, 'Origin not allowed.');
+      const method = event.requestContext.http.method;
+      if (method === 'OPTIONS')
+        return respond(204, undefined, {
+          allow: 'POST, OPTIONS',
+          'access-control-allow-methods': 'POST, OPTIONS',
+          'access-control-allow-headers':
+            'Content-Type, Authorization, MCP-Protocol-Version, Mcp-Session-Id',
+        });
+      if (method !== 'POST')
+        return failure(405, -32600, 'Use POST; no server-initiated stream is offered.', {
+          allow: 'POST, OPTIONS',
+        });
+      if (headers['content-type']?.split(';')[0]?.trim().toLowerCase() !== 'application/json')
+        throw new RpcError(-32600, 'Content-Type must be application/json.', 415);
+      const accepted = (headers.accept ?? '')
+        .split(',')
+        .map((value) => value.split(';')[0]?.trim());
+      if (!accepted.includes('application/json') || !accepted.includes('text/event-stream'))
+        throw new RpcError(
+          -32600,
+          'Accept must include application/json and text/event-stream.',
+          406,
+        );
+      const body = event.isBase64Encoded
+        ? Buffer.from(event.body ?? '', 'base64').toString('utf8')
+        : (event.body ?? '');
+      if (Buffer.byteLength(body) > 64 * 1024)
+        throw new RpcError(-32600, 'Request is too large.', 413);
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(body);
+      } catch {
+        throw new RpcError(-32700, 'Invalid JSON.');
+      }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
+        throw new RpcError(-32600, 'Send one JSON-RPC message.');
+      const rpc = parsed as Record<string, unknown>;
+      if (
+        rpc.jsonrpc !== '2.0' ||
+        typeof rpc.method !== 'string' ||
+        (rpc.id !== undefined && typeof rpc.id !== 'string' && typeof rpc.id !== 'number')
+      )
+        throw new RpcError(-32600, 'Invalid JSON-RPC request.');
+      if (
+        (typeof rpc.id === 'string' && rpc.id.length > 128) ||
+        (typeof rpc.id === 'number' && !Number.isSafeInteger(rpc.id))
+      )
+        throw new RpcError(-32600, 'Invalid request ID.');
+      id = rpc.id ?? null;
+      if (
+        headers['mcp-protocol-version'] !== undefined &&
+        headers['mcp-protocol-version'] !== PROTOCOL
+      )
+        throw new RpcError(-32600, `Supported MCP protocol: ${PROTOCOL}.`);
+      if (rpc.method !== 'initialize' && headers['mcp-protocol-version'] !== PROTOCOL)
+        throw new RpcError(-32600, `Send MCP-Protocol-Version: ${PROTOCOL}.`);
+      const params = rpc.params === undefined ? {} : object(rpc.params);
+      if (
+        rpc.id === undefined &&
+        !['notifications/initialized', 'notifications/cancelled'].includes(rpc.method)
+      )
+        throw new RpcError(-32600, 'This method requires a request ID.');
+      if (rpc.method === 'tools/call') {
+        if (
+          typeof params.name !== 'string' ||
+          ![...TOOLS.map((t) => t.name), ...DEFERRED_TOOLS].includes(params.name)
+        )
+          throw new RpcError(-32602, 'Unknown tool.');
+        tool = params.name;
+      }
+      let principal;
+      if (tool && !['list_templates', 'get_template'].includes(tool)) {
+        // Missing tokens fail before secret lookup or any product operation.
+        if (!headers.authorization) throw new AuthError('missing_token');
+        principal = await authorizeMcpTool(deps.guard(), tool, headers.authorization);
+      } else if (headers.authorization !== undefined) {
+        principal = await deps.guard().verify(bearerToken(headers.authorization), 'mcp');
+      }
+      await throttle(
+        deps.catalog.store,
+        event.requestContext.http.sourceIp,
+        principal?.sub,
+        tool === 'check_for_updates',
+      );
+      if (rpc.id === undefined) return respond(202);
+      switch (rpc.method) {
+        case 'initialize': {
+          if (
+            typeof params.protocolVersion !== 'string' ||
+            !params.capabilities ||
+            typeof params.capabilities !== 'object' ||
+            Array.isArray(params.capabilities)
+          )
+            throw new RpcError(
+              -32602,
+              'Initialize requires protocolVersion, capabilities and clientInfo.',
+            );
+          const client = object(params.clientInfo);
+          if (typeof client.name !== 'string' || typeof client.version !== 'string')
+            throw new RpcError(-32602, 'Invalid clientInfo.');
+          return result({
+            protocolVersion: PROTOCOL,
+            serverInfo: { name: 'muse-recipes', version: '0.3.0' },
+            capabilities: { tools: { listChanged: false } },
+            instructions:
+              'Read tools only. Use MCP 2025-06-18; upgrade if unsupported. Sessions are stateless and not resumable.',
+          });
+        }
+        case 'ping':
+          return result({});
+        case 'tools/list':
+          return result({ tools: TOOLS });
+        case 'tools/call': {
+          const args = params.arguments === undefined ? {} : object(params.arguments);
+          let value;
+          switch (tool) {
+            case 'list_templates':
+              value = await deps.catalog.list(args);
+              break;
+            case 'get_template':
+              value = await deps.catalog.get(args);
+              break;
+            case 'whoami':
+              if (Object.keys(args).length)
+                throw new RpcError(-32602, 'whoami takes no arguments.');
+              if (!principal) throw new AuthError('missing_token');
+              value = await deps.catalog.whoami(principal.sub);
+              break;
+            case 'check_for_updates':
+              value = await deps.catalog.updates(args);
+              break;
+            default:
+              return result({
+                isError: true,
+                content: [
+                  { type: 'text', text: 'This tool is not available in the read-only milestone.' },
+                ],
+              });
+          }
+          return result({
+            content: [{ type: 'text', text: JSON.stringify(value) }],
+            structuredContent: value,
+          });
+        }
+        default:
+          throw new RpcError(-32601, 'Method not found.');
+      }
+    } catch (error) {
+      if (error instanceof AuthError)
+        return failure(error.status, -32001, error.code, {
+          'www-authenticate': wwwAuthenticate(deps.issuer, 'mcp', error),
+        });
+      if (error instanceof RateLimitError)
+        return failure(429, -32000, error.message, { 'retry-after': String(error.retryAfter) });
+      if (error instanceof RpcError) return failure(error.status, error.code, error.message);
+      if (error instanceof CatalogError) {
+        if (error.status === 400) return failure(400, -32602, error.message);
+        if (error.status === 401)
+          return failure(401, -32001, 'invalid_token', {
+            'www-authenticate': wwwAuthenticate(deps.issuer, 'mcp', new AuthError('invalid_token')),
+          });
+        return result({ isError: true, content: [{ type: 'text', text: error.message }] });
+      }
+      return failure(500, -32603, 'Unable to process the request.');
+    } finally {
+      deps.log({
+        event: 'mcp.request',
+        requestId: context.awsRequestId,
+        tool,
+        status,
+        durationMs: Date.now() - started,
+      });
+    }
+  };
+}
+export const handler = (event: LambdaFunctionURLEvent, context: Context) =>
+  createMcpHandler({
+    catalog: runtimeCatalog(),
+    guard: runtimeGuard,
+    issuer: process.env.AUTH_ISSUER ?? 'https://muse-recipes.com',
+    log: (entry) => (entry.status === 500 ? console.error(entry) : console.info(entry)),
+  })(event, context);
