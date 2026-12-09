@@ -46,6 +46,7 @@ function summary(m: Metadata) {
     version: m.currentVersion,
     updated_at: m.updatedAt,
     installs: m.installCount,
+    downloads: m.downloadCount ?? null,
     rating: {
       count: m.ratingCount,
       average: m.ratingCount >= 3 ? Math.round(score(m) * 10) / 10 : null,

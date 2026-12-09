@@ -34,6 +34,14 @@ describe('published catalog with mocked DynamoDB', () => {
     const reads = f.send.mock.calls.map(([c]) => c).filter((c) => c instanceof GetCommand);
     expect(reads.every((c) => c.input.ConsistentRead)).toBe(true);
   });
+  it('exposes recorded downloads without inventing missing counts', async () => {
+    const f = await fixture();
+    expect((await f.catalog.get({ slug: f.seed.metadata.slug })).downloads).toBeNull();
+    f.put({ ...f.seed.metadata, downloadCount: 0 });
+    expect((await f.catalog.list({})).templates[0]?.downloads).toBe(0);
+    f.put({ ...f.seed.metadata, downloadCount: 42 });
+    expect((await f.catalog.get({ slug: f.seed.metadata.slug })).downloads).toBe(42);
+  });
   it('sorts/filter/paginates globally with deterministic ties and filter-bound cursors', async () => {
     const f = await fixture();
     for (const [slug, installs, created] of [

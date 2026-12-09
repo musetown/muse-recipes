@@ -14,7 +14,7 @@ A person shares a Muse Space as a reusable template. Another person pastes one p
 
 ## Status
 
-**M4 — static website and catalog preview, as code.** Home, browse, recipe detail, onboarding and status pages build on the M3 read API and M2B auth. **Not deployed.** Local builds use the canonical Recipe #1 fixture, with screenshot and fresh-paste gates clearly marked. Live HTTPS, Google sign-in and MCP checks remain post-deploy; deployment requires Yash's decision. Remaining milestones M5–M7 are in `DESIGN.md` §5.
+**M4B — community marketplace redesign, not deployed.** Home and browse share a minimal white template shelf with instant search. Detail pages lead with screenshots, then the creator, usage, customization and reviews. M5 is paused on its separate branch. The existing preview deployment is managed by the conductor; this branch does not merge or deploy it. Local builds use canonical Recipe #1 with its screenshot and fresh-paste gates clearly marked. Remaining milestones are in `DESIGN.md` §5.
 
 M1 is not finished. Two of its acceptance criteria are open, and both are launch gates:
 
@@ -60,15 +60,19 @@ npm run ci      # everything CI runs — must pass before a PR
 
 `npm run synth` prints one warning — "No alertEmail context" — because the budget and the email subscriptions are left out of the templates unless an address is supplied (see "Deploy inputs"). That warning is expected. Synth also bundles the three Lambda handlers with esbuild.
 
-## M4 website (not deployed)
+## M4B marketplace redesign (not deployed)
 
 Visit `/`, `/browse`, `/recipe/apartment-gym-workout`, `/start` and `/status` with `npm run dev`. `npm run build` writes complete HTML and shared hashed CSS/JS to `web/dist/`; `npm run preview --workspace web -- --host 127.0.0.1` serves that build locally. All content remains readable without JavaScript; copy and browse controls need JavaScript.
 
-The default is an offline preview of the committed Recipe #1, never a fabricated catalog. Prompt copying preserves the canonical file bytes; the onboarding prompt is checked against DESIGN §2.1. Preview pages show no ratings, installs or fake imagery, and carry `noindex`. Screenshots of the website are look-check artifacts, not the missing screenshots of the workout app.
+The default is an offline preview of the committed Recipe #1, never a fabricated catalog. Prompt copying preserves the canonical file bytes; the onboarding prompt is checked against DESIGN §2.1. Preview pages show honest zero installs, an unrated state and a neutral title-only thumbnail labeled “Screenshots coming soon”; they carry `noindex`. Missing download counts remain unavailable rather than becoming fake zeros. Screenshots of the website are look-check artifacts, not the missing screenshots of the workout app.
 
 For a future build against the deployed M3 API, set `MUSE_CATALOG_ORIGIN` to its HTTPS origin when running `npm run build` (localhost HTTP is supported for testing). The adapter reads `GET /api/templates` with pagination in all four sort orders, then `GET /api/templates/<slug>`. Configured API failures stop the build, and an empty catalog stays empty. Search includes spec headings locally, beyond M3's title/description/tag API search. Static snapshots need rebuilding after catalog changes; removed recipes also need their previous HTML object purged and CloudFront invalidated. There is no automatic publish/rebuild workflow yet.
 
-A future authorized deploy uploads these pages/assets and updates the existing CloudFront function to map clean page URLs to S3 directory indexes. It adds no resources or credential changes. `/status` describes availability and outstanding checks; it is not a live uptime monitor. Downloads, installs, rating writes and report submissions remain later milestones. Verify real domain routing, cache behavior, Google/MCP connectivity and service health after deployment. Recipe #1 publication still requires its real screenshots and fresh-paste test.
+Home and browse have one instant search box and quiet category chips, with no filter forms or dropdowns. Template cards link as a whole, show creator initials (not invented avatars), rating counts and recorded downloads. The detail gallery supports horizontal scrolling and keyboard-accessible screenshot links. Full specs and exact prompt bytes remain accessible. `/start` has three steps and one copyable connection prompt; contribution guidance is at `/start#contribute`. Sign in uses the existing Google login endpoint.
+
+The reviews area displays the real star aggregate and an honest written-review empty state. Written-review submissions are not open: there is no review API in the current milestone, and no invented content or nonfunctional review form. The only API change is an additive `downloads` response field from `downloadCount`, with `null` for missing legacy data.
+
+A future authorized deploy uploads these pages/assets and updates the API/MCP read bundles to expose download counts. Existing clean-URL routing is unchanged. It adds no resources, auth behavior or credential changes. `/status` describes availability and outstanding checks; it is not a live uptime monitor. Downloads, installs, rating writes and report submissions remain later milestones. Verify real domain routing, cache behavior, Google/MCP connectivity and service health after deployment. Recipe #1 publication still requires its real screenshots and fresh-paste test.
 
 The auth test helper also waits for dynalite tables to become ACTIVE before initial OAuth registration, with a deterministic delayed-activation regression. No production auth logic changed.
 

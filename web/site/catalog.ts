@@ -36,6 +36,7 @@ export function fixture(): Snapshot {
           latest_version: m.version,
           updated_at: m.updated_at,
           installs: 0,
+          downloads: null,
           rating: { count: 0, average: null },
           status: 'published',
           master_prompt: readFileSync(new URL('prompt.txt', root), 'utf8'),
