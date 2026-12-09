@@ -26,25 +26,26 @@ export interface BackendProps {
  * Node.js 22 on ARM64, 512 MB, 30 s, no VPC. The API one sits behind an HTTP
  * API, the MCP one behind a Function URL.
  *
- * M2 ships placeholder handlers and gives the roles no data access: neither
- * function touches the table or the buckets yet. M3 grants what its handlers use.
+ * M2 ships placeholder handlers. M2B grants read-only auth state and signing-key
+ * access in the main stack; product writes and bucket access arrive with M3/M5.
  */
 export class Backend extends Construct {
   readonly apiFunction: lambda.Function;
   readonly mcpFunction: lambda.Function;
   readonly httpApi: apigwv2.HttpApi;
+  readonly stage: apigwv2.HttpStage;
   readonly mcpUrl: lambda.FunctionUrl;
 
   constructor(scope: Construct, id: string, props: BackendProps = {}) {
     super(scope, id);
 
-    this.apiFunction = this.function('Api', {
+    this.apiFunction = nodeFunction(this, 'Api', {
       functionName: 'muse-recipes-prod-api',
       description: 'REST API behind /api/* (M2 placeholder)',
       entry: 'api/src/handlers/placeholder.ts',
     });
 
-    this.mcpFunction = this.function('Mcp', {
+    this.mcpFunction = nodeFunction(this, 'Mcp', {
       functionName: 'muse-recipes-prod-mcp',
       description: 'MCP server behind /mcp (M2 placeholder)',
       entry: 'mcp/src/placeholder.ts',
@@ -56,7 +57,7 @@ export class Backend extends Construct {
       description: 'Muse Recipes REST API. Reached through CloudFront at /api/*.',
       createDefaultStage: false,
     });
-    this.httpApi.addStage('DefaultStage', {
+    this.stage = this.httpApi.addStage('DefaultStage', {
       stageName: '$default',
       autoDeploy: true,
       throttle: { rateLimit: 100, burstLimit: 200 },
@@ -75,42 +76,51 @@ export class Backend extends Construct {
       invokeMode: lambda.InvokeMode.BUFFERED,
     });
   }
+}
 
-  private function(
-    id: string,
-    props: {
-      readonly functionName: string;
-      readonly description: string;
-      /** Path of the handler module, from the repo root. */
-      readonly entry: string;
-      readonly reservedConcurrentExecutions?: number;
-    },
-  ): nodejs.NodejsFunction {
-    // Created here, not by Lambda on first invoke: a log group Lambda creates
-    // never expires, and that is how log bills grow (DESIGN.md §3.10).
-    const logGroup = new logs.LogGroup(this, `${id}Logs`, {
-      logGroupName: `/aws/lambda/${props.functionName}`,
-      retention: logs.RetentionDays.ONE_MONTH,
-      removalPolicy: RemovalPolicy.DESTROY,
-    });
+export interface NodeFunctionProps {
+  readonly functionName: string;
+  readonly description: string;
+  /** Path of the handler module, from the repo root. */
+  readonly entry: string;
+  readonly reservedConcurrentExecutions?: number;
+  readonly environment?: Record<string, string>;
+}
 
-    return new nodejs.NodejsFunction(this, `${id}Function`, {
-      functionName: props.functionName,
-      description: props.description,
-      entry: `${repoRoot}${props.entry}`,
-      handler: 'handler',
-      projectRoot: repoRoot,
-      depsLockFilePath: `${repoRoot}package-lock.json`,
-      runtime: lambda.Runtime.NODEJS_22_X,
-      architecture: lambda.Architecture.ARM_64,
-      memorySize: 512,
-      timeout: Duration.seconds(30),
-      reservedConcurrentExecutions: props.reservedConcurrentExecutions,
-      logGroup,
-      loggingFormat: lambda.LoggingFormat.JSON,
-      applicationLogLevelV2: lambda.ApplicationLogLevel.INFO,
-      systemLogLevelV2: lambda.SystemLogLevel.INFO,
-      bundling: { minify: true, target: 'node22' },
-    });
-  }
+/**
+ * A Lambda as every one of ours is (DESIGN.md §3.8, §3.10): Node.js 22, ARM64,
+ * 512 MB, 30 s, no VPC, JSON logs at INFO into its own 30-day log group.
+ */
+export function nodeFunction(
+  scope: Construct,
+  id: string,
+  props: NodeFunctionProps,
+): nodejs.NodejsFunction {
+  // Created here, not by Lambda on first invoke: a log group Lambda creates
+  // never expires, and that is how log bills grow (DESIGN.md §3.10).
+  const logGroup = new logs.LogGroup(scope, `${id}Logs`, {
+    logGroupName: `/aws/lambda/${props.functionName}`,
+    retention: logs.RetentionDays.ONE_MONTH,
+    removalPolicy: RemovalPolicy.DESTROY,
+  });
+
+  return new nodejs.NodejsFunction(scope, `${id}Function`, {
+    functionName: props.functionName,
+    description: props.description,
+    entry: `${repoRoot}${props.entry}`,
+    handler: 'handler',
+    projectRoot: repoRoot,
+    depsLockFilePath: `${repoRoot}package-lock.json`,
+    runtime: lambda.Runtime.NODEJS_22_X,
+    architecture: lambda.Architecture.ARM_64,
+    memorySize: 512,
+    timeout: Duration.seconds(30),
+    reservedConcurrentExecutions: props.reservedConcurrentExecutions,
+    environment: props.environment,
+    logGroup,
+    loggingFormat: lambda.LoggingFormat.JSON,
+    applicationLogLevelV2: lambda.ApplicationLogLevel.INFO,
+    systemLogLevelV2: lambda.SystemLogLevel.INFO,
+    bundling: { minify: true, target: 'node22' },
+  });
 }

@@ -28,10 +28,6 @@ export const ASSETS_BUCKET_NAME = 'muse-recipes-assets-prod';
  */
 export const PUBLISHED_ASSETS_PREFIX = 'assets';
 
-/** `<prefix>.auth.<region>.amazoncognito.com`, the Cognito Hosted UI domain. */
-export const HOSTED_UI_DOMAIN_PREFIX = 'muse-recipes';
-export const HOSTED_UI_BASE_URL = `https://${HOSTED_UI_DOMAIN_PREFIX}.auth.${PRIMARY_REGION}.amazoncognito.com`;
-
 /** Stack names, as `cdk deploy` and CloudFormation know them. */
 export const STACK_NAMES = {
   certificate: 'MuseRecipesProdCert',

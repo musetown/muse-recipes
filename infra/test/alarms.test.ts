@@ -22,6 +22,10 @@ const apiFunctionId = idOf(
   (p) => p.FunctionName === 'muse-recipes-prod-api',
 );
 const tableId = idOf('AWS::DynamoDB::Table');
+const authFunctionId = idOf(
+  'AWS::Lambda::Function',
+  (p) => p.FunctionName === 'muse-recipes-prod-auth',
+);
 
 interface MetricQuery {
   Id: string;
@@ -126,7 +130,7 @@ describe('Alarms', () => {
       Threshold: 0,
     });
     expect(inputs(a)).toEqual(
-      [apiFunctionId, mcpFunctionId].map((id) => ({
+      [apiFunctionId, mcpFunctionId, authFunctionId].map((id) => ({
         namespace: 'AWS/Lambda',
         metric: 'Throttles',
         dimensions: { FunctionName: { Ref: id } },

@@ -10,6 +10,7 @@
     "cdk": "cdk"
   },
   "dependencies": {
+    "@muse-recipes/auth": "*",
     "aws-cdk-lib": "^2.278.0",
     "constructs": "^10.8.1"
   },
