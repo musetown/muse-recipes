@@ -1,0 +1,14 @@
+{
+  "name": "@muse-recipes/mcp",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MCP server Lambda behind /mcp (DESIGN.md §2.2, §3.8). M2: a placeholder; the server arrives in M3.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.164"
+  }
+}
