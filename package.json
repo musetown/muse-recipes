@@ -10,6 +10,7 @@
   "workspaces": [
     "infra",
     "web",
+    "auth",
     "api",
     "mcp",
     "template-spec"
