@@ -86,7 +86,7 @@ export class Auth extends Construct {
     props.httpApi.addRoutes({ path: '/.well-known/{proxy+}', integration });
     // Its own route, so it can have its own throttle: registration is
     // anonymous and writes an item.
-    props.httpApi.addRoutes({ path: PATHS.register, integration });
+    const registerRoutes = props.httpApi.addRoutes({ path: PATHS.register, integration });
     const stage = props.stage.node.defaultChild as apigwv2.CfnStage;
     stage.routeSettings = {
       [`ANY ${PATHS.register}`]: {
@@ -95,5 +95,8 @@ export class Auth extends Construct {
         ThrottlingBurstLimit: REGISTER_THROTTLE.burstLimit,
       },
     };
+    // RouteSettings names routes by literal key, so CloudFormation cannot infer
+    // this dependency. API Gateway rejects settings for a route not yet created.
+    stage.node.addDependency(...registerRoutes);
   }
 }

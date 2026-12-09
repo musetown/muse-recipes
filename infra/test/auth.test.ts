@@ -55,6 +55,22 @@ describe('Google auth infrastructure', () => {
     });
   });
 
+  it('creates every route named in stage RouteSettings before the stage', () => {
+    const stage = only(main, 'AWS::ApiGatewayV2::Stage');
+    const settings = stage.Properties.RouteSettings as Record<string, unknown>;
+    const routes = Object.entries(resourcesOf(main, 'AWS::ApiGatewayV2::Route'));
+    expect(Object.keys(settings)).toContain(`ANY ${PATHS.register}`);
+    for (const routeKey of Object.keys(settings)) {
+      const route = routes.find(
+        ([, resource]) =>
+          resource.Properties.RouteKey === routeKey &&
+          JSON.stringify(resource.Properties.ApiId) === JSON.stringify(stage.Properties.ApiId),
+      );
+      expect(route, `Missing route for ${routeKey}`).toBeDefined();
+      expect(stage.DependsOn ?? [], `Stage must wait for ${routeKey}`).toContain(route?.[0]);
+    }
+  });
+
   it('grants auth item reads/writes and two exact secrets; API/MCP catalog reads, rate counters and the signing key', () => {
     const policies = Object.values(resourcesOf(main, 'AWS::IAM::Policy'));
     for (const [, f] of functions) {
