@@ -14,7 +14,7 @@ A person shares a Muse Space as a reusable template. Another person pastes one p
 
 ## Status
 
-**M2 — infrastructure and auth, as code.** The whole of `DESIGN.md` §3 that M2 asks for is defined in CDK and proven by tests on the synthesized templates. **None of it is deployed.** No AWS resource exists for this project, `https://muse-recipes.com` does not load, and Google sign-in is not live. Those wait for Yash's decision to deploy; "Infrastructure and deploy" below says exactly what a deploy would create and how to run it. Milestones M3–M7 are in `DESIGN.md` §5.
+**M2B — Google auth and infrastructure, as code.** The infrastructure requested by M2/M2B is defined in CDK and proven by tests on the synthesized templates. **None of it is deployed.** No AWS resource exists for this project, `https://muse-recipes.com` does not load, and Google sign-in is not live. Those wait for Yash's decision to deploy; "Infrastructure and deploy" below says exactly what a deploy would create and how to run it. Milestones M3–M7 are in `DESIGN.md` §5.
 
 M1 is not finished. Two of its acceptance criteria are open, and both are launch gates:
 
@@ -28,14 +28,15 @@ M2's own acceptance criteria (`DESIGN.md` §5) are all about the deployed site, 
 | Path                 | What it is                                                         | State                                              |
 | -------------------- | ------------------------------------------------------------------ | -------------------------------------------------- |
 | `infra/`             | AWS CDK app (TypeScript): three stacks, `us-west-1` + `us-east-1`  | All of M2's infrastructure, with tests. Not deployed |
-| `web/`               | Static frontend (Vite)                                             | One placeholder page, no JavaScript; site deploy script |
+| `web/`               | Static frontend (Vite)                                             | Placeholder home page plus minimal MCP consent/error page; site deploy script |
+| `auth/` | Google sign-in, our JWT sessions, OAuth server and shared middleware | Mocked flow tests; not live |
 | `api/`               | REST API Lambdas                                                   | A placeholder that answers 404 — handlers in M3    |
 | `mcp/`               | MCP server Lambda                                                  | A placeholder that answers 404 — server in M3      |
 | `template-spec/`     | The `.mrec` format: schema, lint rules, CLI, Skill                 | Format 1.0, with tests                             |
 | `templates/`         | Shipped templates, starting with Recipe #1 apartment-gym-workout   | Recipe #1, a draft: no screenshots, not verified   |
 | `.github/workflows/` | `ci.yml` (every PR)                                                | `deploy.yml` arrives in M7                         |
 
-`infra`, `web`, `api`, `mcp` and `template-spec` are npm workspaces, so the root scripts and CI cover all of them.
+`infra`, `web`, `auth`, `api`, `mcp` and `template-spec` are npm workspaces, so the root scripts and CI cover all of them.
 
 ## Run locally
 
@@ -57,7 +58,25 @@ npm run ci      # everything CI runs — must pass before a PR
 | `npm run synth`     | `cdk synth` of the three stacks into `infra/cdk.out/`            |
 | `npm run build`     | Vite build of the site into `web/dist/`                          |
 
-`npm run synth` prints one warning — "No alertEmail context" — because the budget and the email subscriptions are left out of the templates unless an address is supplied (see "Deploy inputs"). That warning is expected. Synth also bundles the two Lambda handlers with esbuild.
+`npm run synth` prints one warning — "No alertEmail context" — because the budget and the email subscriptions are left out of the templates unless an address is supplied (see "Deploy inputs"). That warning is expected. Synth also bundles the three Lambda handlers with esbuild.
+
+## Authentication code
+
+`auth/` owns Google code + S256 PKCE sign-in, user profiles/roles, 1-hour HS256 access JWTs and hashed, rotating 90-day refresh sessions. Refresh reuse and code replay revoke the session. Ordinary access tokens remain valid until expiry; reviewer/admin gates read current role/session state. No Google tokens are retained, and no credentials or personal profile fields are logged.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `/api/auth/login`, `/api/auth/google/callback` | Browser sign-in and callback |
+| `/api/auth/session`, `/api/auth/refresh`, `/api/auth/logout` | Current user, rotate cookies, revoke web session |
+| `/.well-known/oauth-authorization-server` | OAuth server discovery |
+| `/.well-known/oauth-protected-resource/mcp` (or `/api`) | Resource discovery |
+| `/api/auth/register`, `/api/auth/authorize` | Public client registration and PKCE authorization |
+| `/connect.html`, `/api/auth/consent` | Explicit allow/cancel consent; no client receives a code beforehand |
+| `/api/auth/token`, `/api/auth/revoke` | Code exchange, refresh and revocation |
+
+`api/src/lib/auth.ts` and `mcp/src/auth.ts` expose middleware for M3/M5 handlers: audience-bound Bearer JWTs, same-origin checks for cookie writes, tool scopes and current reviewer/admin roles. Marketplace routes still return the M2 404 placeholder; this milestone does not implement template tools or their ownership checks. Google identity is keyed by stable Google sub. Reviewer/admin roles are set explicitly in `USER#<sub>` / `PROFILE`; clients cannot assign themselves roles.
+
+`npm run test --workspace auth` uses mocked Google and a localhost in-memory DynamoDB server. It tests issuance, verification, expiry, refresh rotation/reuse/revocation, concurrent code redemption, PKCE, callback validation, role gates and log redaction. These are code checks; **Google sign-in has not been tested live**. After deployment, verify both web sign-in/refresh/logout and a registered MCP client's consent/code/refresh/revoke flow before enabling product writes.
 
 ## Templates
 
@@ -82,9 +101,9 @@ npm run validate:templates                                        # the same val
 
 ## Infrastructure and deploy
 
-**Nothing is deployed.** M2 is the infrastructure as code. `https://muse-recipes.com` does not load, Google sign-in is not live, and no AWS resource for this project exists. Deploying is Yash's decision; this section is what that deploy would be. Nobody should run `cdk deploy` or `cdk bootstrap` before that decision is made.
+**Nothing is deployed.** M2/M2B are infrastructure and auth as code. `https://muse-recipes.com` does not load, Google sign-in is not live, and no AWS resource for this project exists. Deploying is Yash's decision; this section is what that deploy would be. Nobody should run `cdk deploy` or `cdk bootstrap` before that decision is made.
 
-Everything is CDK in `infra/`, in the AWS account VibeSplit uses. The account ID is never committed; CDK takes it from the credentials in use. Apart from the existing `muse-recipes.com` hosted zone and the CDK bootstrap, no resource is created by hand in the console.
+Everything is CDK in `infra/`, in the AWS account VibeSplit uses. The account ID is never committed; CDK takes it from the credentials in use. Apart from the existing `muse-recipes.com` hosted zone, the CDK bootstrap and the two deploy-time SSM SecureStrings, no AWS resource is created by hand.
 
 ### The three stacks
 
@@ -93,7 +112,7 @@ AWS forces a split: CloudFront takes its certificate from `us-east-1` and report
 | Stack                   | Region      | Creates                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ----------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `MuseRecipesProdCert`   | `us-east-1` | The ACM certificate for `muse-recipes.com` and `*.muse-recipes.com`. ACM writes one validation CNAME into the hosted zone.                                                                                                                                                                                                                                                                                                                                                   |
-| `MuseRecipesProd`       | `us-west-1` | The CloudFront distribution with its four behaviours, `www` redirect function and response headers; four alias records (apex and `www`, A and AAAA); the site and assets buckets; the DynamoDB table with three GSIs; the Cognito user pool, Google identity provider, app client, Hosted UI domain and two groups; the API Lambda behind an HTTP API and the MCP Lambda behind a Function URL (both placeholders that answer 404), each with a 30-day log group; five alarms and their SNS topic; the budget. |
+| `MuseRecipesProd`       | `us-west-1` | The CloudFront distribution with its five behaviours, `www` redirect function and response headers; four alias records (apex and `www`, A and AAAA); the site and assets buckets; the DynamoDB table with three GSIs; the Google auth/session/OAuth Lambda; the API Lambda behind an HTTP API and the MCP Lambda behind a Function URL (both placeholders that answer 404), all three Lambdas with a 30-day log group; five alarms and their SNS topic; the budget. |
 | `MuseRecipesProdGlobal` | `us-east-1` | The CloudFront 5xx alarm and its SNS topic. Later, the cost anomaly monitor.                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 `cdk deploy --all` deploys them in that order. Values cross regions as `Fn::GetStackOutput`, which CloudFormation resolves itself, so nothing is copied by hand and there are no custom-resource Lambdas.
@@ -116,17 +135,22 @@ None of these is in git.
 | Alert email                | `-c alertEmail=<address>` on every deploy               | Receives alarms, budget alerts and anomaly alerts.                                                          |
 | Hosted zone ID             | `--parameters MuseRecipesProdCert:HostedZoneId=…`, once | `aws route53 list-hosted-zones-by-name --dns-name muse-recipes.com` (the part after `/hostedzone/`).        |
 | Google OAuth client ID     | `--parameters MuseRecipesProd:GoogleClientId=…`, once   | A Google Cloud OAuth client of type "Web application" (see below).                                          |
-| Google OAuth client secret | `--parameters MuseRecipesProd:GoogleClientSecret=…`, once | The same client. A hidden (`NoEcho`) parameter; it ends up only in Cognito's identity provider configuration. |
+| Google OAuth client secret | SSM Standard SecureString `/muse-recipes/prod/auth/google-client-secret` in `us-west-1` | The same Google client; use the AWS-managed `aws/ssm` key. |
+| JWT signing key | SSM Standard SecureString `/muse-recipes/prod/auth/signing-key` in `us-west-1` | At least 32 cryptographically random bytes, base64 encoded; use `aws/ssm`. |
 
-CloudFormation remembers parameter values, so the three `--parameters` are needed on the first deploy only. The alert email is CDK context and is needed every time: a deploy without it removes the budget and the email subscriptions.
+CloudFormation remembers parameter values, so the two `--parameters` are needed on the first deploy only. The alert email is CDK context and is needed every time: a deploy without it removes the budget and the email subscriptions.
 
 **The Google OAuth client** has to exist before the first deploy. In Google Cloud, create an OAuth client ID of type "Web application" with:
 
-- Authorized JavaScript origin: `https://muse-recipes.auth.us-west-1.amazoncognito.com`
-- Authorized redirect URI: `https://muse-recipes.auth.us-west-1.amazoncognito.com/oauth2/idpresponse`
+- Authorized JavaScript origin (if requested): `https://muse-recipes.com`
+- Authorized redirect URI: `https://muse-recipes.com/api/auth/google/callback`
 - Consent screen scopes: `openid`, `email`, `profile`
 
-Which Google Cloud project owns it is open question 9 in `DESIGN.md`.
+Which Google Cloud project owns it is open question 9 in `DESIGN.md`. Create/configure that client only when deploy is authorized. The flow is server-side; no Google secret is sent to the browser.
+
+Provision both secrets through an approved secure channel before testing sign-in. Do not paste their values into a shell command, PR, GitHub variable, CDK context or template. CloudFormation cannot create SecureStrings, so these are explicit operator-provisioned deploy inputs. Lambdas read the parameters with decryption at runtime and cache them for 5 minutes; templates/environment variables contain only their names. Replacing the signing key invalidates existing JWTs/pending sign-ins after caches expire; refresh sessions remain valid unless revoked. See `DESIGN.md` §3.6 for rotation limitations.
+
+Auth adds no MAU fee. Two SSM Standard parameters at standard throughput have no storage/API charge; the AWS-managed key has no monthly key charge. Decrypt calls, Lambda/API requests, DynamoDB and logs remain usage-based, with free allowances shared with VibeSplit. Expected auth cost is approximately $0 marginal at initial traffic; the retained whole-product estimate is ~$2–6/month initially and ~$5–12/month after free allowances. Confirm pricing and account allowances before approving a deploy. [SSM pricing](https://aws.amazon.com/systems-manager/pricing/), [KMS pricing](https://aws.amazon.com/kms/pricing/).
 
 Two settings are committed, in `infra/cdk.json`:
 
@@ -155,19 +179,18 @@ aws route53 list-resource-record-sets --hosted-zone-id <zone id> \
   --query "ResourceRecordSets[?Type=='A' || Type=='AAAA'].[Name,Type]"
 ```
 
-The stack uses fixed names that must be free: the buckets `muse-recipes-site-prod` and `muse-recipes-assets-prod` (bucket names are global), the Cognito domain prefix `muse-recipes` (unique per region), the table `muse-recipes-prod`.
+The stack uses fixed names that must be free: the buckets `muse-recipes-site-prod` and `muse-recipes-assets-prod` (bucket names are global), the table `muse-recipes-prod`.
 
 ### Deploy commands
 
 ```sh
 npm ci && npm run ci
 
-# First deploy. Later ones drop the three --parameters.
+# First deploy. Later ones drop the two --parameters.
 npm run cdk --workspace infra -- deploy --all \
   -c alertEmail=<address> \
   --parameters MuseRecipesProdCert:HostedZoneId=<zone id> \
-  --parameters MuseRecipesProd:GoogleClientId=<client id> \
-  --parameters MuseRecipesProd:GoogleClientSecret=<client secret>
+  --parameters MuseRecipesProd:GoogleClientId=<client id>
 
 # Then the site itself. Without --execute this prints the commands and runs nothing.
 npm run build
@@ -176,12 +199,12 @@ npm run deploy:site --workspace web -- --execute
 
 `deploy:site` reads the bucket and distribution from the stack's outputs, syncs `web/dist/` to the site bucket (hashed files under `static/` cacheable for a year, everything else `no-cache`), and invalidates CloudFront. It needs the AWS CLI.
 
-If the first deploy of `MuseRecipesProd` fails part-way, CloudFormation rolls it back and removes the buckets with it, but the table and the user pool are protected from deletion and stay behind, empty. Delete those two by hand before retrying, or the retry fails on their names.
+If the first deploy of `MuseRecipesProd` fails part-way, CloudFormation rolls it back and removes the buckets with it, but the table is protected from deletion and may remain. Inspect stack events and retained data before a retry; import or explicitly authorize cleanup of a retained table instead of deleting data blindly.
 
 ### After the first deploy
 
 1. Confirm the two SNS subscription emails (one per region). Alarms notify no one until that is done.
-2. Check the M2 acceptance criteria: `https://muse-recipes.com` loads over HTTPS; `https://www.muse-recipes.com` answers 301 to the apex; the `SignInUrl` output of `MuseRecipesProd` signs a test user in with Google and returns to the home page with `?code=` in the address; `cdk diff --all -c alertEmail=<address>` is empty.
+2. Check the M2 acceptance criteria: `https://muse-recipes.com` loads over HTTPS; `https://www.muse-recipes.com` answers 301 to the apex; the `SignInUrl` output of `MuseRecipesProd` signs a test user in with Google and returns to the home page with Secure HttpOnly session cookies (the authorization code is consumed on the server); `cdk diff --all -c alertEmail=<address>` is empty.
 3. In Billing, activate `project` as a cost allocation tag (it can take a day to appear there). Until then the budget reads $0 and cannot fire.
 4. Then set `muse-recipes:costAllocationTagActive` to `true` in `infra/cdk.json` and deploy again, which adds the cost anomaly monitor.
 
@@ -199,7 +222,7 @@ The account is shared with VibeSplit, so the budget and the anomaly monitor coun
 
 - TypeScript everywhere: CDK, Lambdas, frontend, CLI.
 - No secrets in git. The alert address, the hosted zone ID and the Google OAuth client are passed at deploy time.
-- No console-created AWS resources except the CDK bootstrap and the pre-existing Route 53 zone.
+- No console-created AWS resources except the CDK bootstrap, pre-existing Route 53 zone and two deploy-time SSM SecureStrings.
 - DynamoDB schema changes are additive only in v1.
 - The web piece is very aesthetic and minimal: whitespace, restrained type and colour, templates and their screenshots as the hero.
 - `DESIGN.md` is the brief. When a decision in it changes, update it in the same PR.

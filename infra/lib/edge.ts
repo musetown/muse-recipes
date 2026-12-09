@@ -12,6 +12,7 @@ import {
   Stack,
 } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
+import { WELL_KNOWN_PATH_PATTERN } from '@muse-recipes/auth/config';
 import { DOMAIN_NAME, PUBLISHED_ASSETS_PREFIX, WWW_DOMAIN_NAME } from './config';
 import { wwwRedirectFunctionCode } from './www-redirect';
 
@@ -55,6 +56,7 @@ export interface EdgeProps {
  * | ----------- | ------------------- | ---------------------------------------- |
  * | `/mcp`      | MCP Function URL    | none; every header and method forwarded  |
  * | `/api/*`    | HTTP API            | none; every header and method forwarded  |
+ * | `/.well-known/oauth-*` | HTTP API (auth) | none; OAuth metadata for MCP clients |
  * | `/assets/*` | assets bucket (OAC) | 1 day by default                         |
  * | `/*`        | site bucket (OAC)   | as each object's `Cache-Control` says    |
  */
@@ -116,6 +118,9 @@ export class Edge extends Construct {
     } satisfies Partial<cloudfront.BehaviorOptions>;
 
     const { region, urlSuffix } = Stack.of(this);
+    const apiOrigin = new origins.HttpOrigin(
+      `${props.httpApi.apiId}.execute-api.${region}.${urlSuffix}`,
+    );
 
     this.distribution = new cloudfront.Distribution(this, 'Distribution', {
       comment: DOMAIN_NAME,
@@ -141,12 +146,11 @@ export class Edge extends Construct {
             readTimeout: Duration.seconds(60),
           }),
         },
-        '/api/*': {
-          ...passThrough,
-          origin: new origins.HttpOrigin(
-            `${props.httpApi.apiId}.execute-api.${region}.${urlSuffix}`,
-          ),
-        },
+        '/api/*': { ...passThrough, origin: apiOrigin },
+        // The authorization server's and the resources' OAuth metadata, which
+        // RFC 8414 and RFC 9728 put at the root. Only these: the rest of
+        // /.well-known/ stays the site's.
+        [WELL_KNOWN_PATH_PATTERN]: { ...passThrough, origin: apiOrigin },
         [`/${PUBLISHED_ASSETS_PREFIX}/*`]: {
           ...cached,
           origin: bucketOrigin(props.assetsBucket),

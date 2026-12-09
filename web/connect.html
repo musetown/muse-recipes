@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Connect · Muse Recipes</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <script type="module" src="/src/connect.ts"></script>
+  </head>
+  <body>
+    <main>
+      <p class="mark">Muse Recipes</p>
+      <h1 id="heading">Connect your account.</h1>
+      <p class="lede" id="message" role="status">Loading your connection request…</p>
+      <section id="consent" hidden>
+        <p class="lede" id="identity"></p>
+        <ul id="scopes" class="permissions"></ul>
+        <p class="lede">Only allow an app you recognise. Its name is supplied by the app.</p>
+        <div class="actions">
+          <button id="allow" type="button">Allow access</button>
+          <button id="deny" type="button" class="secondary">Cancel</button>
+        </div>
+      </section>
+      <noscript><p class="lede">Enable JavaScript to review this connection request.</p></noscript>
+      <p class="status"><a href="/">Back to Muse Recipes</a></p>
+    </main>
+  </body>
+</html>

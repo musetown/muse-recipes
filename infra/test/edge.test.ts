@@ -97,10 +97,11 @@ describe('Edge', () => {
       expect(config).not.toHaveProperty('CustomErrorResponses');
     });
 
-    it('matches /mcp, then /api/*, then /assets/*, then everything else', () => {
+    it('routes MCP, API, OAuth metadata, assets and the site', () => {
       expect(config.CacheBehaviors.map((b) => b.PathPattern)).toEqual([
         '/mcp',
         '/api/*',
+        '/.well-known/oauth-*',
         '/assets/*',
       ]);
       expect(config.DefaultCacheBehavior).not.toHaveProperty('PathPattern');
@@ -130,8 +131,8 @@ describe('Edge', () => {
     });
   });
 
-  describe('/api/*', () => {
-    const b = behaviour('/api/*');
+  describe.each(['/api/*', '/.well-known/oauth-*'])('%s', (pattern) => {
+    const b = behaviour(pattern);
 
     it('goes to the HTTP API in us-west-1', () => {
       const apiId = Object.keys(resourcesOf(main, 'AWS::ApiGatewayV2::Api'))[0];
@@ -207,7 +208,7 @@ describe('Edge', () => {
   describe('response headers', () => {
     it('gives pages the site policy and everything else the locked one', () => {
       expect(behaviour(undefined).ResponseHeadersPolicyId).toEqual({ Ref: site.id });
-      for (const pattern of ['/mcp', '/api/*', '/assets/*']) {
+      for (const pattern of ['/mcp', '/api/*', '/.well-known/oauth-*', '/assets/*']) {
         expect(behaviour(pattern).ResponseHeadersPolicyId).toEqual({ Ref: locked.id });
       }
     });

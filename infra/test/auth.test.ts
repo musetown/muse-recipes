@@ -1,129 +1,90 @@
+import {
+  ENV,
+  PARAMETERS,
+  PATHS,
+  REGISTER_THROTTLE,
+  TABLE_ACTIONS,
+} from '@muse-recipes/auth/config';
 import { describe, expect, it } from 'vitest';
 import { only, resourcesOf, synthesize } from './app';
 
 const { main } = synthesize();
+const functions = Object.entries(resourcesOf(main, 'AWS::Lambda::Function'));
+const auth = functions.find(([, f]) => f.Properties.FunctionName === 'muse-recipes-prod-auth');
+if (!auth) throw new Error('Auth Lambda missing');
+const [authId, fn] = auth;
 
-const userPool = only(main, 'AWS::Cognito::UserPool');
-const client = only(main, 'AWS::Cognito::UserPoolClient');
-const google = only(main, 'AWS::Cognito::UserPoolIdentityProvider');
+describe('Google auth infrastructure', () => {
+  it('has no managed user directory resources or domains', () => {
+    expect(JSON.stringify(main.toJSON())).not.toMatch(/cognito|hostedui|jwks/i);
+  });
 
-// DESIGN.md §3.6.
-describe('Auth', () => {
-  describe('user pool', () => {
-    it('is on the Lite plan, protected from deletion, and survives stack deletion', () => {
-      expect(userPool.Properties).toMatchObject({
-        UserPoolName: 'muse-recipes-prod',
-        UserPoolTier: 'LITE',
-        DeletionProtection: 'ACTIVE',
+  it('sets only secret parameter names and the public client ID in the environment', () => {
+    expect(fn.Properties.Environment).toEqual({
+      Variables: {
+        [ENV.issuer]: 'https://muse-recipes.com',
+        [ENV.googleClientId]: { Ref: 'GoogleClientId' },
+        [ENV.tableName]: { Ref: Object.keys(resourcesOf(main, 'AWS::DynamoDB::Table'))[0] },
+        [ENV.signingKeyParameter]: PARAMETERS.signingKey,
+        [ENV.googleClientSecretParameter]: PARAMETERS.googleClientSecret,
+      },
+    });
+    main.resourceCountIs('AWS::SSM::Parameter', 0);
+    main.resourceCountIs('AWS::KMS::Key', 0);
+  });
+
+  it('routes auth and metadata to the auth Lambda and throttles registration', () => {
+    const integrations = resourcesOf(main, 'AWS::ApiGatewayV2::Integration');
+    const entry = Object.entries(integrations).find(
+      ([, integration]) =>
+        JSON.stringify(integration.Properties.IntegrationUri) ===
+        JSON.stringify({ 'Fn::GetAtt': [authId, 'Arn'] }),
+    );
+    expect(entry).toBeDefined();
+    for (const path of ['/api/auth/{proxy+}', '/.well-known/{proxy+}', PATHS.register]) {
+      main.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+        RouteKey: `ANY ${path}`,
+        Target: { 'Fn::Join': ['', ['integrations/', { Ref: entry?.[0] }]] },
       });
-      expect(userPool.DeletionPolicy).toBe('Retain');
-    });
-
-    it('has no way in of its own: no self sign-up, no self-service recovery, no MFA', () => {
-      expect(userPool.Properties).toMatchObject({
-        AdminCreateUserConfig: { AllowAdminCreateUserOnly: true },
-        AccountRecoverySetting: { RecoveryMechanisms: [{ Name: 'admin_only', Priority: 1 }] },
-        MfaConfiguration: 'OFF',
-      });
-    });
-
-    it('keeps email mutable, so repeat Google sign-ins can refresh it', () => {
-      expect(userPool.Properties.Schema).toEqual([
-        { Name: 'email', Required: true, Mutable: true },
-      ]);
-    });
-
-    it('has the reviewer and admin groups', () => {
-      const groups = Object.values(resourcesOf(main, 'AWS::Cognito::UserPoolGroup'));
-      expect(groups.map((group) => group.Properties.GroupName).sort()).toEqual([
-        'admin',
-        'reviewer',
-      ]);
-    });
-
-    it('serves the classic Hosted UI on the muse-recipes prefix domain', () => {
-      expect(only(main, 'AWS::Cognito::UserPoolDomain').Properties).toMatchObject({
-        Domain: 'muse-recipes',
-        ManagedLoginVersion: 1,
-      });
+    }
+    expect(only(main, 'AWS::ApiGatewayV2::Stage').Properties.RouteSettings).toEqual({
+      [`ANY ${PATHS.register}`]: {
+        ThrottlingRateLimit: REGISTER_THROTTLE.rateLimit,
+        ThrottlingBurstLimit: REGISTER_THROTTLE.burstLimit,
+      },
     });
   });
 
-  describe('Google identity provider', () => {
-    it('takes its client ID and secret from the stack parameters, never from code', () => {
-      expect(google.Properties).toMatchObject({
-        ProviderName: 'Google',
-        ProviderType: 'Google',
-        ProviderDetails: {
-          client_id: { Ref: 'GoogleClientId' },
-          client_secret: { Ref: 'GoogleClientSecret' },
-        },
-      });
-    });
-
-    it('asks Google for name, email and picture, and nothing more', () => {
-      expect(google.Properties.ProviderDetails).toMatchObject({
-        authorize_scopes: 'openid email profile',
-      });
-      expect(google.Properties.AttributeMapping).toEqual({
-        email: 'email',
-        email_verified: 'email_verified',
-        name: 'name',
-        picture: 'picture',
-      });
-    });
-  });
-
-  describe('app client', () => {
-    it('signs in through Google only', () => {
-      expect(client.Properties.SupportedIdentityProviders).toEqual(['Google']);
-      expect(client.DependsOn).toEqual(
-        Object.keys(resourcesOf(main, 'AWS::Cognito::UserPoolIdentityProvider')),
+  it('grants auth item reads/writes and two exact secrets; API/MCP only reads and the signing key', () => {
+    const policies = Object.values(resourcesOf(main, 'AWS::IAM::Policy'));
+    for (const [, f] of functions) {
+      const role = (f.Properties.Role as { 'Fn::GetAtt': string[] })['Fn::GetAtt'][0];
+      const policy = policies.find(
+        (p) => JSON.stringify(p.Properties.Roles) === JSON.stringify([{ Ref: role }]),
       );
-    });
-
-    it('is a public client using the authorization code grant, with no password flows', () => {
-      expect(client.Properties).toMatchObject({
-        GenerateSecret: false,
-        AllowedOAuthFlowsUserPoolClient: true,
-        AllowedOAuthFlows: ['code'],
-        AllowedOAuthScopes: ['openid', 'email', 'profile'],
-        ExplicitAuthFlows: ['ALLOW_REFRESH_TOKEN_AUTH'],
+      expect(policy).toBeDefined();
+      const statements = (
+        policy?.Properties.PolicyDocument as {
+          Statement: { Action: string | string[]; Resource: unknown }[];
+        }
+      ).Statement;
+      const isAuth = f === fn;
+      expect(statements).toHaveLength(2);
+      const data = statements.find((s) => JSON.stringify(s.Action).includes('dynamodb:'));
+      expect(data?.Action).toEqual(isAuth ? [...TABLE_ACTIONS] : 'dynamodb:GetItem');
+      expect(data?.Resource).toEqual({
+        'Fn::GetAtt': [Object.keys(resourcesOf(main, 'AWS::DynamoDB::Table'))[0], 'Arn'],
       });
-    });
-
-    it('returns only to the site', () => {
-      expect(client.Properties).toMatchObject({
-        CallbackURLs: ['https://muse-recipes.com/'],
-        LogoutURLs: ['https://muse-recipes.com/'],
-      });
-    });
-
-    it('issues ID and access tokens for 1 hour and refresh tokens for 30 days, revocable', () => {
-      expect(client.Properties).toMatchObject({
-        IdTokenValidity: 60,
-        AccessTokenValidity: 60,
-        RefreshTokenValidity: 30 * 24 * 60,
-        TokenValidityUnits: { IdToken: 'minutes', AccessToken: 'minutes', RefreshToken: 'minutes' },
-        EnableTokenRevocation: true,
-      });
-    });
+      const secret = statements.find((s) => s.Action === 'ssm:GetParameter');
+      expect(JSON.stringify(secret?.Resource)).toContain(PARAMETERS.signingKey);
+      expect(JSON.stringify(secret?.Resource).includes(PARAMETERS.googleClientSecret)).toBe(isAuth);
+      expect(JSON.stringify(statements)).not.toContain('*');
+    }
   });
 
-  it('outputs a sign-in URL that goes straight to Google and back to the site', () => {
-    const signInUrl = main.findOutputs('SignInUrl').SignInUrl as {
-      Value: { 'Fn::Join': [string, unknown[]] };
-    };
-    const [prefix, clientId, suffix] = signInUrl.Value['Fn::Join'][1];
-    expect(prefix).toBe(
-      'https://muse-recipes.auth.us-west-1.amazoncognito.com/oauth2/authorize?client_id=',
-    );
-    expect(clientId).toEqual({
-      Ref: Object.keys(resourcesOf(main, 'AWS::Cognito::UserPoolClient'))[0],
+  it('outputs the same-origin sign-in URL', () => {
+    expect(main.findOutputs('SignInUrl').SignInUrl).toMatchObject({
+      Value: 'https://muse-recipes.com/api/auth/login',
     });
-    expect(suffix).toBe(
-      '&response_type=code&scope=openid+email+profile' +
-        '&redirect_uri=https%3A%2F%2Fmuse-recipes.com%2F&identity_provider=Google',
-    );
   });
 });

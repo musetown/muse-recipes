@@ -22,21 +22,16 @@ describe('MuseRecipesProdStack', () => {
       'AWS::S3::BucketPolicy': 2,
       // Database
       'AWS::DynamoDB::Table': 1,
-      // Auth
-      'AWS::Cognito::UserPool': 1,
-      'AWS::Cognito::UserPoolClient': 1,
-      'AWS::Cognito::UserPoolDomain': 1,
-      'AWS::Cognito::UserPoolGroup': 2,
-      'AWS::Cognito::UserPoolIdentityProvider': 1,
       // Backend
-      'AWS::Lambda::Function': 2,
-      'AWS::Lambda::Permission': 3,
+      'AWS::Lambda::Function': 3,
+      'AWS::Lambda::Permission': 6,
       'AWS::Lambda::Url': 1,
-      'AWS::IAM::Role': 2,
-      'AWS::Logs::LogGroup': 2,
+      'AWS::IAM::Role': 3,
+      'AWS::IAM::Policy': 3,
+      'AWS::Logs::LogGroup': 3,
       'AWS::ApiGatewayV2::Api': 1,
-      'AWS::ApiGatewayV2::Integration': 1,
-      'AWS::ApiGatewayV2::Route': 1,
+      'AWS::ApiGatewayV2::Integration': 2,
+      'AWS::ApiGatewayV2::Route': 4,
       'AWS::ApiGatewayV2::Stage': 1,
       // Edge
       'AWS::CloudFront::Distribution': 1,
@@ -72,18 +67,16 @@ describe('MuseRecipesProdStack', () => {
     Annotations.fromStack(stacks.main).hasWarning('*', Match.stringLikeRegexp('alertEmail'));
   });
 
-  it('takes the Google OAuth client as parameters, the secret hidden and neither with a default', () => {
+  it('takes only the Google client ID as a parameter, without a default', () => {
     const parameters = main.findParameters('*');
     delete parameters.BootstrapVersion; // CDK's own
-    expect(Object.keys(parameters).sort()).toEqual(['GoogleClientId', 'GoogleClientSecret']);
+    expect(Object.keys(parameters).sort()).toEqual(['GoogleClientId']);
     expect(parameters.GoogleClientId).not.toHaveProperty('Default');
-    expect(parameters.GoogleClientSecret).not.toHaveProperty('Default');
-    expect(parameters.GoogleClientSecret).toMatchObject({ NoEcho: true });
     expect(parameters.GoogleClientId).not.toHaveProperty('NoEcho');
   });
 
-  it('gives the Lambda roles nothing beyond writing their logs', () => {
-    main.resourceCountIs('AWS::IAM::Policy', 0);
+  it('gives Lambda roles logging plus explicitly scoped auth policies', () => {
+    main.resourceCountIs('AWS::IAM::Policy', 3);
     main.allResourcesProperties('AWS::IAM::Role', {
       ManagedPolicyArns: [
         {
@@ -102,7 +95,7 @@ describe('MuseRecipesProdStack', () => {
     expect(outputs).toMatchObject({
       SiteUrl: { Value: 'https://muse-recipes.com' },
       GoogleRedirectUri: {
-        Value: 'https://muse-recipes.auth.us-west-1.amazoncognito.com/oauth2/idpresponse',
+        Value: 'https://muse-recipes.com/api/auth/google/callback',
       },
     });
     for (const name of [
@@ -110,8 +103,8 @@ describe('MuseRecipesProdStack', () => {
       'SiteBucketName',
       'AssetsBucketName',
       'TableName',
-      'UserPoolId',
-      'UserPoolClientId',
+      'SigningKeyParameter',
+      'GoogleClientSecretParameter',
       'SignInUrl',
       'AlarmTopicArn',
     ]) {

@@ -50,11 +50,11 @@ describe('Backend', () => {
         Name: 'muse-recipes-prod',
         ProtocolType: 'HTTP',
       });
-      expect(only(main, 'AWS::ApiGatewayV2::Route').Properties).toMatchObject({
+      main.hasResourceProperties('AWS::ApiGatewayV2::Route', {
         RouteKey: 'ANY /api/{proxy+}',
         AuthorizationType: 'NONE',
       });
-      expect(only(main, 'AWS::ApiGatewayV2::Integration').Properties).toMatchObject({
+      main.hasResourceProperties('AWS::ApiGatewayV2::Integration', {
         IntegrationType: 'AWS_PROXY',
         IntegrationUri: { 'Fn::GetAtt': [apiId, 'Arn'] },
         PayloadFormatVersion: '2.0',

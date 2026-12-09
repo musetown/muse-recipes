@@ -1,0 +1,27 @@
+{
+  "name": "@muse-recipes/auth",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Sign-in with Google, our own sessions and JWTs, and the OAuth 2.1 authorization server for MCP clients (DESIGN.md \u00a72.2, \u00a73.6)",
+  "exports": {
+    "./config": "./src/config.ts",
+    "./guard": "./src/guard.ts",
+    "./signing-key": "./src/lib/secrets.ts",
+    "./runtime": "./src/runtime.ts",
+    "./middleware": "./src/middleware.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1187.0",
+    "@aws-sdk/client-ssm": "^3.1187.0",
+    "@aws-sdk/lib-dynamodb": "^3.1187.0"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.164",
+    "dynalite": "^4.0.0"
+  }
+}
