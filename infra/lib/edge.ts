@@ -1,0 +1,220 @@
+import {
+  Duration,
+  type aws_apigatewayv2 as apigwv2,
+  type aws_certificatemanager as acm,
+  aws_cloudfront as cloudfront,
+  aws_cloudfront_origins as origins,
+  aws_iam as iam,
+  type aws_lambda as lambda,
+  aws_route53 as route53,
+  aws_route53_targets as targets,
+  type aws_s3 as s3,
+  Stack,
+} from 'aws-cdk-lib';
+import { Construct } from 'constructs';
+import { DOMAIN_NAME, PUBLISHED_ASSETS_PREFIX, WWW_DOMAIN_NAME } from './config';
+import { wwwRedirectFunctionCode } from './www-redirect';
+
+/**
+ * Content-Security-Policy for the static site: same-origin scripts, styles,
+ * images, fonts and API calls, and nothing else. Tighten or extend it together
+ * with the frontend (DESIGN.md §3.4).
+ */
+export const SITE_CSP = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "manifest-src 'self'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+].join('; ');
+
+/** For responses that are never pages: JSON from the API and MCP, and user-uploaded files. */
+export const LOCKED_CSP = "default-src 'none'; frame-ancestors 'none'";
+
+export interface EdgeProps {
+  /** Must be in us-east-1 and cover the apex and `www`. */
+  readonly certificate: acm.ICertificate;
+  /** The existing `muse-recipes.com` zone. */
+  readonly hostedZone: route53.IHostedZone;
+  readonly siteBucket: s3.Bucket;
+  readonly assetsBucket: s3.Bucket;
+  readonly httpApi: apigwv2.HttpApi;
+  readonly mcpUrl: lambda.FunctionUrl;
+}
+
+/**
+ * The single CloudFront distribution and its DNS (DESIGN.md §3.4). Behaviours,
+ * in the order CloudFront matches them:
+ *
+ * | Path        | Origin              | Cache                                    |
+ * | ----------- | ------------------- | ---------------------------------------- |
+ * | `/mcp`      | MCP Function URL    | none; every header and method forwarded  |
+ * | `/api/*`    | HTTP API            | none; every header and method forwarded  |
+ * | `/assets/*` | assets bucket (OAC) | 1 day by default                         |
+ * | `/*`        | site bucket (OAC)   | as each object's `Cache-Control` says    |
+ */
+export class Edge extends Construct {
+  readonly distribution: cloudfront.Distribution;
+
+  constructor(scope: Construct, id: string, props: EdgeProps) {
+    super(scope, id);
+
+    const wwwRedirect = new cloudfront.Function(this, 'WwwRedirect', {
+      functionName: 'muse-recipes-prod-www-redirect',
+      comment: `301 ${WWW_DOMAIN_NAME} to ${DOMAIN_NAME}`,
+      runtime: cloudfront.FunctionRuntime.JS_2_0,
+      code: cloudfront.FunctionCode.fromInline(
+        wwwRedirectFunctionCode({ apex: DOMAIN_NAME, www: WWW_DOMAIN_NAME }),
+      ),
+    });
+    // On every behaviour, so www never serves content of its own.
+    const functionAssociations: cloudfront.FunctionAssociation[] = [
+      { function: wwwRedirect, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST },
+    ];
+
+    const siteHeaders = this.headersPolicy('SiteHeaders', 'muse-recipes-prod-site', SITE_CSP);
+    const lockedHeaders = this.headersPolicy(
+      'LockedHeaders',
+      'muse-recipes-prod-locked',
+      LOCKED_CSP,
+    );
+
+    // One access control for both buckets. The bucket policies below say what
+    // the distribution may read; nothing is public.
+    const bucketAccess = new cloudfront.S3OriginAccessControl(this, 'BucketAccess', {
+      originAccessControlName: 'muse-recipes-prod-buckets',
+      signing: cloudfront.Signing.SIGV4_NO_OVERRIDE,
+    });
+    const bucketOrigin = (bucket: s3.IBucket) =>
+      origins.S3BucketOrigin.withBucketDefaults(bucket, {
+        originAccessControlId: bucketAccess.originAccessControlId,
+      });
+
+    // Not cached, and the viewer's request goes through whole (Authorization
+    // included) apart from Host, which each origin needs to be its own.
+    const passThrough = {
+      viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
+      allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
+      cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+      originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+      responseHeadersPolicy: lockedHeaders,
+      functionAssociations,
+    } satisfies Partial<cloudfront.BehaviorOptions>;
+
+    // Honours each object's Cache-Control, and keeps an object without one for a day.
+    const cached = {
+      viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+      allowedMethods: cloudfront.AllowedMethods.ALLOW_GET_HEAD,
+      cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
+      compress: true,
+      functionAssociations,
+    } satisfies Partial<cloudfront.BehaviorOptions>;
+
+    const { region, urlSuffix } = Stack.of(this);
+
+    this.distribution = new cloudfront.Distribution(this, 'Distribution', {
+      comment: DOMAIN_NAME,
+      domainNames: [DOMAIN_NAME, WWW_DOMAIN_NAME],
+      certificate: props.certificate,
+      minimumProtocolVersion: cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
+      httpVersion: cloudfront.HttpVersion.HTTP2_AND_3,
+      priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
+      enableIpv6: true,
+      defaultRootObject: 'index.html',
+      defaultBehavior: {
+        ...cached,
+        origin: bucketOrigin(props.siteBucket),
+        responseHeadersPolicy: siteHeaders,
+      },
+      // Insertion order is match order.
+      additionalBehaviors: {
+        '/mcp': {
+          ...passThrough,
+          // 60 s is the most CloudFront waits without a quota increase; the
+          // Lambda itself gives up at 30 s (DESIGN.md §3.8).
+          origin: new origins.FunctionUrlOrigin(props.mcpUrl, {
+            readTimeout: Duration.seconds(60),
+          }),
+        },
+        '/api/*': {
+          ...passThrough,
+          origin: new origins.HttpOrigin(
+            `${props.httpApi.apiId}.execute-api.${region}.${urlSuffix}`,
+          ),
+        },
+        [`/${PUBLISHED_ASSETS_PREFIX}/*`]: {
+          ...cached,
+          origin: bucketOrigin(props.assetsBucket),
+          responseHeadersPolicy: lockedHeaders,
+        },
+      },
+    });
+
+    const onlyThisDistribution = {
+      principals: [new iam.ServicePrincipal('cloudfront.amazonaws.com')],
+      conditions: { StringEquals: { 'AWS:SourceArn': this.distribution.distributionArn } },
+    };
+    // The whole site is public. ListBucket makes a missing page a 404; without
+    // it S3 answers 403 so as not to reveal whether the key exists.
+    props.siteBucket.addToResourcePolicy(
+      new iam.PolicyStatement({
+        ...onlyThisDistribution,
+        sid: 'CloudFrontReadSite',
+        actions: ['s3:GetObject'],
+        resources: [props.siteBucket.arnForObjects('*')],
+      }),
+    );
+    props.siteBucket.addToResourcePolicy(
+      new iam.PolicyStatement({
+        ...onlyThisDistribution,
+        sid: 'CloudFrontListSite',
+        actions: ['s3:ListBucket'],
+        resources: [props.siteBucket.bucketArn],
+      }),
+    );
+    // Published assets only. Drafts stay out of CloudFront's reach.
+    props.assetsBucket.addToResourcePolicy(
+      new iam.PolicyStatement({
+        ...onlyThisDistribution,
+        sid: 'CloudFrontReadPublishedAssets',
+        actions: ['s3:GetObject'],
+        resources: [props.assetsBucket.arnForObjects(`${PUBLISHED_ASSETS_PREFIX}/*`)],
+      }),
+    );
+
+    const target = route53.RecordTarget.fromAlias(new targets.CloudFrontTarget(this.distribution));
+    for (const [id, recordName] of [
+      ['Apex', DOMAIN_NAME],
+      ['Www', WWW_DOMAIN_NAME],
+    ] as const) {
+      const record = { zone: props.hostedZone, recordName: `${recordName}.`, target };
+      new route53.ARecord(this, `${id}A`, record);
+      new route53.AaaaRecord(this, `${id}Aaaa`, record);
+    }
+  }
+
+  private headersPolicy(id: string, name: string, csp: string): cloudfront.ResponseHeadersPolicy {
+    return new cloudfront.ResponseHeadersPolicy(this, id, {
+      responseHeadersPolicyName: name,
+      securityHeadersBehavior: {
+        strictTransportSecurity: {
+          accessControlMaxAge: Duration.days(365),
+          includeSubdomains: true,
+          override: true,
+        },
+        contentTypeOptions: { override: true },
+        frameOptions: { frameOption: cloudfront.HeadersFrameOption.DENY, override: true },
+        referrerPolicy: {
+          referrerPolicy: cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+          override: true,
+        },
+        contentSecurityPolicy: { contentSecurityPolicy: csp, override: true },
+      },
+    });
+  }
+}
