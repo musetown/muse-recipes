@@ -15,6 +15,7 @@ export interface Metadata {
   createdAt: string;
   updatedAt: string;
   installCount: number;
+  downloadCount?: number;
   ratingCount: number;
   ratingSum: number;
   ratingPriorMean: number;

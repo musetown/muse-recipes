@@ -522,6 +522,16 @@ M4 implementation decisions (Dec 9, code only):
 - Auth side fix is test-only: dynalite's CreateTable callback precedes its asynchronous ACTIVE transition even with `createTableMs: 0`. The test helper now waits for ACTIVE before first registration. A delayed-activation regression covers this race; OAuth assertions remain intact.
 - Code acceptance is `npm run ci` plus local desktop/mobile browser checks and screenshots. Deployment, live routing, Google/MCP connectivity, live health and Recipe #1 launch verification remain open; M4 does not authorize deployment.
 
+### M4B — Community marketplace redesign (Dec 9)
+
+Yash rejected the M4 look and paused M5. This direction supersedes the M4 visual layout and §2.5’s web filter UI: white, near-black text, one restrained accent, system fonts, no gradients or marketing feature sections. `/` and `/browse` share one template shelf with a single instant search and quiet category chips. Navigation is Browse, Contribute, Sign in. Cards lead with real screenshots (or a clearly labeled neutral title thumbnail), followed by title, description, creator initials/name, ratings and recorded downloads.
+
+Detail pages lead with a screenshot gallery, then title/creator/usage and “Use this template”; overview, customization questions and community reviews follow. Full prompt/spec/verification/history remain accessible. `/start` has three short steps and the exact existing connection prompt; contribution guidance states submissions are coming soon. Existing login routes, auth behavior and infrastructure are unchanged.
+
+M4B asks for a written-reviews surface, superseding the earlier “no UI” deferral: it shows an honest empty state and explicitly says submissions are not open. Writing/moderating reviews still needs a later backend milestone; no fake reviews or rating values. Recorded download counts are exposed additively by the shared catalog response (`downloads`, or `null` when absent), never inferred from installs. The uninstalled canonical preview shows zero installs and no ratings. Screenshot/fresh-paste gates are unchanged; title thumbnails are not verification evidence.
+
+Acceptance: full CI, local desktop/mobile home/detail screenshots outside git, PR only. **Not deployed by this branch; no merge, deployment or credential changes.** Live checks remain the conductor’s post-deploy work.
+
 ### M5 — Accounts, upload, review
 Tasks: wire the M2B JWT middleware into product writes; `upload_template` / `update_template` via MCP and web upload (`/upload`); validation pipeline (§2.4, same rules as the CLI); review queue UI for reviewers (approve / request changes with line-level comments / reject with reason code, logged); creator `my_templates` view; account page (export JSON, deletion with the 30-day grace + re-attribution rule in §2.3).
 Acceptance: end-to-end smoke test — sign in with Google → create draft → submit → reviewer approves → published page live + MCP `get_template` returns it; a validation-failing upload (e.g. slot-count drift) is rejected with the offending field named and never enters the review queue; a rejected template returns to draft with comments.
