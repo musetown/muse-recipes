@@ -1,0 +1,593 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://muse-recipes.com/schema/template-1.0.json",
+  "title": "Muse Recipe template manifest (template format 1.0)",
+  "description": "manifest.json of a .mrec bundle. The manifest is the single source of truth: recipe.md and prompt.txt are generated from it. A template is a scaffold + build instructions + design language, not a fixed copy. The format fixes no number of slots and no content shape: views, collections and behaviour are described in the Space's own terms. Closed schema: unknown fields are errors. Rules a schema cannot express (L01-L15, integrity, generation, privacy) are in lint-rules.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "slug",
+    "name",
+    "tagline",
+    "version",
+    "template_format_version",
+    "author",
+    "created_at",
+    "updated_at",
+    "license",
+    "categories",
+    "description",
+    "compatibility",
+    "slots",
+    "spec",
+    "assets",
+    "changelog",
+    "verification"
+  ],
+  "properties": {
+    "id": {
+      "description": "recipe:<slug>. Immutable, never reused.",
+      "type": "string",
+      "pattern": "^recipe:[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "slug": { "$ref": "#/$defs/slug" },
+    "name": { "type": "string", "minLength": 3, "maxLength": 80 },
+    "tagline": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "version": { "$ref": "#/$defs/semver" },
+    "template_format_version": {
+      "description": "Version of this format, independent of the template version. 1.0.x only.",
+      "type": "string",
+      "pattern": "^1\\.0\\.(0|[1-9][0-9]*)$"
+    },
+    "author": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["display_name", "muse_account_id"],
+      "properties": {
+        "display_name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "muse_account_id": {
+          "description": "Opaque platform id. Never an email address.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{3,64}$"
+        },
+        "profile_url": { "$ref": "#/$defs/httpsUrl" }
+      }
+    },
+    "created_at": { "$ref": "#/$defs/utcTimestamp" },
+    "updated_at": { "$ref": "#/$defs/utcTimestamp" },
+    "license": { "enum": ["CC-BY-4.0", "CC0-1.0"] },
+    "categories": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "fitness",
+          "finance",
+          "productivity",
+          "cooking",
+          "travel",
+          "health",
+          "home",
+          "learning",
+          "social",
+          "other"
+        ]
+      }
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 32 }
+    },
+    "description": {
+      "description": "1-3 sentences, plain text, no marketing superlatives.",
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 600
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["muse_min_version", "space_runtime", "requires"],
+      "properties": {
+        "muse_min_version": { "type": "string", "pattern": "^[0-9]{4}\\.(0[1-9]|1[0-2])$" },
+        "space_runtime": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "requires": {
+          "description": "Capabilities the Space needs. Empty at launch; reserved so a template needing a capability Muse lacks fails loudly.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
+        }
+      }
+    },
+    "slots": {
+      "description": "Everything the installing owner customises. Any number, decided by the template author; zero only when there is genuinely nothing to customise.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/slot" }
+    },
+    "ambiguities": {
+      "description": "Anything unclear or contradictory in the source Space. Recorded, never silently resolved.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/ambiguity" }
+    },
+    "spec": { "$ref": "#/$defs/spec" },
+    "assets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cover", "screenshots"],
+      "properties": {
+        "cover": { "$ref": "#/$defs/imageAsset" },
+        "screenshots": {
+          "description": "6-12 to publish (lint L06). Declared in the order of their nn- filename prefix.",
+          "type": "array",
+          "maxItems": 12,
+          "items": { "$ref": "#/$defs/screenshot" }
+        },
+        "demos": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/demoAsset" }
+        }
+      }
+    },
+    "changelog": {
+      "description": "Newest first, one entry per published version. The first entry is this version.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["version", "date", "type", "summary"],
+        "properties": {
+          "version": { "$ref": "#/$defs/semver" },
+          "date": { "$ref": "#/$defs/isoDate" },
+          "type": { "enum": ["breaking", "feature", "fix", "docs", "assets"] },
+          "summary": { "type": "string", "minLength": 3, "maxLength": 400 }
+        }
+      }
+    },
+    "verification": {
+      "description": "Result of the fresh-paste fidelity test (DESIGN.md 1.9). Zero and nulls mean the test has not been run: the bundle is a draft and cannot publish (lint L12).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fidelity_score", "grade", "checked_at", "muse_version", "method"],
+      "properties": {
+        "fidelity_score": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "grade": { "enum": ["A", "B", "C", "D", null] },
+        "checked_at": {
+          "anyOf": [{ "$ref": "#/$defs/isoDate" }, { "type": "null" }]
+        },
+        "muse_version": { "type": ["string", "null"], "maxLength": 40 },
+        "method": { "enum": ["fresh-paste", null] },
+        "scores": {
+          "description": "The four parts of the score, each 0-100. Weights: structure 30, content 30, behaviour 20, visual 20.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["structure", "content", "behaviour", "visual"],
+          "properties": {
+            "structure": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "content": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "behaviour": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "visual": { "type": "integer", "minimum": 0, "maximum": 100 }
+          }
+        },
+        "failed_checks": {
+          "description": "Ids of spec.checklist items that failed in the run.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/kebabId" }
+        }
+      }
+    },
+    "deprecated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason"],
+      "properties": {
+        "reason": { "type": "string", "minLength": 3, "maxLength": 400 },
+        "sunset_date": { "$ref": "#/$defs/isoDate" }
+      }
+    },
+    "superseded_by": {
+      "type": "string",
+      "pattern": "^recipe:[a-z0-9]+(-[a-z0-9]+)*$"
+    }
+  },
+  "$defs": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "minLength": 3,
+      "maxLength": 64
+    },
+    "kebabId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "semver": {
+      "description": "MAJOR.MINOR.PATCH, no leading v.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "isoDate": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+    },
+    "utcTimestamp": {
+      "description": "ISO 8601, UTC.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,3})?Z$"
+    },
+    "httpsUrl": { "type": "string", "pattern": "^https://[^\\s]+$", "maxLength": 500 },
+    "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "slot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "placeholder",
+        "label",
+        "type",
+        "required",
+        "default",
+        "example",
+        "description",
+        "prompt_question",
+        "sensitive"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$", "maxLength": 64 },
+        "placeholder": {
+          "description": "{{ID}} - the slot id in double braces.",
+          "type": "string",
+          "pattern": "^\\{\\{[A-Z][A-Z0-9]*(_[A-Z0-9]+)*\\}\\}$"
+        },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "type": {
+          "enum": [
+            "text",
+            "long_text",
+            "number",
+            "integer",
+            "boolean",
+            "enum",
+            "date",
+            "url",
+            "list",
+            "override_map"
+          ]
+        },
+        "required": { "type": "boolean" },
+        "default": {
+          "description": "null = no default: ask, and leave visibly empty if skipped."
+        },
+        "example": {
+          "description": "Example only. Labelled as such in every rendering; never shipped as if it were data."
+        },
+        "description": { "$ref": "#/$defs/text" },
+        "prompt_question": {
+          "description": "The question the installing owner's Muse asks.",
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300
+        },
+        "sensitive": { "description": "false in format 1.0.", "const": false },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 80 }
+        },
+        "min_items": { "type": "integer", "minimum": 0 },
+        "max_items": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "ambiguity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "description", "options"],
+      "properties": {
+        "id": { "$ref": "#/$defs/kebabId" },
+        "description": { "$ref": "#/$defs/text" },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+        },
+        "resolution": {
+          "description": "Required to publish (lint L10). resolved needs resolved_value + reason. user_choice_at_install needs a slot (the choice is a slot) or a prompt_question (the choice is asked in the install interview and stored in the install record under the ambiguity id).",
+          "enum": ["resolved", "user_choice_at_install"]
+        },
+        "resolved_value": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "reason": { "$ref": "#/$defs/text" },
+        "slot": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$" },
+        "prompt_question": { "type": "string", "minLength": 5, "maxLength": 300 }
+      }
+    },
+    "token": {
+      "description": "One design token. value must appear in prompt.txt (lint L07).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "value", "usage"],
+      "properties": {
+        "id": { "$ref": "#/$defs/kebabId" },
+        "value": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "usage": { "type": "string", "minLength": 1, "maxLength": 300 }
+      }
+    },
+    "spec": {
+      "description": "The Space as a scaffold, in its own terms. views = what is on screen, collections = its content groups, behaviour = how it acts, persistence = what it remembers, checklist = how a build is verified.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "app",
+        "design_tokens",
+        "views",
+        "collections",
+        "behaviour",
+        "persistence",
+        "checklist"
+      ],
+      "properties": {
+        "app": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "kind", "form_factor", "tabs", "starts_empty", "summary"],
+          "properties": {
+            "name": { "type": "string", "minLength": 3, "maxLength": 80 },
+            "kind": {
+              "description": "What it is, as a noun phrase for the opening instruction: 'workout app', 'budget tracker', 'trip planner'.",
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 60
+            },
+            "form_factor": { "enum": ["mobile-first", "responsive", "desktop-first"] },
+            "shell_width_px": { "type": "integer", "minimum": 240, "maximum": 3840 },
+            "tabs": {
+              "description": "Primary navigation labels in order. Empty for a single-view Space.",
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1, "maxLength": 40 }
+            },
+            "starts_empty": {
+              "description": "Must be true (lint L14): a built copy has no logged data, no personal data, no example presented as real.",
+              "type": "boolean"
+            },
+            "summary": { "$ref": "#/$defs/text" }
+          }
+        },
+        "design_tokens": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["colors", "typography", "metrics"],
+          "properties": {
+            "colors": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/token" } },
+            "typography": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/token" }
+            },
+            "metrics": {
+              "description": "Sizes that define the look: shell width, radii, spacing, type sizes.",
+              "type": "array",
+              "items": { "$ref": "#/$defs/token" }
+            },
+            "notes": { "type": "array", "items": { "$ref": "#/$defs/text" } }
+          }
+        },
+        "views": {
+          "description": "Every tab, screen, overlay and state a person can reach. Each must appear in at least one screenshot (lint L06).",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "kind", "description", "elements"],
+            "properties": {
+              "id": { "$ref": "#/$defs/kebabId" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "kind": { "enum": ["tab", "screen", "overlay"] },
+              "description": { "$ref": "#/$defs/text" },
+              "elements": {
+                "description": "What the view shows and what each control does, one statement per entry.",
+                "type": "array",
+                "minItems": 1,
+                "items": { "$ref": "#/$defs/text" }
+              }
+            }
+          }
+        },
+        "collections": {
+          "description": "The Space's content groups, whatever they are: exercises, accounts, recipes, trip days. Each declares its own fields; every item fills every required field (lint L04).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "item_noun", "standalone", "fields", "items"],
+            "properties": {
+              "id": { "$ref": "#/$defs/kebabId" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "item_noun": { "type": "string", "minLength": 1, "maxLength": 40 },
+              "description": { "$ref": "#/$defs/text" },
+              "standalone": {
+                "description": "false = every item must be referenced by an item of another collection (lint L05).",
+                "type": "boolean"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["id", "label", "type", "required"],
+                  "properties": {
+                    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 40 },
+                    "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+                    "type": {
+                      "description": "text = one string. list = ordered strings. refs = ordered references to items of ref_collection.",
+                      "enum": ["text", "list", "refs"]
+                    },
+                    "required": { "type": "boolean" },
+                    "ref_collection": { "$ref": "#/$defs/kebabId" }
+                  }
+                }
+              },
+              "items": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["id", "name", "values"],
+                  "properties": {
+                    "id": { "$ref": "#/$defs/kebabId" },
+                    "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+                    "values": {
+                      "description": "Field id -> value. text: string. list: string[]. refs: array of {ref, note?, group?}.",
+                      "type": "object",
+                      "additionalProperties": {
+                        "anyOf": [
+                          { "$ref": "#/$defs/text" },
+                          { "type": "array", "items": { "$ref": "#/$defs/text" } },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": ["ref"],
+                              "properties": {
+                                "ref": { "$ref": "#/$defs/kebabId" },
+                                "note": { "type": "string", "minLength": 1, "maxLength": 300 },
+                                "group": { "type": "string", "minLength": 1, "maxLength": 80 }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "behaviour": {
+          "description": "How the Space acts, as groups of rules.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "rules"],
+            "properties": {
+              "id": { "$ref": "#/$defs/kebabId" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "rules": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } }
+            }
+          }
+        },
+        "persistence": {
+          "description": "What the Space remembers. All of it is the owner's data and lives outside the template.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scope", "storage", "survives_refresh", "rules"],
+          "properties": {
+            "scope": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "storage": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "survives_refresh": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1, "maxLength": 120 }
+            },
+            "rules": { "type": "array", "items": { "$ref": "#/$defs/text" } }
+          }
+        },
+        "checklist": {
+          "description": "The verification checklist: the same list closes the prompt, appears in recipe.md and is scored in the fresh-paste test. At least one check in each category. builds, starts_empty, content and behaviour are critical: one failure blocks publishing whatever the score.",
+          "type": "array",
+          "minItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "category", "check"],
+            "properties": {
+              "id": { "$ref": "#/$defs/kebabId" },
+              "category": {
+                "enum": ["builds", "starts_empty", "structure", "content", "behaviour", "visual"]
+              },
+              "check": { "$ref": "#/$defs/text" }
+            }
+          }
+        }
+      }
+    },
+    "assetPath": {
+      "type": "string",
+      "pattern": "^assets/[A-Za-z0-9._/-]+$",
+      "maxLength": 200
+    },
+    "sha256": {
+      "description": "SHA-256 of the file bytes, lowercase hex. null = the file is not in the bundle yet; `muse-recipe build` fills it in when the file exists, and a null blocks validation.",
+      "anyOf": [{ "type": "string", "pattern": "^[a-f0-9]{64}$" }, { "type": "null" }]
+    },
+    "dimension": { "anyOf": [{ "type": "integer", "minimum": 1 }, { "type": "null" }] },
+    "imageAsset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "width", "height", "alt", "caption"],
+      "properties": {
+        "path": { "$ref": "#/$defs/assetPath" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "width": { "$ref": "#/$defs/dimension" },
+        "height": { "$ref": "#/$defs/dimension" },
+        "alt": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "caption": { "type": "string", "minLength": 1, "maxLength": 300 }
+      }
+    },
+    "screenshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "width", "height", "alt", "caption", "views"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^assets/screenshots/[0-9]{2}-[a-z0-9]+(-[a-z0-9]+)*\\.(png|webp)$"
+        },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "width": { "$ref": "#/$defs/dimension" },
+        "height": { "$ref": "#/$defs/dimension" },
+        "alt": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "caption": {
+          "description": "One sentence: what to compare against.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "views": {
+          "description": "Ids of the spec.views this screenshot shows.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/kebabId" }
+        }
+      }
+    },
+    "demoAsset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "alt"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^assets/demos/[a-z0-9]+(-[a-z0-9]+)*\\.mp4$"
+        },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "alt": { "type": "string", "minLength": 1, "maxLength": 140 }
+      }
+    }
+  }
+}
