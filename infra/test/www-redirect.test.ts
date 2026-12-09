@@ -72,9 +72,38 @@ describe('www redirect function', () => {
     });
   });
 
-  it('passes the apex through untouched', () => {
+  it('rewrites apex pages to static directory indexes and keeps queries', () => {
     const apex = request('muse-recipes.com', '/start', { a: { value: '1' } });
-    expect(handler({ request: apex })).toBe(apex);
+    expect(handler({ request: apex })).toMatchObject({
+      uri: '/start/index.html',
+      querystring: { a: { value: '1' } },
+    });
+  });
+
+  it('rewrites both slash variants, including recipe slugs', () => {
+    for (const path of ['/browse', '/start', '/status', '/recipe/apartment-gym-workout']) {
+      for (const suffix of ['', '/'])
+        expect(handler({ request: request('muse-recipes.com', path + suffix) })).toMatchObject({
+          uri: path + '/index.html',
+        });
+    }
+  });
+
+  it('preserves API, MCP, OAuth metadata, static files and unknown routes', () => {
+    for (const path of [
+      '/',
+      '/api/templates',
+      '/api/auth/authorize',
+      '/mcp',
+      '/.well-known/oauth-authorization-server',
+      '/assets/templates/example.png',
+      '/static/site.js',
+      '/connect.html',
+      '/unknown',
+      '/recipe/../../api',
+    ]) {
+      expect(handler({ request: request('muse-recipes.com', path) })).toMatchObject({ uri: path });
+    }
   });
 
   it('passes any other host through, and a request with no Host header', () => {

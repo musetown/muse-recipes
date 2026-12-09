@@ -1,46 +1,94 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { fixture } from '../site/catalog';
+import { escape, onboarding, renderPage, routes } from '../site/render';
 
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-
-/** `content` of the first <meta> whose name/property attribute equals `key`. */
-function meta(key: string): string | undefined {
-  for (const [tag] of html.matchAll(/<meta\b[^>]*>/g)) {
-    if (new RegExp(`\\b(?:name|property)="${key}"`).test(tag)) {
-      return /\bcontent="([^"]*)"/.exec(tag)?.[1];
-    }
+const snapshot = fixture();
+describe('static public pages', () => {
+  for (const path of routes(snapshot)) {
+    it(`${path} has complete content, accessible landmarks and matching SEO tags`, () => {
+      const html = renderPage(path, snapshot);
+      expect(html).toContain('<h1>');
+      expect(html).toContain('<main id="main">');
+      expect(html).toContain(`property="og:url" content="https://muse-recipes.com${path}"`);
+      expect(html).toContain(`rel="canonical" href="https://muse-recipes.com${path}"`);
+      const title = /<title>(.*?)<\/title>/.exec(html)?.[1];
+      expect(html).toContain(`property="og:title" content="${title}"`);
+      expect(html).toContain('property="og:description"');
+      expect(html).toContain('name="robots" content="noindex"');
+      expect(html).not.toContain('og:image');
+      expect(html).not.toMatch(/<img\b|<style\b|\sstyle="|\son\w+="/);
+      expect(html).not.toMatch(/(?:src|href)="(?:https?:)?\/\/(?!muse-recipes\.com)/);
+      expect(html).toContain('rel="icon" href="/favicon.svg"');
+    });
   }
-  return undefined;
-}
-
-// DESIGN.md §4: every public page is static HTML with og: tags.
-describe('placeholder home page', () => {
-  it('has a title, description and canonical URL', () => {
-    expect(html).toContain('<title>Muse Recipes</title>');
-    expect(meta('description')).toBeTruthy();
-    expect(html).toContain('<link rel="canonical" href="https://muse-recipes.com/" />');
-  });
-
-  it('has og: tags that agree with the page', () => {
-    expect(meta('og:type')).toBe('website');
-    expect(meta('og:title')).toBe('Muse Recipes');
-    expect(meta('og:url')).toBe('https://muse-recipes.com/');
-    expect(meta('og:description')).toBe(meta('description'));
-  });
-
-  it('has a favicon', () => {
-    expect(html).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml" />');
+  it('has a real favicon', () => {
     expect(existsSync(new URL('../public/favicon.svg', import.meta.url))).toBe(true);
   });
-
-  // Also what the Content-Security-Policy on the distribution allows: same-origin
-  // files only, nothing inline.
-  it('loads nothing from another origin and has no inline style', () => {
-    expect(html).not.toMatch(/(?:src|href)="(?:https?:)?\/\/(?!muse-recipes\.com)/);
-    expect(html).not.toMatch(/<style\b|\sstyle="/);
+  it('uses the onboarding prompt verbatim from DESIGN §2.1, including its backticks', () => {
+    const design = readFileSync(new URL('../../DESIGN.md', import.meta.url), 'utf8');
+    const section = design.split('Draft onboarding prompt')[1]!.split('### 2.2')[0]!;
+    const exact = section
+      .split('\n')
+      .filter((line) => line.startsWith('> '))
+      .map((line) => line.slice(2))
+      .join('\n');
+    expect(onboarding).toBe(exact);
+    expect(renderPage('/start', snapshot)).toContain(`data-prompt="${escape(exact)}"`);
   });
-
-  it('ships no script', () => {
-    expect(html).not.toMatch(/<script\b/);
+  it('renders all fixture slots, spec content and verification checks without JavaScript', () => {
+    const r = snapshot.entries[0]!.recipe;
+    const html = renderPage(`/recipe/${r.slug}`, snapshot);
+    expect(html).toContain(
+      `data-prompt="${escape(readFileSync(new URL('../../templates/apartment-gym-workout/prompt.txt', import.meta.url), 'utf8'))}"`,
+    );
+    for (const slot of r.slots) {
+      for (const text of [slot.label, slot.placeholder, slot.prompt_question, slot.description])
+        expect(html).toContain(escape(text));
+    }
+    for (const view of r.spec.views)
+      for (const text of [view.title, view.description, ...view.elements])
+        expect(html).toContain(escape(text));
+    for (const collection of r.spec.collections)
+      for (const item of collection.items) expect(html).toContain(escape(item.name));
+    for (const behaviour of r.spec.behaviour)
+      for (const rule of behaviour.rules) expect(html).toContain(escape(rule));
+    for (const check of r.spec.checklist) expect(html).toContain(escape(check.check));
+    expect(html).toContain('Fresh-paste test pending');
+    expect(html).not.toContain('Fidelity 0');
+    expect(html).not.toContain('0 installs');
+    expect(html).toContain('Report this template');
+  });
+  it('escapes recipe content, prompt attributes and unsafe image URLs', () => {
+    const data = structuredClone(snapshot);
+    const r = data.entries[0]!.recipe;
+    r.title = '<script>alert("bad")</script>';
+    r.master_prompt = '" onmouseover="bad()\n<&';
+    r.screenshots = [{ url: 'javascript:bad()', alt: 'bad', caption: 'bad' }];
+    const html = renderPage(`/recipe/${r.slug}`, data);
+    expect(html).not.toContain(r.title);
+    expect(html).toContain(escape(r.title));
+    expect(html).toContain(escape(r.master_prompt));
+    expect(html).not.toContain('src="javascript:');
+  });
+  it('uses real screenshot metadata only when supplied and respects the rating threshold', () => {
+    const data = structuredClone(snapshot);
+    data.source = 'api';
+    const r = data.entries[0]!.recipe;
+    r.screenshots = [
+      {
+        url: '/assets/templates/apartment-gym-workout/1.0.1/assets/screenshots/01-home.png',
+        alt: 'Actual screenshot',
+        caption: 'Supplied by API',
+      },
+    ];
+    r.rating = { count: 2, average: 4.8 };
+    let html = renderPage(`/recipe/${r.slug}`, data);
+    expect(html).toContain('property="og:image"');
+    expect(html).toContain('Not enough ratings yet · 2 ratings');
+    expect(html).not.toContain('4.8 / 5');
+    r.rating.count = 3;
+    html = renderPage(`/recipe/${r.slug}`, data);
+    expect(html).toContain('4.8 / 5 · 3 ratings');
   });
 });
