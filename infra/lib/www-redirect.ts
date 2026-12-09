@@ -1,7 +1,7 @@
 /**
  * Source of the CloudFront Function that sends `www` to the apex with a 301,
- * keeping the path and query string (DESIGN.md §3.4). Every other host passes
- * through untouched.
+ * keeping the path and query string (DESIGN.md §3.4). On the apex, page URLs resolve to static index files.
+ * API, MCP, assets and unknown hosts pass through untouched.
  *
  * CloudFront Functions run their own small JavaScript runtime, so this is
  * JavaScript in a string, kept to plain ES5. `test/www-redirect.test.ts` runs
@@ -12,6 +12,13 @@ export function wwwRedirectFunctionCode(options: { apex: string; www: string }):
   var request = event.request;
   var host = request.headers.host ? request.headers.host.value : '';
   if (host !== ${JSON.stringify(options.www)}) {
+    // S3 REST origins do not resolve directory indexes. Rewrite only public
+    // page routes; never rewrite API, MCP, OAuth metadata or user assets.
+    if (host === ${JSON.stringify(options.apex)} &&
+        (/^\\/(browse|start|status)\\/?$/.test(request.uri) ||
+         /^\\/recipe\\/[a-z0-9]+(-[a-z0-9]+)*\\/?$/.test(request.uri))) {
+      request.uri = request.uri.replace(/\\/$/, '') + '/index.html';
+    }
     return request;
   }
 

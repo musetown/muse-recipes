@@ -1,8 +1,9 @@
 import { defineConfig } from 'vite';
 import { schemaAsset } from './schema';
+import { recipePages } from './site/plugin';
 
 export default defineConfig({
-  plugins: [schemaAsset()],
+  plugins: [schemaAsset(), recipePages()],
   build: {
     rollupOptions: { input: { home: 'index.html', connect: 'connect.html' } },
     // Vite's default folder for hashed CSS and JS is `assets`, but CloudFront

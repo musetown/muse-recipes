@@ -62,7 +62,8 @@ function authorizeUrl(clientId: string, verifier: string, extra: Record<string, 
 
 /** Register → authorize → Google → consent. Returns the code the client receives. */
 async function connect(options: { decision?: 'allow' | 'deny' } = {}) {
-  const { clientId } = await registerClient();
+  const { clientId, response } = await registerClient();
+  expect(response.status).toBe(201);
   const verifier = newCodeVerifier();
   const browser = new Browser();
   const toGoogle = await world.call('GET', authorizeUrl(clientId, verifier), { browser });

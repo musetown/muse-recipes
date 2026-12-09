@@ -14,7 +14,7 @@ A person shares a Muse Space as a reusable template. Another person pastes one p
 
 ## Status
 
-**M3 — API and MCP read paths, as code.** Public catalog reads, authenticated profile/update tools, the seed preview and public schema build on the M2B auth and CDK infrastructure. Tests use mocked DynamoDB and synthesized templates. **None of it is deployed.** No AWS resource exists for this project, `https://muse-recipes.com` does not load, and Google sign-in is not live. Those wait for Yash's decision to deploy; "Infrastructure and deploy" below says exactly what a deploy would create and how to run it. Remaining milestones M4–M7 are in `DESIGN.md` §5.
+**M4 — static website and catalog preview, as code.** Home, browse, recipe detail, onboarding and status pages build on the M3 read API and M2B auth. **Not deployed.** Local builds use the canonical Recipe #1 fixture, with screenshot and fresh-paste gates clearly marked. Live HTTPS, Google sign-in and MCP checks remain post-deploy; deployment requires Yash's decision. Remaining milestones M5–M7 are in `DESIGN.md` §5.
 
 M1 is not finished. Two of its acceptance criteria are open, and both are launch gates:
 
@@ -28,7 +28,7 @@ M2's own acceptance criteria (`DESIGN.md` §5) are all about the deployed site, 
 | Path                 | What it is                                                         | State                                              |
 | -------------------- | ------------------------------------------------------------------ | -------------------------------------------------- |
 | `infra/`             | AWS CDK app (TypeScript): three stacks, `us-west-1` + `us-east-1`  | All of M2's infrastructure, with tests. Not deployed |
-| `web/`               | Static frontend (Vite)                                             | Placeholder home page plus minimal MCP consent/error page; site deploy script |
+| `web/`               | Static frontend (Vite)                                             | Static home, browse, recipe, start/status and MCP consent pages; site deploy script |
 | `auth/` | Google sign-in, our JWT sessions, OAuth server and shared middleware | Mocked flow tests; not live |
 | `api/`               | REST API Lambdas                                                   | Public template list/detail handlers; mocked DynamoDB tests    |
 | `mcp/`               | MCP server Lambda                                                  | Four Streamable HTTP read tools; OAuth guards and mocked tests      |
@@ -44,7 +44,7 @@ Needs Node.js 22.12 or newer (`.nvmrc` pins 22, the Lambda runtime) and npm 10 o
 
 ```sh
 npm ci          # install every workspace
-npm run dev     # placeholder site at http://localhost:5173
+npm run dev     # offline recipe preview at http://localhost:5173
 npm run ci      # everything CI runs — must pass before a PR
 ```
 
@@ -59,6 +59,18 @@ npm run ci      # everything CI runs — must pass before a PR
 | `npm run build`     | Vite build of the site into `web/dist/`                          |
 
 `npm run synth` prints one warning — "No alertEmail context" — because the budget and the email subscriptions are left out of the templates unless an address is supplied (see "Deploy inputs"). That warning is expected. Synth also bundles the three Lambda handlers with esbuild.
+
+## M4 website (not deployed)
+
+Visit `/`, `/browse`, `/recipe/apartment-gym-workout`, `/start` and `/status` with `npm run dev`. `npm run build` writes complete HTML and shared hashed CSS/JS to `web/dist/`; `npm run preview --workspace web -- --host 127.0.0.1` serves that build locally. All content remains readable without JavaScript; copy and browse controls need JavaScript.
+
+The default is an offline preview of the committed Recipe #1, never a fabricated catalog. Prompt copying preserves the canonical file bytes; the onboarding prompt is checked against DESIGN §2.1. Preview pages show no ratings, installs or fake imagery, and carry `noindex`. Screenshots of the website are look-check artifacts, not the missing screenshots of the workout app.
+
+For a future build against the deployed M3 API, set `MUSE_CATALOG_ORIGIN` to its HTTPS origin when running `npm run build` (localhost HTTP is supported for testing). The adapter reads `GET /api/templates` with pagination in all four sort orders, then `GET /api/templates/<slug>`. Configured API failures stop the build, and an empty catalog stays empty. Search includes spec headings locally, beyond M3's title/description/tag API search. Static snapshots need rebuilding after catalog changes; removed recipes also need their previous HTML object purged and CloudFront invalidated. There is no automatic publish/rebuild workflow yet.
+
+A future authorized deploy uploads these pages/assets and updates the existing CloudFront function to map clean page URLs to S3 directory indexes. It adds no resources or credential changes. `/status` describes availability and outstanding checks; it is not a live uptime monitor. Downloads, installs, rating writes and report submissions remain later milestones. Verify real domain routing, cache behavior, Google/MCP connectivity and service health after deployment. Recipe #1 publication still requires its real screenshots and fresh-paste test.
+
+The auth test helper also waits for dynalite tables to become ACTIVE before initial OAuth registration, with a deterministic delayed-activation regression. No production auth logic changed.
 
 ## Authentication code
 
