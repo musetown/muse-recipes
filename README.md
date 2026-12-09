@@ -14,26 +14,28 @@ A person shares a Muse Space as a reusable template. Another person pastes one p
 
 ## Status
 
-**M1 — template format + Recipe #1.** The `.mrec` template format exists as code: a JSON Schema for the manifest, the `muse-recipe` CLI (`build`, `validate`), the embedded Skill, and Recipe #1 rewritten in the format. Nothing is deployed: no AWS resources exist for this project yet, and there is no deploy workflow. Milestones M2–M7 are in `DESIGN.md` §5.
+**M2 — infrastructure and auth, as code.** The whole of `DESIGN.md` §3 that M2 asks for is defined in CDK and proven by tests on the synthesized templates. **None of it is deployed.** No AWS resource exists for this project, `https://muse-recipes.com` does not load, and Google sign-in is not live. Those wait for Yash's decision to deploy; "Infrastructure and deploy" below says exactly what a deploy would create and how to run it. Milestones M3–M7 are in `DESIGN.md` §5.
 
 M1 is not finished. Two of its acceptance criteria are open, and both are launch gates:
 
 1. **Recipe #1 has no screenshots.** The format needs 6 real ones. They are declared in the manifest and missing from the bundle, so `muse-recipe validate` fails on Recipe #1 and says so.
 2. **The fresh-paste test has never been run.** Recipe #1 records no fidelity score and is a draft that cannot publish.
 
+M2's own acceptance criteria (`DESIGN.md` §5) are all about the deployed site, so they are open too.
+
 ## Repo
 
 | Path                 | What it is                                                         | State                                              |
 | -------------------- | ------------------------------------------------------------------ | -------------------------------------------------- |
-| `infra/`             | AWS CDK app (TypeScript), one stack `MuseRecipesProd`, `us-west-1` | Empty stack + budget alerts construct, with tests  |
-| `web/`               | Static frontend (Vite)                                             | One placeholder page, no JavaScript                |
-| `api/`               | REST API Lambdas                                                   | Empty — M3                                         |
-| `mcp/`               | MCP server Lambda                                                  | Empty — M3                                         |
+| `infra/`             | AWS CDK app (TypeScript): three stacks, `us-west-1` + `us-east-1`  | All of M2's infrastructure, with tests. Not deployed |
+| `web/`               | Static frontend (Vite)                                             | One placeholder page, no JavaScript; site deploy script |
+| `api/`               | REST API Lambdas                                                   | A placeholder that answers 404 — handlers in M3    |
+| `mcp/`               | MCP server Lambda                                                  | A placeholder that answers 404 — server in M3      |
 | `template-spec/`     | The `.mrec` format: schema, lint rules, CLI, Skill                 | Format 1.0, with tests                             |
 | `templates/`         | Shipped templates, starting with Recipe #1 apartment-gym-workout   | Recipe #1, a draft: no screenshots, not verified   |
-| `.github/workflows/` | `ci.yml` (every PR)                                                | `deploy.yml` arrives in M2                         |
+| `.github/workflows/` | `ci.yml` (every PR)                                                | `deploy.yml` arrives in M7                         |
 
-`infra`, `web` and `template-spec` are npm workspaces. The empty directories join the `workspaces` list in the root `package.json` when their milestone gives them a `package.json`; from then on the root scripts and CI pick them up without further changes.
+`infra`, `web`, `api`, `mcp` and `template-spec` are npm workspaces, so the root scripts and CI cover all of them.
 
 ## Run locally
 
@@ -52,10 +54,10 @@ npm run ci      # everything CI runs — must pass before a PR
 | `npm run lint`      | ESLint (type-aware) + Prettier check. `npm run format` rewrites. |
 | `npm run typecheck` | `tsc --noEmit` in each workspace                                 |
 | `npm run test`      | Vitest in each workspace                                         |
-| `npm run synth`     | `cdk synth` of `MuseRecipesProd` into `infra/cdk.out/`           |
+| `npm run synth`     | `cdk synth` of the three stacks into `infra/cdk.out/`            |
 | `npm run build`     | Vite build of the site into `web/dist/`                          |
 
-`npm run synth` prints one warning in M0 — "No alertEmail context" — because the budget alerts are left out of the template unless an address is supplied (next section). That warning is expected.
+`npm run synth` prints one warning — "No alertEmail context" — because the budget and the email subscriptions are left out of the templates unless an address is supplied (see "Deploy inputs"). That warning is expected. Synth also bundles the two Lambda handlers with esbuild.
 
 ## Templates
 
@@ -80,45 +82,123 @@ npm run validate:templates                                        # the same val
 
 ## Infrastructure and deploy
 
-Everything is CDK in `infra/`: one stack, `MuseRecipesProd`, region `us-west-1`, in the AWS account VibeSplit uses. The account ID is never committed; CDK takes it from the credentials in use. The domain `muse-recipes.com` is already in a Route 53 hosted zone in that account. Apart from that zone and the CDK bootstrap, no resource is created by hand in the console.
+**Nothing is deployed.** M2 is the infrastructure as code. `https://muse-recipes.com` does not load, Google sign-in is not live, and no AWS resource for this project exists. Deploying is Yash's decision; this section is what that deploy would be. Nobody should run `cdk deploy` or `cdk bootstrap` before that decision is made.
 
-**There is nothing to deploy in M0, and nobody should run `cdk deploy` yet.** The stack has no resources. Real infrastructure and `deploy.yml` (push to `main`, GitHub OIDC, no stored AWS keys) arrive in M2, and this section will then describe that workflow.
+Everything is CDK in `infra/`, in the AWS account VibeSplit uses. The account ID is never committed; CDK takes it from the credentials in use. Apart from the existing `muse-recipes.com` hosted zone and the CDK bootstrap, no resource is created by hand in the console.
 
-What exists today:
+### The three stacks
+
+AWS forces a split: CloudFront takes its certificate from `us-east-1` and reports its metrics there, while the product lives in `us-west-1`.
+
+| Stack                   | Region      | Creates                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MuseRecipesProdCert`   | `us-east-1` | The ACM certificate for `muse-recipes.com` and `*.muse-recipes.com`. ACM writes one validation CNAME into the hosted zone.                                                                                                                                                                                                                                                                                                                                                   |
+| `MuseRecipesProd`       | `us-west-1` | The CloudFront distribution with its four behaviours, `www` redirect function and response headers; four alias records (apex and `www`, A and AAAA); the site and assets buckets; the DynamoDB table with three GSIs; the Cognito user pool, Google identity provider, app client, Hosted UI domain and two groups; the API Lambda behind an HTTP API and the MCP Lambda behind a Function URL (both placeholders that answer 404), each with a 30-day log group; five alarms and their SNS topic; the budget. |
+| `MuseRecipesProdGlobal` | `us-east-1` | The CloudFront 5xx alarm and its SNS topic. Later, the cost anomaly monitor.                                                                                                                                                                                                                                                                                                                                                                                                 |
+
+`cdk deploy --all` deploys them in that order. Values cross regions as `Fn::GetStackOutput`, which CloudFormation resolves itself, so nothing is copied by hand and there are no custom-resource Lambdas.
+
+The tests in `infra/test/` assert this shape on the synthesized templates. `muse-recipes-prod-stack.test.ts` holds the full resource list of the main stack: a change to what a deploy creates has to change that list.
 
 ```sh
-npm run synth                                             # the M0 template: no resources
-npm run cdk --workspace infra -- synth -c alertEmail=you@example.com   # the same, plus the budget
-npm run cdk --workspace infra -- diff                     # needs AWS credentials
+npm run synth                                                          # all three templates, no credentials needed
+npm run cdk --workspace infra -- synth -c alertEmail=you@example.com   # the same, plus budget and email subscriptions
+npm run cdk --workspace infra -- diff --all                            # needs AWS credentials
 ```
 
-### Budget alerts
+### Deploy inputs
 
-`infra/lib/budget-alerts.ts` defines one AWS Budget that emails when actual monthly spend passes $10 and again at $20. It is added to the stack only when an address is passed as CDK context, `-c alertEmail=<address>`, so the address stays out of git. Without it, synth warns and leaves the budget out.
+None of these is in git.
 
-The account is shared with VibeSplit, so the budget counts only cost tagged `project=muse-recipes`. The stack puts that tag on everything it creates. Two consequences for the first deploy in M2:
+| Input                      | How it is passed                                        | Where it comes from                                                                                         |
+| -------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| AWS credentials            | The environment (`AWS_PROFILE` or similar)              | The VibeSplit account, with rights to deploy CDK stacks.                                                    |
+| Alert email                | `-c alertEmail=<address>` on every deploy               | Receives alarms, budget alerts and anomaly alerts.                                                          |
+| Hosted zone ID             | `--parameters MuseRecipesProdCert:HostedZoneId=…`, once | `aws route53 list-hosted-zones-by-name --dns-name muse-recipes.com` (the part after `/hostedzone/`).        |
+| Google OAuth client ID     | `--parameters MuseRecipesProd:GoogleClientId=…`, once   | A Google Cloud OAuth client of type "Web application" (see below).                                          |
+| Google OAuth client secret | `--parameters MuseRecipesProd:GoogleClientSecret=…`, once | The same client. A hidden (`NoEcho`) parameter; it ends up only in Cognito's identity provider configuration. |
 
-1. Pass `-c alertEmail=<address>` on every deploy, or the budget is removed again.
-2. After the first tagged resource exists, activate `project` as a cost allocation tag in Billing (it can take a day to appear there). Until that is done the budget reads $0 and cannot fire.
+CloudFormation remembers parameter values, so the three `--parameters` are needed on the first deploy only. The alert email is CDK context and is needed every time: a deploy without it removes the budget and the email subscriptions.
 
-Cost that cannot carry the tag is not counted: the pre-existing Route 53 hosted zone, about $0.50 a month.
+**The Google OAuth client** has to exist before the first deploy. In Google Cloud, create an OAuth client ID of type "Web application" with:
 
-### Before the first deploy (M2)
+- Authorized JavaScript origin: `https://muse-recipes.auth.us-west-1.amazoncognito.com`
+- Authorized redirect URI: `https://muse-recipes.auth.us-west-1.amazoncognito.com/oauth2/idpresponse`
+- Consent screen scopes: `openid`, `email`, `profile`
 
-CDK needs the account bootstrapped once in each region it deploys to. Check before bootstrapping — VibeSplit may already have done it:
+Which Google Cloud project owns it is open question 9 in `DESIGN.md`.
+
+Two settings are committed, in `infra/cdk.json`:
+
+| Setting                                | Default | Meaning                                                                                                                                             |
+| -------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `muse-recipes:mcpReservedConcurrency`  | `10`    | Reserved concurrency for the MCP Lambda. `null` reserves none.                                                                                      |
+| `muse-recipes:costAllocationTagActive` | `false` | Set to `true` once the `project` tag is active in Billing; the next deploy then adds the cost anomaly monitor.                                      |
+
+### Before the first deploy
+
+These have not been checked: the environment this was built in has no AWS credentials.
 
 ```sh
+# 1. CDK bootstrap, in both regions. VibeSplit may already have done one or both.
 aws cloudformation describe-stacks --stack-name CDKToolkit --region us-west-1
-# only if that reports the stack does not exist:
-npm run cdk --workspace infra -- bootstrap aws://<account-id>/us-west-1
+aws cloudformation describe-stacks --stack-name CDKToolkit --region us-east-1
+# only for a region that reports the stack does not exist:
+npm run cdk --workspace infra -- bootstrap aws://<account-id>/<region>
+
+# 2. Lambda concurrency. Reserving 10 for the MCP Lambda needs UnreservedConcurrentExecutions of 110 or more.
+aws lambda get-account-settings --region us-west-1 --query AccountLimit
+# if it is lower: set "muse-recipes:mcpReservedConcurrency": null in infra/cdk.json, or ask AWS for a higher quota.
+
+# 3. Nothing already answers for the domain: no A or AAAA record on the apex or www.
+aws route53 list-resource-record-sets --hosted-zone-id <zone id> \
+  --query "ResourceRecordSets[?Type=='A' || Type=='AAAA'].[Name,Type]"
 ```
 
-This has not been checked or run yet: the environment M0 was built in has no AWS credentials.
+The stack uses fixed names that must be free: the buckets `muse-recipes-site-prod` and `muse-recipes-assets-prod` (bucket names are global), the Cognito domain prefix `muse-recipes` (unique per region), the table `muse-recipes-prod`.
+
+### Deploy commands
+
+```sh
+npm ci && npm run ci
+
+# First deploy. Later ones drop the three --parameters.
+npm run cdk --workspace infra -- deploy --all \
+  -c alertEmail=<address> \
+  --parameters MuseRecipesProdCert:HostedZoneId=<zone id> \
+  --parameters MuseRecipesProd:GoogleClientId=<client id> \
+  --parameters MuseRecipesProd:GoogleClientSecret=<client secret>
+
+# Then the site itself. Without --execute this prints the commands and runs nothing.
+npm run build
+npm run deploy:site --workspace web -- --execute
+```
+
+`deploy:site` reads the bucket and distribution from the stack's outputs, syncs `web/dist/` to the site bucket (hashed files under `static/` cacheable for a year, everything else `no-cache`), and invalidates CloudFront. It needs the AWS CLI.
+
+If the first deploy of `MuseRecipesProd` fails part-way, CloudFormation rolls it back and removes the buckets with it, but the table and the user pool are protected from deletion and stay behind, empty. Delete those two by hand before retrying, or the retry fails on their names.
+
+### After the first deploy
+
+1. Confirm the two SNS subscription emails (one per region). Alarms notify no one until that is done.
+2. Check the M2 acceptance criteria: `https://muse-recipes.com` loads over HTTPS; `https://www.muse-recipes.com` answers 301 to the apex; the `SignInUrl` output of `MuseRecipesProd` signs a test user in with Google and returns to the home page with `?code=` in the address; `cdk diff --all -c alertEmail=<address>` is empty.
+3. In Billing, activate `project` as a cost allocation tag (it can take a day to appear there). Until then the budget reads $0 and cannot fire.
+4. Then set `muse-recipes:costAllocationTagActive` to `true` in `infra/cdk.json` and deploy again, which adds the cost anomaly monitor.
+
+There is no `deploy.yml` yet. Deploy on push to `main` (GitHub OIDC, no stored AWS keys) is M7, after a first deploy by hand has been proven.
+
+### Alerts
+
+- **Alarms** (`infra/lib/alarms.ts`, `infra/lib/global-stack.ts`): API 5xx, MCP error logs, MCP p95 latency, Lambda throttles, DynamoDB throttles, CloudFront 5xx rate. They email the alert address through SNS.
+- **Budget** (`infra/lib/budget-alerts.ts`): emails when actual monthly spend passes $10 and again at $20.
+- **Cost anomalies** (`infra/lib/cost-anomaly-alerts.ts`): a daily email listing unexpected spend of $5 or more. Off until the cost allocation tag is active.
+
+The account is shared with VibeSplit, so the budget and the anomaly monitor count only cost tagged `project=muse-recipes`, which the stacks put on everything they create. Cost that cannot carry the tag is not counted: the existing Route 53 hosted zone, about $0.50 a month.
 
 ## Conventions
 
 - TypeScript everywhere: CDK, Lambdas, frontend, CLI.
-- No secrets in git. CI uses OIDC; the budget alert address is passed at deploy time.
+- No secrets in git. The alert address, the hosted zone ID and the Google OAuth client are passed at deploy time.
 - No console-created AWS resources except the CDK bootstrap and the pre-existing Route 53 zone.
 - DynamoDB schema changes are additive only in v1.
 - The web piece is very aesthetic and minimal: whitespace, restrained type and colour, templates and their screenshots as the hero.
