@@ -26,8 +26,8 @@ export interface BackendProps {
  * Node.js 22 on ARM64, 512 MB, 30 s, no VPC. The API one sits behind an HTTP
  * API, the MCP one behind a Function URL.
  *
- * M2 ships placeholder handlers. M2B grants read-only auth state and signing-key
- * access in the main stack; product writes and bucket access arrive with M3/M5.
+ * M3 serves public catalog reads and authenticated profile/update tools.
+ * Product writes and bucket access arrive with M5; only rate counters are writable.
  */
 export class Backend extends Construct {
   readonly apiFunction: lambda.Function;
@@ -41,14 +41,14 @@ export class Backend extends Construct {
 
     this.apiFunction = nodeFunction(this, 'Api', {
       functionName: 'muse-recipes-prod-api',
-      description: 'REST API behind /api/* (M2 placeholder)',
-      entry: 'api/src/handlers/placeholder.ts',
+      description: 'Public template catalog API',
+      entry: 'api/src/handlers/templates.ts',
     });
 
     this.mcpFunction = nodeFunction(this, 'Mcp', {
       functionName: 'muse-recipes-prod-mcp',
-      description: 'MCP server behind /mcp (M2 placeholder)',
-      entry: 'mcp/src/placeholder.ts',
+      description: 'MCP 2025-06-18 read tools',
+      entry: 'mcp/src/handler.ts',
       reservedConcurrentExecutions: props.mcpReservedConcurrency,
     });
 
@@ -72,7 +72,7 @@ export class Backend extends Construct {
     // of its body from the client, which MCP clients do not send.
     this.mcpUrl = this.mcpFunction.addFunctionUrl({
       authType: lambda.FunctionUrlAuthType.NONE,
-      // M3 switches this to RESPONSE_STREAM together with a streaming handler.
+      // Streamable HTTP permits one JSON response; M3 needs no SSE stream.
       invokeMode: lambda.InvokeMode.BUFFERED,
     });
   }
