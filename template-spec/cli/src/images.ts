@@ -87,7 +87,7 @@ export function readImage(bytes: Buffer): ImageInfo | undefined {
  * empty image compresses to almost nothing. Below this many bytes per pixel a
  * file is treated as a blank or placeholder image.
  */
-export const MIN_BYTES_PER_PIXEL = 0.004;
+export const MIN_BYTES_PER_PIXEL = 0.01;
 
 export function looksBlank(bytes: Buffer, info: ImageInfo): boolean {
   return bytes.length / (info.width * info.height) < MIN_BYTES_PER_PIXEL;
