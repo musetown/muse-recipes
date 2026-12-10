@@ -87,6 +87,49 @@ export class ProductStore {
       throw e;
     }
   }
+  /** Keep auth-owned profile fields intact, and reserve the public identity atomically. */
+  async claimUsername(sub: string, username: string, at: string) {
+    try {
+      await this.client.send(
+        new TransactWriteCommand({
+          TransactItems: [
+            {
+              Update: {
+                TableName: this.table,
+                Key: { PK: `USER#${sub}`, SK: 'PROFILE' },
+                UpdateExpression: 'SET username = :username, usernameClaimedAt = :at',
+                ConditionExpression:
+                  'attribute_exists(PK) AND attribute_not_exists(deletedAt) AND attribute_not_exists(username)',
+                ExpressionAttributeValues: { ':username': username, ':at': at },
+              },
+            },
+            {
+              Put: {
+                TableName: this.table,
+                Item: {
+                  PK: `USERNAME#${username}`,
+                  SK: 'CLAIM',
+                  username,
+                  sub,
+                  claimedAt: at,
+                  rev: 1,
+                },
+                ConditionExpression: 'attribute_not_exists(PK)',
+              },
+            },
+          ],
+        }),
+      );
+    } catch (error) {
+      if (error instanceof Error && error.name === 'TransactionCanceledException')
+        throw new CatalogError(
+          409,
+          'username_taken',
+          'This username is unavailable or your account already has a username.',
+        );
+      throw error;
+    }
+  }
   async consume(sub: string, hour: number) {
     try {
       await this.client.send(

@@ -32,7 +32,8 @@ Also `META`: `id` is `recipe:<slug>`; `spec.app.name` equals `name`; `updated_at
 ## Generation check — `GENERATION`, `SKILL`
 
 - `prompt.txt` and `recipe.md` exist and are byte-identical to what `muse-recipe build` generates from the manifest. A hand-edited or stale file fails, and the message gives the first differing line.
-- `skill.md` exists and is byte-identical to `template-spec/skill/skill.md`.
+- `skill.md` exists and its SHA-256 matches an approved release in `template-spec/skill/versions.json` compatible with the template format. New builds embed the current release; later skill updates do not invalidate an approved embedded skill.
+- `spec.playbook` is required: concrete install, build, operate, update, do-not-change and troubleshooting instructions. The generated Template Skill section in both prompt and recipe must match the manifest, including derived slot questions/defaults, checklist and screenshot references.
 
 ## Lint
 

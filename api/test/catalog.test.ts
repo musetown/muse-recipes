@@ -24,7 +24,7 @@ describe('published catalog with mocked DynamoDB', () => {
         'utf8',
       ),
     );
-    expect(detail.slots).toHaveLength(4);
+    expect(detail.slots).toHaveLength(5);
     // Only screenshots captured into the bundle (sha256 recorded) are listed.
     expect(detail.screenshots.map((s) => s.url.split('/').pop())).toEqual([
       '01-home.png',

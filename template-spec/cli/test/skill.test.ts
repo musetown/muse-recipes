@@ -1,0 +1,105 @@
+/** Executable examples in the distributed skill must match the actual transport contracts. */
+import { spawnSync } from 'node:child_process';
+import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Ajv } from 'ajv';
+import { afterAll, describe, expect, it } from 'vitest';
+import { TOOLS } from '../../../mcp/src/tools';
+import { validateArchive } from '../src/archive';
+import { SKILL_PATH } from '../src/validate';
+import { baseManifest, cleanup, makeBundle } from './fixture';
+
+const skill = readFileSync(SKILL_PATH, 'utf8');
+const blocks = [...skill.matchAll(/^```json\n([\s\S]*?)\n```/gm)].map(
+  (match) => JSON.parse(match[1]!) as Record<string, unknown>,
+);
+const calls = blocks.filter((block) => 'name' in block) as {
+  name: string;
+  arguments: Record<string, unknown>;
+}[];
+const scratch = mkdtempSync(join(tmpdir(), 'ohhana-skill-'));
+afterAll(() => {
+  cleanup();
+  rmSync(scratch, { recursive: true, force: true });
+});
+
+describe('embedded skill examples', () => {
+  it('documents calls for each creator and installer lifecycle boundary', () => {
+    expect(new Set(calls.map((call) => call.name))).toEqual(
+      new Set([
+        'whoami',
+        'upload_template',
+        'submit_template',
+        'my_templates',
+        'update_template',
+        'use_template',
+        'my_installs',
+        'check_for_updates',
+      ]),
+    );
+  });
+
+  for (const [index, call] of calls.entries()) {
+    it(`accepts documented MCP call ${index + 1}: ${call.name}`, () => {
+      const tool = TOOLS.find((tool) => tool.name === call.name);
+      expect(tool, `Unknown MCP tool ${call.name}`).toBeDefined();
+      const validate = new Ajv({ allErrors: true }).compile(tool!.inputSchema);
+      expect(validate(call.arguments), JSON.stringify(validate.errors)).toBe(true);
+    });
+  }
+
+  it('uses declared, type-valid answers and the actual version in the installer example', () => {
+    const manifest = baseManifest();
+    const install = calls.find(
+      (call) => call.name === 'use_template' && call.arguments.slot_values !== undefined,
+    )!;
+    expect(install.arguments.slug).toBe(manifest.slug);
+    expect(install.arguments.version).toBe(manifest.version);
+    const answers = install.arguments.slot_values as Record<string, unknown>;
+    for (const [id, answer] of Object.entries(answers)) {
+      const slot = manifest.slots.find((slot) => slot.id === id);
+      expect(slot, `Undeclared example slot ${id}`).toBeDefined();
+      if (slot!.type === 'enum') expect(slot!.options).toContain(answer);
+      if (slot!.type === 'number' || slot!.type === 'integer') {
+        if (slot!.type === 'integer') expect(Number.isInteger(answer)).toBe(true);
+        expect(typeof answer).toBe('number');
+        if (slot!.min !== undefined) expect(answer).toBeGreaterThanOrEqual(slot!.min);
+        if (slot!.max !== undefined) expect(answer).toBeLessThanOrEqual(slot!.max);
+      }
+    }
+    const check = calls.find((call) => call.name === 'check_for_updates')!;
+    expect(check.arguments.installed).toEqual([
+      { template_id: manifest.id, version: manifest.version },
+    ]);
+  });
+
+  it('packages the documented root layout with the current embedded skill', () => {
+    const dir = join(scratch, 'template');
+    cpSync(makeBundle(), dir, { recursive: true });
+    // Execute the actual portable command from the skill, without shell evaluation.
+    const command = /^```sh\n([^\n]+)\n```/m.exec(skill)?.[1];
+    expect(command).toBeDefined();
+    const [executable, ...args] = command!.split(' ');
+    expect(executable).toBe('python3');
+    expect(args.slice(0, 3)).toEqual(['-m', 'zipfile', '-c']);
+    const result = spawnSync(executable!, args, { cwd: dir, encoding: 'utf8' });
+    expect(result.error).toBeUndefined();
+    expect(result.status, result.stderr).toBe(0);
+    const { files, report } = validateArchive(readFileSync(join(dir, args[3]!)));
+    expect(report.findings).toEqual([]);
+    expect(report.status).toBe('pass');
+    expect(Buffer.from(files['skill.md']!).toString('utf8')).toBe(skill);
+    const manifest = baseManifest();
+    expect(Object.keys(files).sort()).toEqual(
+      [
+        'manifest.json',
+        'prompt.txt',
+        'recipe.md',
+        'skill.md',
+        manifest.assets.cover.path,
+        ...manifest.assets.screenshots.map((shot) => shot.path),
+      ].sort(),
+    );
+  });
+});

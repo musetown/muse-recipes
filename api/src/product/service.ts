@@ -1,3 +1,4 @@
+import { usernameOf, requireUsername } from './usernames';
 import { expireInstallState } from './install-state';
 import { createHash, randomUUID } from 'node:crypto';
 import { pack, unpack, validateArchive, type Files } from '@muse-recipes/template-spec/archive';
@@ -90,6 +91,40 @@ export class Products {
     if (!profile || profile.deletedAt) return fail(401, 'invalid_token', 'Account unavailable.');
     return profile;
   }
+  async claimUsername(p: Principal, input: unknown) {
+    const username = usernameOf(object(input).username);
+    const profile = await this.active(p.sub);
+    if (profile.username && profile.username !== username)
+      return fail(
+        409,
+        'username_taken',
+        'Your public username is already claimed and cannot be changed.',
+      );
+    if (!profile.username) {
+      try {
+        await this.store.claimUsername(p.sub, username, this.now().toISOString());
+      } catch (error) {
+        // Identical retries are safe, including two requests racing for this account.
+        const current = await this.active(p.sub);
+        if (current.username !== username) throw error;
+      }
+    }
+    return { username, profile_url: `/@${username}` };
+  }
+  validateAuthor(manifest: Manifest, sub: string, username: string) {
+    if (
+      manifest.author.muse_account_id !== creatorId(sub) ||
+      manifest.author.display_name !== `@${username}`
+    )
+      throw new ValidationError([
+        {
+          rule: 'AUTHOR',
+          severity: 'error',
+          message:
+            'author: use your public creator ID and @username returned by whoami or Account.',
+        },
+      ]);
+  }
   async owner(p: Principal, slug: string) {
     const template = await this.store.get<Template>(`TEMPLATE#${slug}`, 'METADATA');
     // Even reviewers cannot enumerate another creator's drafts outside the review queue.
@@ -99,6 +134,7 @@ export class Products {
   }
   async prepare(p: Principal, input: unknown) {
     const profile = await this.active(p.sub);
+    requireUsername(profile);
     if (profile.uploadBlocked) return fail(403, 'upload_blocked', 'Uploads are disabled.');
     const args = object(input);
     if (
@@ -133,6 +169,7 @@ export class Products {
   }
   async upload(p: Principal, input: unknown, update = false) {
     const profile = await this.active(p.sub);
+    requireUsername(profile);
     if (profile.uploadBlocked)
       return fail(403, 'upload_blocked', 'Uploads are disabled. Contact support to appeal.');
     const args = object(input);
@@ -167,15 +204,7 @@ export class Products {
     const { report, files } = validated;
     if (report.status === 'fail' || !report.manifest) throw new ValidationError(report.findings);
     const m = report.manifest;
-    if (m.author.muse_account_id !== creatorId(p.sub))
-      throw new ValidationError([
-        {
-          rule: 'AUTHOR',
-          severity: 'error',
-          message:
-            'author.muse_account_id: must match your public creator ID from whoami or Account.',
-        },
-      ]);
+    this.validateAuthor(m, p.sub, requireUsername(profile));
     const slug = slugOf(m.slug),
       version = versionOf(m.version),
       PK = `TEMPLATE#${slug}`;
@@ -268,7 +297,7 @@ export class Products {
           description: m.description,
           category: m.categories[0]!,
           tags: m.tags ?? [],
-          author: { display_name: m.author.display_name },
+          author: { display_name: m.author.display_name, username: requireUsername(profile) },
           status: 'draft',
           currentVersion: '',
           createdAt: at,
@@ -295,7 +324,7 @@ export class Products {
     return { template_id: m.id, slug, version, status: 'draft', validation: row.validation };
   }
   async submit(p: Principal, input: unknown) {
-    await this.active(p.sub);
+    const username = requireUsername(await this.active(p.sub));
     const args = object(input),
       slug = slugOf(args.template_id),
       version = versionOf(args.version);
@@ -312,7 +341,8 @@ export class Products {
         'Two rejections lock this template. Contact support to appeal.',
       );
     const { report } = validateArchive(await this.assets.read(row.bundleKey));
-    if (report.status === 'fail') throw new ValidationError(report.findings);
+    if (report.status === 'fail' || !report.manifest) throw new ValidationError(report.findings);
+    this.validateAuthor(report.manifest, p.sub, username);
     const at = this.now().toISOString();
     await this.store.commit(
       [
@@ -459,7 +489,7 @@ export class Products {
       !['in_review', 'publishing'].includes(row.status)
     )
       return fail(409, 'invalid_state', 'This version is not awaiting review.');
-    await this.active(m.ownerSub);
+    const owner = await this.active(m.ownerSub);
     const decision = args.decision;
     if (!['approve', 'request_changes', 'reject'].includes(String(decision)))
       return fail(400, 'decision', 'Choose approve, request_changes or reject.');
@@ -495,7 +525,9 @@ export class Products {
       return fail(409, 'publishing', 'Approval is being finalized. Retry approval to finish it.');
     const at = this.now().toISOString();
     if (decision === 'approve') {
-      if (report.status !== 'pass') throw new ValidationError(report.findings);
+      if (report.status !== 'pass' || !report.manifest) throw new ValidationError(report.findings);
+      const username = requireUsername(owner);
+      this.validateAuthor(report.manifest, m.ownerSub, username);
       const checks = object(args.checklist);
       if (!REVIEW_CHECKS.every((key) => checks[key] === true))
         return fail(400, 'checklist', 'Every reviewer checklist item must pass.');
@@ -549,7 +581,7 @@ export class Products {
         return fail(409, 'invalid_state', 'This template is no longer accepting reviews.');
       if (m.currentVersion && delta(version, m.currentVersion) <= 0)
         return fail(409, 'version_order', 'A newer version was published while this approval ran.');
-      const manifest = report.manifest!;
+      const manifest = report.manifest;
       const next = { ...row, status: 'published', publishedAt: at };
       omitIndex(next, 'GSI3');
       await this.store.commit(
@@ -566,7 +598,10 @@ export class Products {
               description: manifest.description,
               category: manifest.categories[0],
               tags: manifest.tags ?? [],
-              author: { display_name: manifest.author.display_name },
+              author: {
+                display_name: manifest.author.display_name,
+                username,
+              },
               updatedAt: at,
               GSI1PK: 'STATUS#published',
               GSI1SK: `${manifest.categories[0]}#${m.createdAt}`,
@@ -769,6 +804,7 @@ export class Products {
       profile: {
         id: p.sub,
         public_creator_id: creatorId(p.sub),
+        username: profile.username ?? null,
         name: profile.name,
         email: profile.email,
         picture: profile.picture ?? null,
@@ -938,6 +974,21 @@ export class Products {
       }
       await this.assets.erase(`drafts/${creatorId(sub)}/`);
       await this.assets.erase(`private/accounts/${creatorId(sub)}/`);
+      if (typeof profile?.username === 'string') {
+        const claim = await this.store.get(`USERNAME#${profile.username}`, 'CLAIM');
+        if (claim?.sub === sub)
+          await this.store.commit([
+            {
+              before: claim,
+              after: {
+                PK: claim.PK,
+                SK: claim.SK,
+                username: profile.username,
+                retired: true,
+              },
+            },
+          ]);
+      }
       for (const row of await this.store.query(`USER#${sub}`))
         await this.store.commit([{ before: row }]);
       await this.store.commit([{ before: job }]);

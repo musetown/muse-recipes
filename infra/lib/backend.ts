@@ -68,7 +68,9 @@ export class Backend extends Construct {
     this.httpApi.addRoutes({ path: '/api/{proxy+}', integration });
     this.httpApi.addRoutes({ path: '/recipe/{proxy+}', integration });
     this.httpApi.addRoutes({ path: '/creator/{proxy+}', integration });
-    for (const path of ['/', '/browse', '/index.html'])
+    this.httpApi.addRoutes({ path: '/skill/{proxy+}', integration });
+    this.httpApi.addRoutes({ path: '/{username}', integration });
+    for (const path of ['/', '/browse', '/index.html', '/skill'])
       this.httpApi.addRoutes({ path, integration });
 
     // A Function URL, not API Gateway, so M3 can stream responses and is not
@@ -156,7 +158,7 @@ export function nodeFunction(
               afterBundling: (input: string, output: string) => [
                 `mkdir -p '${output}/template-spec/schema' '${output}/template-spec/skill'`,
                 `cp '${input}/template-spec/schema/template-1.0.json' '${output}/template-spec/schema/'`,
-                `cp '${input}/template-spec/skill/skill.md' '${output}/template-spec/skill/'`,
+                `cp -R '${input}/template-spec/skill/.' '${output}/template-spec/skill/'`,
               ],
             },
           }

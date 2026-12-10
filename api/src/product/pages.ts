@@ -64,7 +64,9 @@ export async function marketplacePage(catalog: Catalog, path: string, assets: st
 }
 
 export async function creatorPage(engagement: Engagement, path: string, assets: string) {
-  const profile = await engagement.creator(path.replace(/^\/creator\//, '').replace(/\/$/, ''));
+  const profile = await engagement.creator(
+    path.replace(/^\/(?:creator\/|@)/, '').replace(/\/$/, ''),
+  );
   const { templates, ...creator } = profile;
   return renderPage(
     `/creator/${creator.handle}`,

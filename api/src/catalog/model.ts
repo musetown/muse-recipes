@@ -11,7 +11,7 @@ export interface Metadata {
   description: string;
   category: string;
   tags: string[];
-  author: { display_name: string };
+  author: { display_name: string; username?: string };
   status: 'draft' | 'in_review' | 'published' | 'deprecated' | 'removed';
   currentVersion: string;
   createdAt: string;
@@ -37,6 +37,7 @@ export interface Version {
 }
 export interface Profile {
   sub: string;
+  username?: string;
   name: string;
   email: string;
   picture?: string;

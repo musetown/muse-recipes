@@ -27,6 +27,7 @@ export function bundle(sub = 'creator', change?: (m: Manifest) => void, drift = 
   const dir = makeBundle({
     manifest: (m) => {
       m.author.muse_account_id = creatorId(sub);
+      m.author.display_name = `@${sub}`;
       change?.(m);
     },
     ...(drift
@@ -66,6 +67,11 @@ export function database() {
     if (expression === 'attribute_exists(PK) AND attribute_not_exists(rev)')
       return !!old && old.rev === undefined;
     if (expression === 'rev = :rev') return old?.rev === values[':rev'];
+    if (
+      expression ===
+      'attribute_exists(PK) AND attribute_not_exists(deletedAt) AND attribute_not_exists(username)'
+    )
+      return !!old && old.deletedAt === undefined && old.username === undefined;
     if (expression === 'attribute_exists(PK) AND attribute_not_exists(deletedAt)')
       return !!old && old.deletedAt === undefined;
     if (expression === 'attribute_not_exists(#count) OR #count < :limit')
@@ -99,6 +105,8 @@ export function database() {
         ttl: values[':ttl'],
         count: Number(old?.count ?? 0) + 1,
       } as Row;
+    } else if (input.UpdateExpression === 'SET username = :username, usernameClaimedAt = :at') {
+      next = { ...old!, username: values[':username'], usernameClaimedAt: values[':at'] };
     } else if (input.UpdateExpression === 'SET deletedAt = :at, purgeAt = :purge') {
       next = { ...old!, deletedAt: values[':at'], purgeAt: values[':purge'] };
     } else throw new Error(`Unhandled update: ${input.UpdateExpression}`);
@@ -186,7 +194,8 @@ export async function world() {
       now(),
     );
     const profile = db.get(`USER#${sub}`, 'PROFILE')!;
-    if (sub === 'reviewer') db.put({ ...profile, role: 'reviewer' });
+    db.put({ ...profile, username: sub, ...(sub === 'reviewer' ? { role: 'reviewer' } : {}) });
+    db.put({ PK: `USERNAME#${sub}`, SK: 'CLAIM', username: sub, sub, rev: 1 });
     await auth.createSession({
       sub,
       sessionId: 'session',

@@ -27,9 +27,13 @@ export const PROMPT_START = '<!-- prompt:start -->';
 export const PROMPT_END = '<!-- prompt:end -->';
 export const SLOTS_START = '<!-- slots:start -->';
 export const SLOTS_END = '<!-- slots:end -->';
+export const TEMPLATE_SKILL_START = '<!-- template-skill:start -->';
+export const TEMPLATE_SKILL_END = '<!-- template-skill:end -->';
 const FENCE = '````';
 
 const EXAMPLE_LABEL = 'Example only';
+const CUSTOMIZATION_RULE =
+  'Follow this template’s install playbook: ask at most five unanswered questions in one compact pass, prioritizing slots with no default and open choices. Use declared defaults without asking; list them briefly as settings the owner can change. Never ask again for an answer already supplied. If the owner supplies answers or says “go”, build immediately without a second confirmation. Skipped slots use their defaults; null means a visible empty state. Never invent an answer to an open choice or turn an example into owner data.';
 
 /** Ambiguities the installing owner answers in the interview without a slot. */
 export function openChoices(manifest: Manifest): Ambiguity[] {
@@ -167,7 +171,7 @@ export function renderPrompt(manifest: Manifest): string {
   if (asks.length > 0) {
     section([
       'ASK ME FIRST',
-      `Before you build anything, ask me about ${asks.join(' and ')} below, in one compact table: label, question, default or example, required or optional. Ask for everything in that one pass. Where a slot below already shows my answer in place of its placeholder, do not ask again. If I skip a slot, use its default. If I skip a required slot that has no default, leave it visibly empty in the app with a note to add it. Never invent a value. Show me a short summary of my answers and wait for my OK before building. Anything marked "${EXAMPLE_LABEL}" is an illustration: never build it into the app as if it were mine.`,
+      `Review ${asks.join(' and ')} below. ${CUSTOMIZATION_RULE} Anything marked "${EXAMPLE_LABEL}" is an illustration, not an owner answer.`,
     ]);
   }
 
@@ -243,6 +247,8 @@ export function renderPrompt(manifest: Manifest): string {
     'Tell me the result of every check honestly, including anything that differs from this spec.',
   ]);
 
+  section([renderTemplateSkill(manifest).trimEnd()]);
+
   return out.join('\n\n') + '\n';
 }
 
@@ -260,6 +266,82 @@ function table(header: string[], rows: string[][]): string[] {
     `| ${header.map(() => '---').join(' | ')} |`,
     ...rows.map((row) => `| ${row.map(cell).join(' | ')} |`),
   ];
+}
+
+/** A complete per-template Skill, derived only from the manifest and shared workflow. */
+export function renderTemplateSkill(manifest: Manifest): string {
+  const { spec, slots } = manifest;
+  const playbook = spec.playbook;
+  const out: string[] = [
+    TEMPLATE_SKILL_START,
+    '## Template Skill',
+    '',
+    `Use this playbook to install, customize, build and operate ${manifest.name} (v${manifest.version}). Apply the global Ohhana Skill's platform rules as well.`,
+    '',
+  ];
+  const steps = (heading: string, values: string[]) => {
+    out.push(`### ${heading}`, '', ...values.map((value, i) => `${i + 1}. ${value}`), '');
+  };
+  steps('Install', [
+    'Browse, download and install without an account. Validate the downloaded bundle and read its manifest, master prompt and screenshot references before building; stop if validation fails.',
+    ...playbook.install,
+  ]);
+  out.push('### Customize: owner questions and slot defaults', '', CUSTOMIZATION_RULE, '');
+  if (slots.length === 0) out.push('No customization slots: build the declared scaffold.', '');
+  else
+    out.push(
+      ...table(
+        ['Slot', 'Question', 'Default if skipped', 'Validation'],
+        slots.map((slot) => [
+          slot.placeholder,
+          slot.prompt_question,
+          slot.default === null ? 'None; leave visibly empty.' : plain(slot.default),
+          `${slot.type}; ${slot.required ? 'required' : 'optional'}${slotConstraints(slot) === undefined ? '' : `; ${slotConstraints(slot)}`}`,
+        ]),
+      ),
+      '',
+    );
+  for (const choice of openChoices(manifest)) {
+    out.push(
+      `- Open choice ${choice.id}: ${choice.prompt_question ?? choice.description} Options: ${choice.options.join(' / ')}. No default is declared: ask the owner; do not silently decide.`,
+    );
+  }
+  if (openChoices(manifest).length > 0) out.push('');
+  steps('Build in this order', playbook.build);
+  out.push(
+    '### Verify against the checklist and screenshots',
+    '',
+    'Build a fresh copy with empty owner data. Run every check below, capture the same views and states as the references, and report each pass, failure or unavailable comparison honestly. Compare structure, content, behaviour and visuals; fix failures and rerun affected checks before declaring completion. Missing screenshots are a verification blocker, never evidence of a match.',
+    '',
+    ...spec.checklist.map((check) => `- [ ] ${check.id} (${check.category}): ${check.check}`),
+    '',
+    ...manifest.assets.screenshots.map(
+      (shot) =>
+        `- Screenshot: ${shot.path}; views: ${shot.views.join(', ')}. ${shot.alt} ${shot.caption}${shot.sha256 === null ? ' Not captured yet: comparison is blocked.' : ''}`,
+    ),
+    '',
+    `Record the tested Muse version, date, failed checks and fidelity score. The publish bar is ${PUBLISH_BAR}/100 with no critical check failed; never claim a score without a fresh-build comparison.`,
+    '',
+  );
+  steps('Use and operate the Space', playbook.operate);
+  steps('Update and merge while preserving owner data', [
+    'Register the successful install locally with template ID/version, installed base manifest, owner slot answers and customizations. Check for template updates on each use and daily when scheduling is available; if scheduling is unavailable, report that limitation and check on the next use.',
+    'Before applying an update, validate it and snapshot the current Space and owner data. Compare the installed base, incoming template and current customized Space: apply template changes only where the owner has not changed the same content. Preserve owner answers, personal data and local edits; keep conflicts unchanged and ask the owner to resolve them.',
+    ...playbook.update,
+    'After merging, rerun this template’s checklist and screenshot comparisons. On failure, restore the snapshot and pin the last working template version. On success, record the new base/version and tell the owner what changed in one line.',
+  ]);
+  out.push(
+    '### Troubleshoot common failures',
+    '',
+    ...table(
+      ['Symptom', 'Action'],
+      playbook.troubleshooting.map((entry) => [entry.symptom, entry.action]),
+    ),
+    '',
+  );
+  steps('What not to change', playbook.do_not_change);
+  out.push(TEMPLATE_SKILL_END);
+  return out.join('\n') + '\n';
 }
 
 /** What a template may say about its fidelity, and nothing stronger (DESIGN.md §1.9). */
@@ -365,7 +447,7 @@ export function renderRecipe(manifest: Manifest, prompt: string): string {
   block([
     '1. **Copy the prompt** — one block, everything included.',
     slots.length > 0
-      ? `2. **Paste it into Muse** — it asks you about ${count(slots.length, 'slot')}, then builds your own copy.`
+      ? '2. **Paste it into Muse** — answer the short customization interview, or say “go” to build with defaults and visible empty states.'
       : '2. **Paste it into Muse** — it builds your own copy.',
     '3. **Make it yours** — your answers fill the slots. No one else’s data comes along.',
   ]);
@@ -403,6 +485,7 @@ export function renderRecipe(manifest: Manifest, prompt: string): string {
   block([
     'The prompt is the complete spec. Everything below restates it so you can read it before you paste.',
   ]);
+  block([renderTemplateSkill(manifest).trimEnd()]);
 
   block([numbered('App structure & design')]);
   block([spec.app.summary]);
@@ -469,7 +552,7 @@ export function renderRecipe(manifest: Manifest, prompt: string): string {
     slotLines.push('This template has no customization slots.');
   } else {
     slotLines.push(
-      `Slots: ${slots.length}. Muse asks you about each one before it builds. Everything else stays as specified.`,
+      `Slots: ${slots.length}. Muse uses declared defaults and asks only the questions selected by the install playbook. Everything else stays as specified.`,
     );
     slots.forEach((slot, i) => {
       slotLines.push(
@@ -480,7 +563,7 @@ export function renderRecipe(manifest: Manifest, prompt: string): string {
         '',
         slot.description,
         '',
-        `- **Muse asks:** ${slot.prompt_question}`,
+        `- **Customization question:** ${slot.prompt_question}`,
       );
       const constraints = slotConstraints(slot);
       if (constraints !== undefined) slotLines.push(`- **Allowed:** ${constraints}`);

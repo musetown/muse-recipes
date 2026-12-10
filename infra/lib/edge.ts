@@ -170,6 +170,9 @@ export class Edge extends Construct {
         '/browse': { ...passThrough, origin: apiOrigin, responseHeadersPolicy: siteHeaders },
         '/index.html': { ...passThrough, origin: apiOrigin, responseHeadersPolicy: siteHeaders },
         '/browse/': { ...passThrough, origin: apiOrigin, responseHeadersPolicy: siteHeaders },
+        '/skill': { ...passThrough, origin: apiOrigin },
+        '/skill/*': { ...passThrough, origin: apiOrigin },
+        '/@*': { ...passThrough, origin: apiOrigin, responseHeadersPolicy: siteHeaders },
         '/creator/*': { ...passThrough, origin: apiOrigin, responseHeadersPolicy: siteHeaders },
         '/recipe/*': { ...passThrough, origin: apiOrigin, responseHeadersPolicy: siteHeaders },
         // The authorization server's and the resources' OAuth metadata, which

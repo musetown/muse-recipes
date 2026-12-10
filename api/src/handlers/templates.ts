@@ -1,3 +1,4 @@
+import { skillHttp } from '../skill';
 import { Engagement } from '../product/engagement';
 import { pageAssets, recipePage, marketplacePage, creatorPage } from '../product/pages';
 import { runtimeProducts } from '../product/runtime';
@@ -43,16 +44,50 @@ export function createApiHandler(deps: Deps) {
     const started = Date.now();
     try {
       const path = event.rawPath;
+      if (path === '/skill' || path.startsWith('/skill/')) {
+        const response = skillHttp(
+          path,
+          event.requestContext.http.method,
+          event.headers['if-none-match'],
+        );
+        status = response.statusCode;
+        return response;
+      }
+      if (['/api/public/use', '/api/public/updates'].includes(path) && deps.products) {
+        if (event.requestContext.http.method !== 'POST')
+          return {
+            ...json((status = 405), context.awsRequestId, { error: 'method_not_allowed' }),
+            headers: { allow: 'POST' } as Record<string, string>,
+          };
+        await throttle(deps.catalog.store, event.requestContext.http.sourceIp, undefined, true);
+        const raw = event.isBase64Encoded
+          ? Buffer.from(event.body ?? '', 'base64').toString('utf8')
+          : (event.body ?? '{}');
+        if (Buffer.byteLength(raw) > 16384)
+          throw new CatalogError(413, 'too_large', 'Request is too large.');
+        let input: unknown;
+        try {
+          input = JSON.parse(raw);
+        } catch {
+          throw new CatalogError(400, 'invalid_json', 'Send a JSON object.');
+        }
+        const value =
+          path === '/api/public/use'
+            ? await new Engagement(deps.products, deps.catalog).useAnonymous(input)
+            : await deps.catalog.updates(input);
+        return json((status = 200), context.awsRequestId, value);
+      }
       if (
         (path.startsWith('/recipe/') ||
           path.startsWith('/creator/') ||
+          path.startsWith('/@') ||
           ['/', '/browse', '/browse/', '/index.html'].includes(path)) &&
         deps.pageAssets &&
         event.requestContext.http.method === 'GET'
       ) {
         await throttle(deps.catalog.store, event.requestContext.http.sourceIp, undefined);
         const body =
-          path.startsWith('/creator/') && deps.products
+          (path.startsWith('/creator/') || path.startsWith('/@')) && deps.products
             ? await creatorPage(
                 new Engagement(deps.products, deps.catalog),
                 path,

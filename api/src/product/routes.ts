@@ -28,13 +28,17 @@ export async function productRoute(
     { method, headers: event.headers, cookies: event.cookies },
     {
       scope:
-        path === '/api/engagement/rate'
-          ? 'recipes:rate'
-          : path === '/api/engagement/use' || path === '/api/engagement/updates'
-            ? 'recipes:install'
-            : method === 'GET' || path.startsWith('/api/account') || path.startsWith('/api/reports')
-              ? 'recipes:read'
-              : 'recipes:create',
+        path === '/api/account/username'
+          ? 'recipes:create'
+          : path === '/api/engagement/rate'
+            ? 'recipes:rate'
+            : path === '/api/engagement/use' || path === '/api/engagement/updates'
+              ? 'recipes:install'
+              : method === 'GET' ||
+                  path.startsWith('/api/account') ||
+                  path.startsWith('/api/reports')
+                ? 'recipes:read'
+                : 'recipes:create',
       role: admin ? 'admin' : reviewer ? 'reviewer' : 'user',
     },
   );
@@ -84,10 +88,13 @@ export async function productRoute(
         email: profile.email,
         role: principal.role,
         public_creator_id: creatorId(principal.sub),
+        username: profile.username ?? null,
       },
       ...(await service.myTemplates(principal)),
     };
   }
+  if (path === '/api/account/username' && method === 'POST')
+    return service.claimUsername(principal, input);
   if (path === '/api/account/export' && method === 'GET') return service.exportDownload(principal);
   if (path === '/api/account/delete' && method === 'POST') {
     if (input.confirm !== 'DELETE')

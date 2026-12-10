@@ -13,8 +13,29 @@ const annotations = {
 };
 export const TOOLS = [
   {
+    name: 'get_skill',
+    description:
+      'Read the versioned Ohhana skill, checksum, compatibility and changelog. Public; no account required.',
+    inputSchema: object({ version: text, since_version: text }),
+    annotations,
+  },
+  {
+    name: 'check_skill_updates',
+    description:
+      'Compare your installed Ohhana skill version with the latest release. Public; apply validated skill updates locally, preserving pin/rollback state.',
+    inputSchema: object({ version: text }, ['version']),
+    annotations,
+  },
+  {
+    name: 'claim_username',
+    description:
+      'Claim your permanent unique public creator username after Google OAuth. Requires recipes:create. Upload and submission require a claimed username. Never choose one without the owner.',
+    inputSchema: object({ username: { ...text, minLength: 3, maxLength: 30 } }, ['username']),
+    annotations: { ...annotations, readOnlyHint: false },
+  },
+  {
     name: 'list_templates',
-    description: 'Browse published Ohhana templates.',
+    description: 'Browse published Ohhana templates. Public; no account required.',
     inputSchema: object({
       query: { ...text, maxLength: 100 },
       category: text,
@@ -36,14 +57,15 @@ export const TOOLS = [
   },
   {
     name: 'whoami',
-    description: 'Read your signed-in profile. Requires recipes:read.',
+    description:
+      'Read your signed-in profile and nullable username. Requires recipes:read. Claim a username before uploading.',
     inputSchema: object({}),
     annotations,
   },
   {
     name: 'check_for_updates',
     description:
-      'Compare up to 50 installed versions with published releases. Requires recipes:install.',
+      'Compare up to 50 locally or account-stored installed versions with published releases. Public; no account required.',
     inputSchema: object(
       {
         installed: {
@@ -76,11 +98,12 @@ export const TOOLS = [
   {
     name: 'use_template',
     description:
-      'Requires recipes:install. Default install creates one record per template and returns content for the Space build. Complete acknowledges a successful build. Update/rollback prepare content and return operation_id without advancing the installed version. Apply safely in the actual Space, then confirm with operation_id, applied=true and safety=preserves_user_data. Auto-apply patch/minor/major unless pinned; ask if safety is uncertain or user data would change. Rollback lasts 30 days and pins the restored version. Pin/unpin opt out/in; slots changes only declared private answers. Never send logged data or personalisations.',
+      'No account needed: send install_id (a locally generated UUID), slug, version and action install/complete; complete requires applied=true after building and verifying. Never send anonymous slot answers; keep slots, pins, history and update state locally. Signed-in use requires recipes:install. Default install creates one record per template and returns content for the Space build. Complete acknowledges a successful build. Update/rollback prepare content and return operation_id without advancing the installed version. Apply safely in the actual Space, then confirm with operation_id, applied=true and safety=preserves_user_data. Auto-apply patch/minor/major unless pinned; ask if safety is uncertain or user data would change. Rollback lasts 30 days and pins the restored version. Pin/unpin opt out/in; slots changes only declared private answers. Never send logged data or personalisations.',
     inputSchema: object(
       {
         slug: text,
         version: text,
+        install_id: text,
         action: {
           enum: ['install', 'complete', 'update', 'rollback', 'confirm', 'pin', 'unpin', 'slots'],
         },
@@ -97,7 +120,7 @@ export const TOOLS = [
   ...['upload_template', 'update_template'].map((name) => ({
     name,
     description:
-      'Requires recipes:create. Save a private .mrec draft with the CLI validator. Use bundle_base64 for small bundles (4 MB encoded max), or action=prepare with bytes, upload directly using returned S3 POST fields, then call with upload_id. Up to 25 MB via S3. Set manifest author.muse_account_id to whoami.public_creator_id. Updates require template_id and a new version with changelog; rejected drafts can be corrected at the same version. Submit separately with submit_template.',
+      'Requires recipes:create and a claimed username. Save a private .mrec draft with the CLI validator. Use bundle_base64 for small bundles (4 MB encoded max), or action=prepare with bytes, upload directly using returned S3 POST fields, then call with upload_id. Up to 25 MB via S3. Set manifest author.muse_account_id to whoami.public_creator_id. Updates require template_id and a new version with changelog; rejected drafts can be corrected at the same version. Submit separately with submit_template.',
     inputSchema: object({
       action: { enum: ['prepare', 'save'] },
       bytes: { type: 'integer', minimum: 1, maximum: 26214400 },
@@ -110,7 +133,8 @@ export const TOOLS = [
   })),
   {
     name: 'submit_template',
-    description: 'Submit an owned validated draft to the reviewer. Requires recipes:create.',
+    description:
+      'Submit an owned validated draft to the reviewer. Requires recipes:create and a claimed username.',
     inputSchema: object({ template_id: text, version: text }, ['template_id', 'version']),
     annotations: { ...annotations, readOnlyHint: false, idempotentHint: false },
   },

@@ -52,6 +52,8 @@ export function fixture(): Snapshot {
           screenshots: [],
           changelog: m.changelog,
           compatibility: m.compatibility,
+          template_format_version: m.template_format_version,
+          ambiguities: m.ambiguities ?? [],
           verification: m.verification,
           license: m.license,
         },

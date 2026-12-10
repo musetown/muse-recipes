@@ -100,7 +100,18 @@ export interface ChecklistItem {
   check: string;
 }
 
+/** Template-specific operating instructions; shared platform rules live in skill.md. */
+export interface TemplatePlaybook {
+  install: string[];
+  build: string[];
+  operate: string[];
+  update: string[];
+  do_not_change: string[];
+  troubleshooting: { symptom: string; action: string }[];
+}
+
 export interface Spec {
+  playbook: TemplatePlaybook;
   app: {
     name: string;
     kind: string;
