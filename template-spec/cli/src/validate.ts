@@ -69,6 +69,8 @@ export const LIMITS = {
   manifest: 500 * KB,
   recipe: 500 * KB,
   prompt: 200 * KB,
+  spec: 200 * KB,
+  skill: 5 * MB,
   screenshot: 2 * MB,
   cover: 1 * MB,
   demo: 5 * MB,
@@ -807,6 +809,8 @@ export function validateBundle(dir: string): Report {
   // A manifest that does not match the schema has no reliable shape to lint.
   if (!checkSchema(data, f)) return done();
   const m = data;
+  if (Buffer.byteLength(JSON.stringify(m.spec)) > LIMITS.spec)
+    f.error('L13', 'spec exceeds the 200 KB storage ceiling');
 
   if (m.id !== `recipe:${m.slug}`) f.error('META', `id must be recipe:${m.slug}`);
   if (m.spec.app.name !== m.name)
@@ -830,7 +834,7 @@ export function validateBundle(dir: string): Report {
       );
     }
   }
-  const skill = checkTextFile(dir, 'skill.md', undefined, f);
+  const skill = checkTextFile(dir, 'skill.md', LIMITS.skill, f);
   if (skill === undefined) {
     f.error('SKILL', 'skill.md not found. Run `muse-recipe build`');
   } else if (skill !== readFileSync(SKILL_PATH, 'utf8')) {

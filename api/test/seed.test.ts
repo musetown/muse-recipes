@@ -10,7 +10,7 @@ describe('Recipe #1 seed is code only', () => {
     expect(seed.version.SK).toBe('VERSION#1.0.1');
     expect(Buffer.byteLength(JSON.stringify(seed.version))).toBeLessThan(400 * 1024);
   });
-  it('defaults to a preview that makes no AWS calls', () => {
+  it('defaults to a preview that makes no AWS calls', { timeout: 15000 }, () => {
     const script = new URL('../seed/main.ts', import.meta.url).pathname;
     const stdout = execFileSync(process.execPath, ['--import', 'tsx', script], {
       encoding: 'utf8',

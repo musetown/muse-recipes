@@ -22,6 +22,8 @@ import { PROJECT_TAG, SITE_URL } from './config';
 import { Database } from './database';
 import { Edge } from './edge';
 import { Storage } from './storage';
+import { GithubDeploy } from './github-deploy';
+import { Thumbnails } from './thumbnails';
 
 export interface MuseRecipesProdStackProps extends StackProps {
   /** The us-east-1 certificate for the apex and `www`, from `CertificateStack`. */
@@ -58,6 +60,7 @@ export class MuseRecipesProdStack extends Stack {
     });
 
     const storage = new Storage(this, 'Storage');
+    const thumbnails = new Thumbnails(this, 'Thumbnails', storage.assetsBucket);
     const database = new Database(this, 'Database');
     const backend = new Backend(this, 'Backend', {
       mcpReservedConcurrency: props.mcpReservedConcurrency,
@@ -215,11 +218,18 @@ export class MuseRecipesProdStack extends Stack {
       mcpUrl: backend.mcpUrl,
     });
     this.distribution = edge.distribution;
+    new GithubDeploy(this, 'GithubDeploy', storage.siteBucket, edge.distribution);
 
     const alarms = new Alarms(this, 'Alarms', {
       httpApi: backend.httpApi,
       mcpFunction: backend.mcpFunction,
-      functions: [backend.apiFunction, backend.mcpFunction, auth.function, purge],
+      functions: [
+        backend.apiFunction,
+        backend.mcpFunction,
+        auth.function,
+        purge,
+        thumbnails.function,
+      ],
       table: database.table,
       alertEmail: props.alertEmail,
     });

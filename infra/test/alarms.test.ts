@@ -137,6 +137,9 @@ describe('Alarms', () => {
         Object.entries(resourcesOf(main, 'AWS::Lambda::Function')).find(
           ([, f]) => f.Properties.FunctionName === 'muse-recipes-prod-account-purge',
         )?.[0],
+        Object.entries(resourcesOf(main, 'AWS::Lambda::Function')).find(
+          ([, f]) => f.Properties.FunctionName === 'muse-recipes-prod-thumbnails',
+        )?.[0],
       ].map((id) => ({
         namespace: 'AWS/Lambda',
         metric: 'Throttles',

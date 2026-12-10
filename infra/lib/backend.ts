@@ -92,6 +92,7 @@ export interface NodeFunctionProps {
   readonly environment?: Record<string, string>;
   readonly productResources?: boolean;
   readonly timeoutSeconds?: number;
+  readonly thumbnailResources?: boolean;
 }
 
 /**
@@ -134,6 +135,19 @@ export function nodeFunction(
     bundling: {
       minify: true,
       target: 'node22',
+      ...(props.thumbnailResources
+        ? {
+            externalModules: ['sharp', '@aws-sdk/*'],
+            commandHooks: {
+              beforeBundling: () => [],
+              beforeInstall: () => [],
+              afterBundling: (input: string, output: string) => [
+                `cp '${input}/infra/thumbnail-runtime/package.json' '${input}/infra/thumbnail-runtime/package-lock.json' '${output}/'`,
+                `npm ci --prefix '${output}' --omit=dev --os=linux --cpu=arm64 --libc=glibc --ignore-scripts --no-audit --no-fund`,
+              ],
+            },
+          }
+        : {}),
       ...(props.productResources
         ? {
             commandHooks: {

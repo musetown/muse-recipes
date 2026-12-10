@@ -241,6 +241,13 @@ describe('M5 private writes, review and account lifecycle', () => {
     w.put({ ...w.get('USER#reviewer', 'PROFILE')!, role: 'user' });
     expect((await api(w, '/api/review/decision', decision, 'reviewer')).statusCode).toBe(403);
   }, 15000);
+  it('refuses presigned upload tickets for blocked uploaders and invalid sizes', async () => {
+    const w = await world();
+    for (const bytes of [0, -1, 1.5, 25 * 1024 * 1024 + 1])
+      expect((await api(w, '/api/uploads/presign', { bytes })).statusCode).toBe(400);
+    w.put({ ...w.get('USER#creator', 'PROFILE')!, uploadBlocked: true });
+    expect((await api(w, '/api/uploads/presign', { bytes: 100 })).statusCode).toBe(403);
+  });
   it('uses owned, expiring direct-upload tickets with exact byte size and single-use finalization', async () => {
     const w = await world();
     const bytes = bundle();

@@ -2,7 +2,7 @@
   "name": "muse-recipes",
   "version": "0.0.0",
   "private": true,
-  "description": "Free marketplace for Muse Space templates — muse-recipes.com",
+  "description": "Free marketplace for Muse Space templates \u2014 muse-recipes.com",
   "repository": "github:musetown/muse-recipes",
   "engines": {
     "node": ">=22.12.0"
@@ -19,13 +19,15 @@
     "dev": "npm run dev --workspace web",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p scripts",
     "test": "npm run test --workspaces --if-present",
     "synth": "npm run synth --workspace infra",
     "build": "npm run build --workspace web",
-    "ci": "npm run lint && npm run typecheck && npm run test && npm run synth && npm run build",
+    "ci": "npm run secrets:scan && npm run lint && npm run typecheck && npm run test && npm run synth && npm run build",
     "muse-recipe": "tsx template-spec/cli/src/main.ts",
-    "validate:templates": "tsx template-spec/cli/src/main.ts validate templates/apartment-gym-workout"
+    "validate:templates": "tsx template-spec/cli/src/main.ts validate templates/apartment-gym-workout",
+    "secrets:scan": "tsx scripts/secrets-scan.ts",
+    "smoke:prod": "tsx scripts/prod-smoke.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

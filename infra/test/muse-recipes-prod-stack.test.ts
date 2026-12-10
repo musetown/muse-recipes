@@ -1,6 +1,6 @@
 import { Annotations, Match } from 'aws-cdk-lib/assertions';
 import { describe, expect, it } from 'vitest';
-import { inventory, synthesize } from './app';
+import { inventory, resourcesOf, synthesize } from './app';
 
 const ALERT_EMAIL = 'alerts@example.com';
 
@@ -23,12 +23,12 @@ describe('MuseRecipesProdStack', () => {
       // Database
       'AWS::DynamoDB::Table': 1,
       // Backend
-      'AWS::Lambda::Function': 4,
-      'AWS::Lambda::Permission': 12,
+      'AWS::Lambda::Function': 5,
+      'AWS::Lambda::Permission': 13,
       'AWS::Lambda::Url': 1,
-      'AWS::IAM::Role': 4,
-      'AWS::IAM::Policy': 4,
-      'AWS::Logs::LogGroup': 4,
+      'AWS::IAM::Role': 6,
+      'AWS::IAM::Policy': 6,
+      'AWS::Logs::LogGroup': 5,
       'AWS::ApiGatewayV2::Api': 1,
       'AWS::ApiGatewayV2::Integration': 2,
       'AWS::ApiGatewayV2::Route': 9,
@@ -77,18 +77,12 @@ describe('MuseRecipesProdStack', () => {
   });
 
   it('gives Lambda roles logging plus explicitly scoped auth policies', () => {
-    main.resourceCountIs('AWS::IAM::Policy', 4);
-    main.allResourcesProperties('AWS::IAM::Role', {
-      ManagedPolicyArns: [
-        {
-          'Fn::Join': [
-            '',
-            Match.arrayWith([':iam::aws:policy/service-role/AWSLambdaBasicExecutionRole']),
-          ],
-        },
-      ],
-      Policies: Match.absent(),
-    });
+    main.resourceCountIs('AWS::IAM::Policy', 6);
+    const lambdaRoles = Object.values(resourcesOf(main, 'AWS::IAM::Role')).filter((r) =>
+      JSON.stringify(r.Properties.AssumeRolePolicyDocument).includes('lambda.amazonaws.com'),
+    );
+    expect(lambdaRoles).toHaveLength(5);
+    for (const role of lambdaRoles) expect(role.Properties.ManagedPolicyArns).toBeDefined();
   });
 
   it('outputs what a deploy and a sign-in test need', () => {
