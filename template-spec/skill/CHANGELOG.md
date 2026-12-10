@@ -2,6 +2,14 @@
 
 Newest first. The first bullet of each entry is the one line shown to owners when their skill updates.
 
+## 2.0.11 — 2026-12-10
+
+- Your Muse now explains each step of making a template in plain words, without Ohhana's internal terms. Template files are now named .oh.
+- **Plain words for creators.** New section *Talk to the owner in plain words*. Everything said to the owner is short and about their Space: what is happening to their template, what is being checked, what is needed from them. Internal terms (checksum, manifest, slot, validator and rule codes, bundle, scores, tool names, versions) stay in working notes and technical reports. The section gives the plain sentence for each step, from "Checking that the Ohhana skill is the real one" to "Sent to Ohhana for review", and says how to report a failed check and the rebuild test without codes or scores.
+- **Saved is not sent.** A saved draft is described as saved privately and not sent for review; when the rebuild test is still owed, the skill says so in those words. The save result now carries a plain `message` to relay.
+- **New names, no old ones.** A template file is `<slug>-<version>.oh` (was `.mrec`), its id is `template:<slug>` (was `recipe:<slug>`), and the readable spec inside it is `template.md` (was `recipe.md`). The old names are not accepted anywhere.
+- **Fewer, clearer errors.** The same shape mistake repeated across many items is reported once, with how many places it covers and where the first is, top-level mistakes first, and a pointer to the example when there are many.
+
 ## 2.0.10 — 2026-12-10
 
 - Creating a template now needs nothing installed: your Muse builds and validates through the Ohhana connection. Screenshots come from a clean copy of your actual Space in your own theme, never a mock-up, and the skill carries a full example manifest.

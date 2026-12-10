@@ -53,12 +53,12 @@ describe('submission moderation', () => {
     for (let i = 0; i < 6; i++) {
       const slug = `quota-example-${i}`;
       const bytes = bundle('creator', (m) => {
-        m.id = `recipe:${slug}`;
+        m.id = `template:${slug}`;
         m.slug = slug;
       });
       await w.products.upload(w.principal('creator'), { bundle_base64: bytes.toString('base64') });
       const submission = w.products.submit(w.principal('creator'), {
-        template_id: `recipe:${slug}`,
+        template_id: `template:${slug}`,
         version: '1.1.0',
       });
       if (i < 5) expect(await submission).toMatchObject({ status: 'in_review', share_url: null });
@@ -104,7 +104,7 @@ describe('submission moderation', () => {
     for (const slug of ['race-one', 'race-two']) {
       const bytes = bundle('creator', (m) => {
         m.slug = slug;
-        m.id = `recipe:${slug}`;
+        m.id = `template:${slug}`;
       });
       await w.products.upload(w.principal('creator'), { bundle_base64: bytes.toString('base64') });
     }

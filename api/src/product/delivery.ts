@@ -110,7 +110,7 @@ export class Delivery {
     const row = await this.products.store.get(`TEMPLATE#${slug}`, `VERSION#${version}`);
     let key: string | undefined,
       type = 'application/zip',
-      name = `${slug}-${version}.mrec`;
+      name = `${slug}-${version}.oh`;
     const inspection = typeof claims.file === 'string' && /^(review|owner):/.test(claims.file);
     if (inspection) {
       const file = String(claims.file).replace(/^(review|owner):/, '');
@@ -125,7 +125,7 @@ export class Delivery {
       if (typeof row?.bundleKey === 'string') {
         if (file === 'bundle') key = row.bundleKey;
         else if (preview.screenshots.some((shot) => shot.url === file))
-          key = `${row.bundleKey.slice(0, -'bundle.mrec'.length)}${file}`;
+          key = `${row.bundleKey.slice(0, -'bundle.oh'.length)}${file}`;
       }
     } else {
       // Public delivery rechecks live status; rejection/takedown invalidates outstanding tickets.

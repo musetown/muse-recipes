@@ -103,7 +103,7 @@ const mime = (name: string) =>
         ? 'video/mp4'
         : name.endsWith('.json')
           ? 'application/json'
-          : name.endsWith('.mrec')
+          : name.endsWith('.oh')
             ? 'application/zip'
             : 'text/plain; charset=utf-8';
 
@@ -173,7 +173,7 @@ export class Products {
       return fail(400, 'invalid_size', 'bytes: bundle must be between 1 byte and 25 MB.');
     await this.store.consume(p.sub, Math.floor(this.now().getTime() / 3600000));
     const id = unique(),
-      key = `drafts/${creatorId(p.sub)}/${id}.mrec`;
+      key = `drafts/${creatorId(p.sub)}/${id}.oh`;
     await this.store.commit(
       [
         {
@@ -293,7 +293,7 @@ export class Products {
     const at = this.now().toISOString(),
       revision = unique();
     const privatePrefix = `private/templates/${slug}/${version}/${revision}/`;
-    const bundleKey = `${privatePrefix}bundle.mrec`,
+    const bundleKey = `${privatePrefix}bundle.oh`,
       payloadKey = `${privatePrefix}payload.json`;
     await this.assets.write(bundleKey, bytes, 'application/zip');
     await this.assets.write(
@@ -315,7 +315,7 @@ export class Products {
       bundleKey,
       payloadKey,
       assetPrefix: `assets/templates/${slug}/${version}/${revision}`,
-      validation: { dir: '.mrec', status: report.status, findings: report.findings },
+      validation: { dir: '.oh', status: report.status, findings: report.findings },
       updatedAt: at,
     };
     const metadata: Template = existing
@@ -323,7 +323,7 @@ export class Products {
       : {
           PK,
           SK: 'METADATA',
-          id: `recipe:${slug}`,
+          id: `template:${slug}`,
           shortId: newShortId(),
           slug,
           title: m.name,
@@ -364,6 +364,15 @@ export class Products {
       status: 'draft',
       validation: row.validation,
       generated,
+      // Plain words for the owner; the findings stay in validation for the builder.
+      message:
+        report.status === 'pass'
+          ? 'Saved privately as a draft. Only you can see it, and it has not been sent for review.'
+          : `Saved privately as a draft. Only you can see it, and it has not been sent for review. Before it can be sent, ${
+              report.findings.some((f) => f.severity === 'draft' && f.rule === 'L12')
+                ? 'it needs the fresh-build check: a fresh Muse must rebuild the Space from the template.'
+                : 'it needs the remaining checks in the findings.'
+            }`,
     };
   }
   async submit(p: Principal, input: unknown) {
@@ -445,7 +454,7 @@ export class Products {
   private async publishFiles(row: VersionRow, files: Files) {
     for (const [name, bytes] of Object.entries(files))
       await this.assets.write(`${row.assetPrefix}/${name}`, bytes, mime(name));
-    await this.assets.write(`${row.assetPrefix}/bundle.mrec`, pack(files), 'application/zip');
+    await this.assets.write(`${row.assetPrefix}/bundle.oh`, pack(files), 'application/zip');
   }
   async myTemplates(p: Principal) {
     await this.active(p.sub);
@@ -564,7 +573,7 @@ export class Products {
       validation: row.validation,
       manifest: report.manifest,
       files: Object.fromEntries(
-        ['manifest.json', 'prompt.txt', 'recipe.md', 'skill.md'].map((name) => [
+        ['manifest.json', 'prompt.txt', 'template.md', 'skill.md'].map((name) => [
           name,
           Buffer.from(files[name]!).toString('utf8'),
         ]),
@@ -572,7 +581,7 @@ export class Products {
       screenshots: await Promise.all(
         (report.manifest?.assets.screenshots ?? []).map(async (shot) => {
           // A private preview copy, with the same owner/reviewer gate as the text.
-          const key = `${row.bundleKey.slice(0, -'bundle.mrec'.length)}${shot.path}`;
+          const key = `${row.bundleKey.slice(0, -'bundle.oh'.length)}${shot.path}`;
           await this.assets.write(key, files[shot.path]!, mime(shot.path));
           return {
             url: delivery ? await delivery(shot.path) : await this.assets.download(key),
@@ -625,7 +634,7 @@ export class Products {
       const comment = object(value),
         file = text(comment.file, 'comments.file', 80);
       if (
-        !['manifest.json', 'prompt.txt', 'recipe.md', 'skill.md'].includes(file) ||
+        !['manifest.json', 'prompt.txt', 'template.md', 'skill.md'].includes(file) ||
         !Number.isInteger(comment.line) ||
         Number(comment.line) < 1 ||
         Number(comment.line) > Buffer.from(files[file]!).toString('utf8').split('\n').length
@@ -1025,19 +1034,19 @@ export class Products {
                 const prompt = renderPrompt(manifest);
                 files['manifest.json'] = Buffer.from(JSON.stringify(manifest, null, 2) + '\n');
                 files['prompt.txt'] = Buffer.from(prompt);
-                files['recipe.md'] = Buffer.from(renderRecipe(manifest, prompt));
+                files['template.md'] = Buffer.from(renderRecipe(manifest, prompt));
                 // Erase historic object versions so old author metadata is not retained.
                 await this.assets.erase(`${version.assetPrefix}/`);
                 for (const [name, bytes] of Object.entries(files))
                   await this.assets.write(`${version.assetPrefix}/${name}`, bytes, mime(name));
                 await this.assets.write(
-                  `${version.assetPrefix}/bundle.mrec`,
+                  `${version.assetPrefix}/bundle.oh`,
                   pack(files),
                   'application/zip',
                 );
                 // Retain a recoverable anonymized private copy before erasing old data.
                 const key = `private/retained/${m.slug}/${version.version}/`;
-                await this.assets.write(`${key}bundle.mrec`, pack(files), 'application/zip');
+                await this.assets.write(`${key}bundle.oh`, pack(files), 'application/zip');
                 await this.assets.write(
                   `${key}payload.json`,
                   Buffer.from(JSON.stringify({ manifest, masterPrompt: prompt })),
@@ -1048,7 +1057,7 @@ export class Products {
                     before: row,
                     after: {
                       ...row,
-                      bundleKey: `${key}bundle.mrec`,
+                      bundleKey: `${key}bundle.oh`,
                       payloadKey: `${key}payload.json`,
                     },
                   },

@@ -108,23 +108,26 @@ describe('required per-template Skill', () => {
     expect(validateBundle(incomplete).status).toBe('fail');
   });
 
-  it.each(['recipe.md', 'prompt.txt'])('rejects removed or changed Skill content in %s', (name) => {
-    for (const replacement of [
-      '',
-      `${TEMPLATE_SKILL_START}\n## Template Skill\nUnverified instructions.\n${TEMPLATE_SKILL_END}`,
-    ]) {
-      const dir = makeBundle({
-        after: (bundle) => {
-          const file = join(bundle, name);
-          const original = readFileSync(file, 'utf8');
-          const start = original.indexOf(TEMPLATE_SKILL_START);
-          const end = original.indexOf(TEMPLATE_SKILL_END, start) + TEMPLATE_SKILL_END.length;
-          writeFileSync(file, original.slice(0, start) + replacement + original.slice(end));
-        },
-      });
-      expect(validateBundle(dir).findings.some((finding) => finding.rule === 'GENERATION')).toBe(
-        true,
-      );
-    }
-  });
+  it.each(['template.md', 'prompt.txt'])(
+    'rejects removed or changed Skill content in %s',
+    (name) => {
+      for (const replacement of [
+        '',
+        `${TEMPLATE_SKILL_START}\n## Template Skill\nUnverified instructions.\n${TEMPLATE_SKILL_END}`,
+      ]) {
+        const dir = makeBundle({
+          after: (bundle) => {
+            const file = join(bundle, name);
+            const original = readFileSync(file, 'utf8');
+            const start = original.indexOf(TEMPLATE_SKILL_START);
+            const end = original.indexOf(TEMPLATE_SKILL_END, start) + TEMPLATE_SKILL_END.length;
+            writeFileSync(file, original.slice(0, start) + replacement + original.slice(end));
+          },
+        });
+        expect(validateBundle(dir).findings.some((finding) => finding.rule === 'GENERATION')).toBe(
+          true,
+        );
+      }
+    },
+  );
 });

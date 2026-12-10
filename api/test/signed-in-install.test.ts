@@ -123,7 +123,7 @@ describe('signed-in install boundary', () => {
       issuer,
       log: vi.fn(),
     });
-    const raw = '/assets/templates/pocket-budget/1.1.0/bundle.mrec';
+    const raw = '/assets/templates/pocket-budget/1.1.0/bundle.oh';
     expect((await handler(event(raw), context)).statusCode).toBe(401);
     expect(
       (await handler(event(raw, w.token('other', 'api', 'recipes:install')), context)).statusCode,

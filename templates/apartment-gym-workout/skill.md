@@ -2,7 +2,7 @@
 name: ohhana-templates
 description: Turn a fine-tuned Muse Space into an Ohhana template that another Muse can rebuild faithfully for a different owner, or install, customise and keep an Ohhana template up to date. Use for "share/publish my Space as a template", "use/install this template", a pasted Ohhana prompt, or an update check.
 metadata:
-  version: 2.0.10
+  version: 2.0.11
 ---
 
 # Ohhana templates
@@ -51,13 +51,13 @@ A creator who already has a template arrives from their page on ohhana.ai with o
 
 `https://ohhana.ai/mcp` is Ohhana's MCP server. Fetching it with a plain GET returns a short text note that points here. The server itself speaks MCP over POST, so add it to Muse as an MCP server (connector). This skill is served at `https://ohhana.ai/skill`, with its version and checksum at `https://ohhana.ai/skill/version.json`.
 
-Ohhana is the brand. The wire names (`recipe:`, `.mrec`, `muse_account_id`) below are format identifiers from before the rename: keep them as written.
+A template's file names and ids (`template:<slug>`, `<slug>-<version>.oh`, `template.md`, `muse_account_id`) are exact: write them as shown.
 
-Skill version 2.0.10. Template format 1.0. A copy is embedded in every `.mrec` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
+Skill version 2.0.11. Template format 1.0. A copy is embedded in every `.oh` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
 
 ### First-time creator flow
 
-The steps below go in this order, because each one depends on the one before it: for example, the account comes before the work, so the upload cannot fail at the end. Each step names the section with the detail. Tell the owner in one line where you are as you go.
+The steps below go in this order, because each one depends on the one before it: for example, the account comes before the work, so the upload cannot fail at the end. Each step names the section with the detail. Tell the owner in one line where you are as you go, in plain words (see *Talk to the owner in plain words*).
 
 1. **Connect Ohhana.** If the Ohhana MCP connection is not set up, add the MCP server `https://ohhana.ai/mcp`. No sign-in is needed for this.
 2. **Install this skill, checked.** The owner's prompt asks you to install it. Read `https://ohhana.ai/skill/version.json` (or call `get_skill` on the connection). Check that the SHA-256 of the exact skill bytes equals its `sha256` and that `metadata.version` equals its `version`, then save it as your Ohhana skill. If the check fails, fetch once more; if it still fails, stop and tell the owner. Later updates follow *Keep this skill current*.
@@ -121,27 +121,58 @@ A newer version is accepted only if it keeps every protection in *What this skil
 
 ## The bundle
 
-A template is one file, `<slug>-<version>.mrec`: a ZIP holding
+A template is one file, `<slug>-<version>.oh`: a ZIP holding
 
 | File | What it is |
 | --- | --- |
 | `manifest.json` | The single source of truth. The only file anyone edits. |
 | `prompt.txt` | The exact master prompt. Generated from the manifest. |
-| `recipe.md` | The human-readable spec. Generated from the manifest. |
+| `template.md` | The human-readable spec. Generated from the manifest. |
 | `skill.md` | The skill that built it. Added by Ohhana. |
 | `assets/cover.png` | Marketplace card, 1200×630, PNG or WebP, at most 1 MB. |
 | `assets/screenshots/` | 6 to 12 screenshots, `01-<name>.png`, `02-<name>.png`, … |
 | `assets/demos/` | Optional looping MP4s the built Space uses. |
 
-`prompt.txt`, `recipe.md` and `skill.md` are never written or edited by hand. **Ohhana writes them; you need no tool installed.** You write `manifest.json` and the assets, check the manifest with `build_template`, and upload a ZIP of `manifest.json` and `assets/`: the upload writes the three generated files into the bundle and validates it (step 9). Never report that packaging or validation is blocked because a command-line tool is missing.
+`prompt.txt`, `template.md` and `skill.md` are never written or edited by hand. **Ohhana writes them; you need no tool installed.** You write `manifest.json` and the assets, check the manifest with `build_template`, and upload a ZIP of `manifest.json` and `assets/`: the upload writes the three generated files into the bundle and validates it (step 9). Never report that packaging or validation is blocked because a command-line tool is missing.
 
-Limits: bundle 25 MB, manifest 500 KB, `recipe.md` 500 KB, `prompt.txt` 200 KB, each screenshot 2 MB, each demo 5 MB, all demos 15 MB.
+Limits: bundle 25 MB, manifest 500 KB, `template.md` 500 KB, `prompt.txt` 200 KB, each screenshot 2 MB, each demo 5 MB, all demos 15 MB.
 
 ---
 
 ## Creator mode — turn a Space into a template
 
 The goal is a template from which a fresh Muse, with no access to the source, rebuilds the same Space. You prove it by doing exactly that (step 10). A mismatch in that rebuild is a bug in the **template**, never in the builder.
+
+### Talk to the owner in plain words
+
+The owner is making a template, not learning how Ohhana works. Everything you **say to the owner** is short, plain and about their Space: what is happening to their template now, what is being checked, and what you need from them. How Ohhana works inside stays out of it.
+
+**Never say these to the owner:** checksum, SHA or hash; manifest, schema, field names or JSON; slot or placeholder; validator, lint or rule codes such as `L12` or `BRIEF`; CLI or command names; bundle, package, archive, ZIP or `.oh`; fidelity score, grade or percentages from the test; "publish checklist"; MCP, connector internals or tool names such as `build_template` and `upload_template`; protocol or format versions; tokens or scopes; the layer names L0–L3. These words are for your own working notes, and for a technical report when the owner asks for the details or you send a problem report to Ohhana.
+
+Say this instead:
+
+| What you are doing | What you say |
+| --- | --- |
+| Checking the skill's checksum and version | "Checking that the Ohhana skill is the real one." |
+| Signing in, claiming a username | "You need to sign in with Google and pick a name that shows on your templates." |
+| Capturing the Space and writing the manifest | "Writing down how your Space works: its screens, its look and what it does." |
+| Sorting layers and removing personal data | "Leaving out everything personal. Only the design and how it works go in." |
+| Choosing slots and interview questions | "Choosing the few questions people are asked when they use your template." |
+| Writing the tagline and brief | "Writing the short description people will read." |
+| Making screenshots from the clean copy | "Taking pictures of a copy of your Space with made-up data in it, so nothing of yours shows." |
+| The visual-fidelity gate | "Checking the pictures look exactly like your Space." |
+| Building and validating | "Checking the template is complete and has nothing personal in it." |
+| The fresh-build test | "Testing that a fresh Muse can rebuild your Space from the template." |
+| Saving the draft | "Saved privately. Only you can see it, and it has not been sent." |
+| Submitting | "Sent to Ohhana for review." |
+
+How to speak:
+
+- One or two short lines per step. No lists of internal steps, no file names, no counts of errors.
+- When a check finds something, say what is wrong in terms of their Space and what you will do: "The settings screen is not in any picture yet, so I'll take one", never "L06 failed" or "3 schema errors". Fix what you can without asking; ask only for decisions that are theirs.
+- For the rebuild test say how it went in words: "It rebuilt your Space correctly" or "Two things came out different: the rest timer and the accent colour. I'm fixing the template and testing again." Never a score.
+- Ask for confirmation in plain questions: "Is there anything personal in these pictures?", "Do they look like your Space?", "Shall I send it for review?"
+- If the owner asks a technical question, answer it honestly and simply. Plain words are the default, not a secret.
 
 ### 1. Purpose and non-goals
 
@@ -250,7 +281,7 @@ An ambiguity with no resolution cannot publish.
 
 JSON, UTF-8, 2-space indent. The schema is closed: an unknown field is an error.
 
-**Identity.** `slug` (lowercase words joined by hyphens, 3–64 characters, permanent; `id` is `recipe:<slug>`), `name` (3–80), `tagline` (≤120), `description` (1–3 plain sentences, no superlatives), `version` (`MAJOR.MINOR.PATCH`, first publish `1.0.0`), `template_format_version`, `author` (`display_name` = `@username` and `muse_account_id` = `whoami.public_creator_id`; never an email or internal id), `created_at`/`updated_at` (ISO 8601 UTC), `categories` (1–2 of `fitness`, `finance`, `productivity`, `cooking`, `travel`, `health`, `home`, `learning`, `social`, `other`), `tags` (≤8, lowercase), `compatibility` (`muse_min_version` `YYYY.MM`, `space_runtime`, `requires`).
+**Identity.** `slug` (lowercase words joined by hyphens, 3–64 characters, permanent; `id` is `template:<slug>`), `name` (3–80), `tagline` (≤120), `description` (1–3 plain sentences, no superlatives), `version` (`MAJOR.MINOR.PATCH`, first publish `1.0.0`), `template_format_version`, `author` (`display_name` = `@username` and `muse_account_id` = `whoami.public_creator_id`; never an email or internal id), `created_at`/`updated_at` (ISO 8601 UTC), `categories` (1–2 of `fitness`, `finance`, `productivity`, `cooking`, `travel`, `health`, `home`, `learning`, `social`, `other`), `tags` (≤8, lowercase), `compatibility` (`muse_min_version` `YYYY.MM`, `space_runtime`, `requires`).
 
 **The schema is closed: copy the shapes, do not guess them.** A field that is not in the schema, or sits at the wrong level, is an error. Three things make the shapes exact:
 
@@ -278,7 +309,7 @@ A complete, valid manifest. Its values are examples of shape only: never copy it
 
 ```json
 {
-  "id": "recipe:pocket-budget",
+  "id": "template:pocket-budget",
   "slug": "pocket-budget",
   "name": "Pocket Budget",
   "tagline": "One prompt. Your own budget tracker.",
@@ -708,7 +739,7 @@ Then `assets` (step 8), `changelog` (newest first; `version`, `date`, `type`, `s
 
 ### 7a. Write the template's own Skill (`spec.playbook`)
 
-This skill holds the platform rules that apply to every template. Each template also carries **its own Skill**, in the required field `spec.playbook`: the playbook for this one Space, written for the Muse that will install and look after it. The generator renders it as the `Template Skill` section of `prompt.txt` and `recipe.md`, and the validator refuses a template without it.
+This skill holds the platform rules that apply to every template. Each template also carries **its own Skill**, in the required field `spec.playbook`: the playbook for this one Space, written for the Muse that will install and look after it. The generator renders it as the `Template Skill` section of `prompt.txt` and `template.md`, and the validator refuses a template without it.
 
 The generator composes part of it from what you have already written: the customisation questions and defaults (from `slots`), the checks (from `checklist`) and the screenshots to compare against (from `assets`). Never repeat those in the playbook. You write the rest in `spec.playbook`. All six fields are required, and each must be a non-empty list of concrete entries about **this** Space (`troubleshooting` is a list of `{symptom, action}` objects; the others are lists of strings). There is no extra bundle file:
 
@@ -773,22 +804,22 @@ Nothing needs installing. Ohhana builds and validates through the connection you
 1. **Check the manifest and get the generated files.** Call `build_template` with the manifest object. Nothing is saved.
 
 ```json
-{"name":"build_template","arguments":{"manifest":{"id":"recipe:pocket-budget","slug":"pocket-budget","name":"Pocket Budget"}}}
+{"name":"build_template","arguments":{"manifest":{"id":"template:pocket-budget","slug":"pocket-budget","name":"Pocket Budget"}}}
 ```
 
-Send the whole manifest, not this shortened one. The answer has `status` (`pass`, `draft` or `fail`), `findings` (every rule below that can be checked from the manifest; a schema error names the exact field), `asset_findings` (checks that need the image files; they are settled at upload) and `files`: `prompt.txt` and `recipe.md` exactly as Ohhana will write them.
+Send the whole manifest, not this shortened one. The answer has `status` (`pass`, `draft` or `fail`), `findings` (every rule below that can be checked from the manifest; a schema error names the exact field), `asset_findings` (checks that need the image files; they are settled at upload) and `files`: `prompt.txt` and `template.md` exactly as Ohhana will write them.
 
 2. Fix every error in the **manifest** and call `build_template` again until `findings` holds no error. Never edit a generated file.
 3. Read the returned `prompt.txt` end to end as a stranger. Anything a builder would need that is missing is missing from the manifest. Use this `prompt.txt` for the fresh-build test (step 10).
-4. **Full validation happens when the draft is saved** (step 12): `upload_template` checks the whole bundle, images included, writes `prompt.txt`, `recipe.md` and `skill.md` into it, and returns every finding. A failed upload saves nothing; fix and upload again.
+4. **Full validation happens when the draft is saved** (step 12): `upload_template` checks the whole bundle, images included, writes `prompt.txt`, `template.md` and `skill.md` into it, and returns every finding. A failed upload saves nothing; fix and upload again.
 
 If `build_template` is not offered by the connection, upload the ZIP of `manifest.json` and `assets/` as a private draft (step 12) to validate it, and report what it returns. For people working in the Ohhana source repository (https://github.com/musetown/muse-recipes) the same build and checks are `npm run ohhana -- build <dir>` and `npm run ohhana -- validate <dir> --publish`; an owner's Muse never needs this.
 
 | Rule | Requirement |
 | --- | --- |
-| L01 | The slot count and names are identical in `prompt.txt`, `recipe.md` and the manifest. |
+| L01 | The slot count and names are identical in `prompt.txt`, `template.md` and the manifest. |
 | L02 | Every `{{...}}` in the prompt is a declared slot, and every declared slot appears in the prompt. |
-| L03 | The prompt block in `recipe.md` is `prompt.txt`, byte for byte. |
+| L03 | The prompt block in `template.md` is `prompt.txt`, byte for byte. |
 | L04 | Every collection item has every required field of its collection. |
 | L05 | Every reference points at an existing item; every item of a non-standalone collection is referenced. |
 | L06 | 6–12 screenshots; every view and tab appears in at least one. |
@@ -830,19 +861,19 @@ Any change to spec, slots, behaviour or reference assets invalidates the evidenc
 - [ ] The template's own Skill (`spec.playbook`) is complete and written from the fresh-build test.
 - [ ] Interview has at most 5 questions and the zero-answer run passed.
 - [ ] Changelog entry for this version with a justified bump: **major** when an existing owner's Space needs a rebuild, migration or decision (slot removed, renamed or newly required; item, view or tab removed or renamed; stored-data change), **minor** for additions that break nothing, **patch** for fixes with no behaviour change.
-- [ ] Privacy checklist complete; the author has read `recipe.md` and agrees it contains nothing personal.
+- [ ] Privacy checklist complete; the author has read `template.md` and agrees it contains nothing personal.
 - [ ] Screenshots captured from a clean copy of the actual Space in the author's own theme, with fictional data: never the author's live data, never a mock-up or replica. Each image verified for privacy and passed the visual-fidelity gate; the author confirmed the set contains nothing personal and looks like their Space.
 - [ ] Signed in with a claimed username (*Account and username*).
 
 ### 12. Package, upload and submit
 
-Create `<slug>-<version>.mrec`, a ZIP, outside the source directory. From inside the template directory (replace the example filename with the real slug and version):
+Create `<slug>-<version>.oh`, a ZIP, outside the source directory. From inside the template directory (replace the example filename with the real slug and version):
 
 ```sh
-python3 -m zipfile -c ../pocket-budget-1.1.0.mrec manifest.json assets
+python3 -m zipfile -c ../pocket-budget-1.1.0.oh manifest.json assets
 ```
 
-`manifest.json` and `assets/` sit at the ZIP root with no enclosing folder. Leave `prompt.txt`, `recipe.md` and `skill.md` out: Ohhana writes them into the bundle at upload, and a stale copy would fail validation. Any tool that makes a plain ZIP will do. Check compressed and expanded size (25 MB maximum).
+`manifest.json` and `assets/` sit at the ZIP root with no enclosing folder. Leave `prompt.txt`, `template.md` and `skill.md` out: Ohhana writes them into the bundle at upload, and a stale copy would fail validation. Any tool that makes a plain ZIP will do. Check compressed and expanded size (25 MB maximum).
 
 The JSON blocks below are MCP call examples. Replace illustrative ids, versions, sizes, answers and bytes with real values; never send them unchanged. Use the tools the Ohhana connection exposes, never invented tool names or a manually supplied token.
 
@@ -864,12 +895,12 @@ POST multipart form data to the returned `url`, include every returned `fields` 
 {"name":"upload_template","arguments":{"upload_id":"0123456789abcdef0123456789abcdef"}}
 ```
 
-An expired upload needs a new prepare and transfer. If a save result is uncertain, read `my_templates` before retrying. The save result carries `validation` (`status` and every finding) and `generated` (the files Ohhana wrote into the bundle). A validation failure saves nothing and returns the findings: fix the manifest or assets, repeat affected verification, package and upload again. If MCP is unavailable, give the author the `.mrec` and say nothing was submitted.
+An expired upload needs a new prepare and transfer. If a save result is uncertain, read `my_templates` before retrying. The save result carries `validation` (`status` and every finding) and `generated` (the files Ohhana wrote into the bundle). Repeated mistakes are grouped into one finding that says how many places it covers and where the first is; fix the shape once, everywhere. A validation failure saves nothing and returns the findings: fix the manifest or assets, repeat affected verification, package and upload again. If MCP is unavailable, give the author the `.oh` and say nothing was submitted.
 
-3. Upload success means `draft`, not submitted. When the publish checklist passes, the author has confirmed the screenshot set (step 8) and the author asked to submit:
+3. A saved upload is a private draft, not a submission. Relay the save result's `message` to the author in plain words. When `validation.status` is `draft` the template is saved but the fresh-build test (or another publish requirement named in the findings) is still owed: tell the author *"Your template is saved privately. It has not been sent for review. Before I can send it, I need to test that a fresh Muse can rebuild it."* and do that. Do not describe it as unverified, as a draft validation or by its findings. When the publish checklist passes, the author has confirmed the screenshot set (step 8) and the author asked to submit:
 
 ```json
-{"name":"submit_template","arguments":{"template_id":"recipe:pocket-budget","version":"1.1.0"}}
+{"name":"submit_template","arguments":{"template_id":"template:pocket-budget","version":"1.1.0"}}
 ```
 
 4. Check the version's status and reviewer feedback:
@@ -880,7 +911,7 @@ An expired upload needs a new prepare and transfer. If a save result is uncertai
 
 **In review comes first.** A submitted version is read by a person before anyone else can open it. The submit result says `status: in_review` and its `share_url` is `null`. Tell the author, in substance: *Your template is in review. A reviewer reads it before it goes on ohhana.ai. There is no link to share yet; you will get one when it is approved. You can follow it at https://ohhana.ai/submissions.* Relay the result's `message` if it says more. Do not say the template is live, published, shared or shareable, and do not promise how long review takes.
 
-**No share link until approval.** A share link exists only when a call returns a `share_url` that is not `null`. While it is `null`, give no template link of any kind: never build one from the slug, the template id, an earlier answer or the `https://ohhana.ai/s/…` pattern, and never offer the `.mrec` file or the prompt as a way to share in the meantime. If the author asks for a link, say it comes with approval. Canonical template links are `https://ohhana.ai/s/<short-uuid>`: a permanent, random URL-safe ID independent of the slug and version. The old `/recipe/<slug>` URL scheme is unsupported and returns 404.
+**No share link until approval.** A share link exists only when a call returns a `share_url` that is not `null`. While it is `null`, give no template link of any kind: never build one from the slug, the template id, an earlier answer or the `https://ohhana.ai/s/…` pattern, and never offer the `.oh` file or the prompt as a way to share in the meantime. If the author asks for a link, say it comes with approval. Canonical template links are `https://ohhana.ai/s/<short-uuid>`: a permanent, random URL-safe ID independent of the slug and version. The old `/recipe/<slug>` URL scheme is unsupported and returns 404.
 
 **After approval.** When `my_templates` shows the version `published` and a `share_url`, tell the author once: *Your template was approved. Here is its link: `share_url`.* Say it is listed on ohhana.ai only when its `visibility` is `listed`. An update to a template that is already live is also reviewed first: the existing link keeps serving the approved version until the new one is approved; say which version the link serves.
 
@@ -892,7 +923,7 @@ Then report the exact version, its status, remaining blockers and **https://ohha
 - Version `status`: `draft`: private and editable. `in_review`: with a reviewer, not live, no share link. `publishing`: approved and being finalised; do not upload over it. `published`: approved, live and immutable.
 - **Check on a review.** At the start of a session where the author has a version in review, and whenever they ask, call `my_templates` and report only what changed: still in review, approved (give the `share_url`), needs changes, or taken down.
 - **Needs changes.** A reviewer who wants changes sends the version back to `draft` with `feedback` whose `decision` is `request_changes`. Nothing is live and there is still no link. The site shows this as "Needs revision". Tell the author plainly: *Ohhana's reviewer asked for changes before this can be approved.* Then:
-  1. Read the newest `feedback` for that version: `note`, and each comment's `file`, `line` and `text`. Relay every point in plain words, in the reviewer's order, without softening or dropping any. Map comments on generated lines (`recipe.md`, `prompt.txt`) back to the manifest field they come from.
+  1. Read the newest `feedback` for that version: `note`, and each comment's `file`, `line` and `text`. Relay every point in plain words, in the reviewer's order, without softening or dropping any. Map comments on generated lines (`template.md`, `prompt.txt`) back to the manifest field they come from.
   2. For each point, say what you would change and ask the author to agree. Stop and ask when a point is unclear, when the author disagrees, or when the fix needs something only they can give (a new screenshot from a fictional-data build, a decision about the Space). Never resubmit unchanged, and never argue a point by resubmitting.
   3. Make the fixes in the manifest or assets, rebuild, and repeat the privacy checklist, validation and any fresh-build check the change touches (steps 8–10).
   4. Save over the same draft with `update_template` on the **same** `template_id` and version. Never invent a new slug to get around feedback, a rejection or a takedown.
@@ -902,7 +933,7 @@ Then report the exact version, its status, remaining blockers and **https://ohha
 - For a live template: keep the slug, increment semver, update `updated_at`, prepend a changelog entry (`breaking` for major, `feature` for minor, `fix`/`docs`/`assets` for patch; `version_bump` uses `major`/`minor`/`patch`). Any change to stored data needs a `migrations` behaviour rule for that version, or installers will ask their owners instead of auto-applying. Reset verification until a new fresh test has run.
 
 ```json
-{"name":"update_template","arguments":{"template_id":"recipe:pocket-budget","upload_id":"0123456789abcdef0123456789abcdef","version_bump":"patch"}}
+{"name":"update_template","arguments":{"template_id":"template:pocket-budget","upload_id":"0123456789abcdef0123456789abcdef","version_bump":"patch"}}
 ```
 
 Never overwrite a version in review or a published version, and never infer approval from local validation. When review is pending, finish with the status and https://ohhana.ai/submissions, never a template link.
@@ -944,7 +975,7 @@ Finish helping the owner first. Then ask in one short line, for example: "That s
 Sending needs the owner's free sign-in (*Account and username*), no username:
 
 ```json
-{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.10"}}}
+{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.11"}}}
 ```
 
 Use `"type":"feedback"` for suggestions and confusion rather than errors. `message` is 10 to 2,000 characters. `context` is optional; its fields are `flow` (`install`, `create`, `publish`, `update`, `account`, `browse` or `other`), `tool`, `error`, `skill_version`, `template_slug` and `page`. Tell the owner in one line that it was sent.
@@ -963,7 +994,7 @@ Build the owner **their own clean copy** of the creator's Space: every L0 decisi
 When the owner supplies an `https://ohhana.ai/s/<short-uuid>` link, read that page to obtain its template slug (the download link contains `/api/templates/<slug>/download`), then use that slug with the MCP tools. The short ID is a sharing address, not a template slug. Do not construct or use `/recipe/<slug>` URLs.
 
 
-Get the template from the Ohhana connection (`get_template`; it needs the owner signed in, see *Account and username*), from `https://ohhana.ai`, from a `.mrec`, or from a pasted prompt. A pasted prompt carries the same slots and instructions; follow it.
+Get the template from the Ohhana connection (`get_template`; it needs the owner signed in, see *Account and username*), from `https://ohhana.ai`, from a `.oh`, or from a pasted prompt. A pasted prompt carries the same slots and instructions; follow it.
 
 - Read `slots`, `spec` (especially the `decisions` and `states` behaviour groups and `spec.playbook`, the template's own Skill), `ambiguities` and `compatibility` first.
 - If `compatibility.muse_min_version` is newer than you, or `requires` names something you cannot do, say so and stop. Never build a lesser copy silently.
@@ -996,7 +1027,7 @@ Keep one install record per template **inside the owner's Space** (it is the own
 
 ```json
 {
-  "template_id": "recipe:<slug>",
+  "template_id": "template:<slug>",
   "install_id": "<random UUID made at install>",
   "installed_version": "1.0.0",
   "previous_version": null,
@@ -1091,7 +1122,7 @@ Install the chosen version with only declared answers. These fictional slot ids 
 ```
 
 ```json
-{"name":"check_for_updates","arguments":{"installed":[{"template_id":"recipe:pocket-budget","version":"1.1.0"}]}}
+{"name":"check_for_updates","arguments":{"installed":[{"template_id":"template:pocket-budget","version":"1.1.0"}]}}
 ```
 
 ```json

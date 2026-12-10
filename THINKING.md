@@ -198,7 +198,7 @@ Personalisations: whenever the owner asks for a change outside the slots, the Mu
 
 ### The embedded-skill problem
 
-Today every `.mrec` embeds `skill.md`, and validation requires it to be **byte-identical to the current skill**. With a self-updating skill, every skill release would invalidate every published bundle and every draft in review. That is unworkable.
+Today every `.oh` embeds `skill.md`, and validation requires it to be **byte-identical to the current skill**. With a self-updating skill, every skill release would invalidate every published bundle and every draft in review. That is unworkable.
 
 **Fix:** the bundle embeds the skill version it was built with. Validation accepts any **published skill version whose `supports_formats` includes the bundle's `template_format_version`**, checked against a hash list (`template-spec/skill/versions.json`: version → sha256 → formats). Installers always use their *own* current skill; the embedded copy is just provenance and a fallback for offline Muses.
 
@@ -253,7 +253,7 @@ A skill update never changes the owner's Spaces by itself. Template updates are 
 | Area | Change | Owner |
 | --- | --- | --- |
 | Schema 1.1 | Optional: `spec.intent`, `spec.decisions[]`, `spec.anti_patterns[]`, `spec.flows[]`, `spec.accessibility[]`, `spec.performance[]`, `views[].states[]`, `slots[].ask`, `slots[].affects`, `screenshots[].state`, `changelog[].migration[]`. Accept format `1.0.0` and `1.1.0`. | codexskill |
-| Generator | Render new sections into prompt.txt/recipe.md: Purpose → Decisions + anti-patterns → Design → Views (+states) → Flows → Collections → Behaviour → Persistence → A11y/Perf → Checklist. Interview section lists only `ask:"interview"` slots; others go in one defaults line. | codexskill |
+| Generator | Render new sections into prompt.txt/template.md: Purpose → Decisions + anti-patterns → Design → Views (+states) → Flows → Collections → Behaviour → Persistence → A11y/Perf → Checklist. Interview section lists only `ask:"interview"` slots; others go in one defaults line. | codexskill |
 | Lint | `decisions` guard → checklist coverage (warn); ≤5 interview slots (warn >5, error >8); interview slot with null default needs an empty state (warn); 1.1 needs ≥1 decision (warn). | codexskill |
 | Embedded skill | Validate against `versions.json` hash allowlist by format, not byte-equal to HEAD. | codexskill |
 | Hosting | `/skill`, `/skill/version.json`, `/skill/v/<v>/SKILL.md`, `/skill/changelog`, `/start`; MCP `get_skill` + resource. | codexskill |

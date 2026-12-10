@@ -48,7 +48,7 @@ const SHOTS = ['overview', 'accounts', 'account-detail', 'add-entry', 'categorie
 
 export function baseManifest(): Manifest {
   return {
-    id: 'recipe:pocket-budget',
+    id: 'template:pocket-budget',
     slug: 'pocket-budget',
     name: 'Pocket Budget',
     tagline: 'One prompt. Your own budget tracker.',

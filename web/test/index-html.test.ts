@@ -317,7 +317,7 @@ describe('creation and honest discovery', () => {
     expect(contribution).toContain('Create a template<br /> from your Space.');
     expect(contribution).not.toMatch(/back-link|← Browse templates/);
     expect(contribution).not.toMatch(
-      /manual-upload|Already have a template file|data-product=|product-content|claim-username|Choose your username|\.mrec/i,
+      /manual-upload|Already have a template file|data-product=|product-content|claim-username|Choose your username|\.oh/i,
     );
   });
   it('renders the row for an empty live catalog as blank frames: no cards, no motion, no browse link, no empty-state copy', () => {

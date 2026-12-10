@@ -25,8 +25,8 @@ it(
 function fixture() {
   const dir = mkdtempSync(join(tmpdir(), 'smoke-test-'));
   directories.push(dir);
-  const firstBundle = join(dir, 'first.mrec'),
-    nextBundle = join(dir, 'next.mrec');
+  const firstBundle = join(dir, 'first.oh'),
+    nextBundle = join(dir, 'next.oh');
   writeFileSync(firstBundle, bundle());
   writeFileSync(
     nextBundle,
@@ -129,7 +129,7 @@ it(
     const rpc = io.rpc;
     io.rpc = vi.fn<SmokeIO['rpc']>((role, name, args) =>
       name === 'my_installs'
-        ? Promise.resolve({ installs: [{ template_id: 'recipe:pocket-budget' }] })
+        ? Promise.resolve({ installs: [{ template_id: 'template:pocket-budget' }] })
         : rpc(role, name, args),
     );
     await expect(runSmoke(config, io)).rejects.toThrow('already installed');

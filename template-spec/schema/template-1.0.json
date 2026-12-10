@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://muse-recipes.com/schema/template-1.0.json",
   "title": "Ohhana template manifest (template format 1.0)",
-  "description": "manifest.json of a .mrec bundle. The manifest is the single source of truth: recipe.md and prompt.txt are generated from it. A template is a scaffold + build instructions + design language, not a fixed copy. The format fixes no number of slots and no content shape: views, collections and behaviour are described in the Space's own terms. Closed schema: unknown fields are errors. Rules a schema cannot express (L01-L15, integrity, generation, privacy) are in lint-rules.md.",
+  "description": "manifest.json of a .oh bundle. The manifest is the single source of truth: template.md and prompt.txt are generated from it. A template is a scaffold + build instructions + design language, not a fixed copy. The format fixes no number of slots and no content shape: views, collections and behaviour are described in the Space's own terms. Closed schema: unknown fields are errors. Rules a schema cannot express (L01-L15, integrity, generation, privacy) are in lint-rules.md.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -26,9 +26,9 @@
   ],
   "properties": {
     "id": {
-      "description": "recipe:<slug>. Immutable, never reused.",
+      "description": "template:<slug>. Immutable, never reused.",
       "type": "string",
-      "pattern": "^recipe:[a-z0-9]+(-[a-z0-9]+)*$"
+      "pattern": "^template:[a-z0-9]+(-[a-z0-9]+)*$"
     },
     "slug": { "$ref": "#/$defs/slug" },
     "name": { "type": "string", "minLength": 3, "maxLength": 80 },
@@ -229,7 +229,7 @@
     },
     "superseded_by": {
       "type": "string",
-      "pattern": "^recipe:[a-z0-9]+(-[a-z0-9]+)*$"
+      "pattern": "^template:[a-z0-9]+(-[a-z0-9]+)*$"
     }
   },
   "$defs": {
@@ -577,7 +577,7 @@
           }
         },
         "checklist": {
-          "description": "The verification checklist: the same list closes the prompt, appears in recipe.md and is scored in the fresh-paste test. At least one check in each category. builds, starts_empty, content and behaviour are critical: one failure blocks publishing whatever the score.",
+          "description": "The verification checklist: the same list closes the prompt, appears in template.md and is scored in the fresh-paste test. At least one check in each category. builds, starts_empty, content and behaviour are critical: one failure blocks publishing whatever the score.",
           "type": "array",
           "minItems": 6,
           "items": {

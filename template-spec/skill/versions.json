@@ -1,6 +1,13 @@
 {
-  "latest": "2.0.10",
+  "latest": "2.0.11",
   "releases": [
+    {
+      "version": "2.0.11",
+      "sha256": "eee103d1216d44d193e5101fe1412cd0e0837f9ae71575262a8e7576a987848a",
+      "released_at": "2026-12-10",
+      "supports_formats": ["1.0.0"],
+      "summary": "Your Muse now explains each step of making a template in plain words, without Ohhana's internal terms. Template files are now named .oh."
+    },
     {
       "version": "2.0.10",
       "sha256": "f1899cc10fa2c36f36fef4f7eb753db405fbd23658b59cf011cb1c9b1106ab54",

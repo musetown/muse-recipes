@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "The .mrec template format: manifest schema, lint rules, ohhana CLI, embedded skill",
+  "description": "The .oh template format: manifest schema, lint rules, ohhana CLI, embedded skill",
   "scripts": {
     "ohhana": "tsx cli/src/main.ts",
     "typecheck": "tsc --noEmit",
