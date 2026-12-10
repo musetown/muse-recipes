@@ -3,7 +3,7 @@ import type { APIGatewayProxyEventV2, Context } from 'aws-lambda';
 import { COOKIES } from '@muse-recipes/auth/config';
 import { cleanup } from '../../template-spec/cli/test/fixture';
 import { createApiHandler } from '../src/handlers/templates';
-import { bundle, issuer, world } from './support/products';
+import { bundle, checks, issuer, world } from './support/products';
 
 const context = { awsRequestId: 'admin-console-test' } as Context;
 afterAll(cleanup);
@@ -110,8 +110,6 @@ describe('admin console views', () => {
     expect(overview.truncated).toBe(false);
 
     await submit(w);
-    const m = w.get('TEMPLATE#pocket-budget', 'METADATA')!;
-    w.put({ ...m, downloadCount: 7, installCount: 4 });
     // Two of the three signed up more than a week ago.
     for (const sub of ['creator', 'other'])
       w.put({ ...w.get(`USER#${sub}`, 'PROFILE')!, createdAt: '2026-11-20T00:00:00.000Z' });
@@ -125,18 +123,16 @@ describe('admin console views', () => {
       // Review first: a submitted template is not live until Ohhana approves it.
       templates_live: 0,
       templates_listed: 0,
-      downloads: 7,
-      uses: 4,
+      downloads: 0,
+      uses: 0,
     });
+    expect(overview.top_templates).toEqual([]);
     expect(overview.recent).toContainEqual(
       expect.objectContaining({ type: 'submission', slug: 'pocket-budget', user_id: 'creator' }),
     );
     // Newest first: the two backdated sign-ups come last.
     expect(overview.recent.slice(-2).map((r) => r.type)).toEqual(['signup', 'signup']);
     expect(overview.recent.filter((r) => r.type === 'signup')).toHaveLength(3);
-    expect(overview.top_templates).toEqual([
-      expect.objectContaining({ slug: 'pocket-budget', downloads: 7, uses: 4 }),
-    ]);
 
     const history = await read<{
       submissions: { slug: string; state: string; owner: { id: string } }[];
@@ -149,6 +145,37 @@ describe('admin console views', () => {
         owner: expect.objectContaining({ id: 'creator' }) as unknown,
       }),
     ]);
+
+    // Accepted: now it is live and listed, and its downloads and uses count.
+    expect(
+      (
+        await call(w, '/api/admin/review/decision', {
+          body: {
+            template_id: 'pocket-budget',
+            version: '1.1.0',
+            decision: 'approve',
+            checklist: checks,
+          },
+        })
+      ).statusCode,
+    ).toBe(200);
+    const m = w.get('TEMPLATE#pocket-budget', 'METADATA')!;
+    w.put({ ...m, downloadCount: 7, installCount: 4 });
+    overview = await read(w, '/api/admin/overview');
+    expect(overview.totals).toMatchObject({
+      submissions: 1,
+      pending_submissions: 0,
+      templates_live: 1,
+      templates_listed: 1,
+      downloads: 7,
+      uses: 4,
+    });
+    expect(overview.top_templates).toEqual([
+      expect.objectContaining({ slug: 'pocket-budget', downloads: 7, uses: 4 }),
+    ]);
+    expect(
+      (await read<{ submissions: { state: string }[] }>(w, '/api/admin/submissions')).submissions,
+    ).toEqual([expect.objectContaining({ slug: 'pocket-budget', state: 'accepted' })]);
   });
 
   it('searches users by name, email, username or id and shows one user in detail', async () => {
