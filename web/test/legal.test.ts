@@ -20,8 +20,6 @@ describe('legal pages', () => {
     expect(terms).toContain('free for anyone to use, adapt, and share their own version of');
     expect(terms).toContain('CC BY 4.0');
     expect(terms).not.toContain('CC0');
-    expect(terms).toContain(
-      "Ohhana's decision on access to this service is final, subject to applicable law and the template license.",
-    );
+    expect(terms).toContain("Ohhana's decision is final.");
   });
 });

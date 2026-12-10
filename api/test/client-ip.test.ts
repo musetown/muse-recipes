@@ -1,13 +1,11 @@
-import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { describe, expect, it } from 'vitest';
 import { clientIp } from '../src/catalog/client-ip';
 import ranges from '../src/catalog/cloudfront-ranges.json';
 
-const event = (sourceIp: string, forwarded: string) =>
-  ({
-    requestContext: { http: { sourceIp } },
-    headers: { 'x-forwarded-for': forwarded },
-  }) as APIGatewayProxyEventV2;
+const event = (sourceIp: string, forwarded: string) => ({
+  requestContext: { http: { sourceIp } },
+  headers: { 'x-forwarded-for': forwarded },
+});
 describe('trusted CloudFront viewer address', () => {
   const edge = ranges.prefixes[0]!.split('/')[0]!;
   it('ignores spoofed forwarding headers on direct origin requests', () => {

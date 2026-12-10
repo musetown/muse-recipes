@@ -1,5 +1,4 @@
 import { BlockList, isIP } from 'node:net';
-import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import ranges from './cloudfront-ranges.json';
 
 // AWS-published CLOUDFRONT_ORIGIN_FACING ranges. Unknown proxies fail closed to
@@ -15,7 +14,10 @@ const trusted = (address: string) => {
 };
 
 /** CloudFront appends the actual viewer to XFF; ignore all earlier caller values. */
-export function clientIp(event: APIGatewayProxyEventV2): string {
+export function clientIp(event: {
+  requestContext: { http: { sourceIp: string } };
+  headers: Record<string, string | undefined>;
+}): string {
   let address = event.requestContext.http.sourceIp;
   const forwarded = (event.headers['x-forwarded-for'] ?? event.headers['X-Forwarded-For'] ?? '')
     .split(',')

@@ -85,7 +85,8 @@ describe('static public pages', () => {
     );
     expect(html).not.toContain(escape(prompt));
     expect(html).not.toContain('numbered-spec');
-    expect(html).toContain(`call get_template for ${r.slug}`);
+    const exact = `Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me use this template: https://ohhana.ai/recipe/${r.slug}.`;
+    expect(html).toContain(`data-prompt="${escape(exact)}">${escape(exact)}</pre>`);
     expect(html).toContain('Sign in with Google');
     for (const slot of r.slots) {
       for (const text of [slot.label, slot.prompt_question]) expect(html).toContain(escape(text));

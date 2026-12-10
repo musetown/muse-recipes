@@ -370,7 +370,7 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
     expect(body(response).result.protocolVersion).toBe(PROTOCOL);
     const instructions: string = body(response).result.instructions;
     expect(instructions).toContain('upgrade');
-    expect(instructions).toContain('sign in with Google');
+    expect(instructions).toContain('using a template needs a free Google sign-in');
     expect(instructions).not.toContain('no account needed');
     expect(instructions).toContain('ohhana://skill');
     expect(instructions).toMatch(/Installer .*use_template/);
