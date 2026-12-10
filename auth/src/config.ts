@@ -136,7 +136,14 @@ export const REGISTER_THROTTLE = { rateLimit: 1, burstLimit: 5 } as const;
  * - api / mcp: item writes (Put, Update, Delete, ConditionCheck). Reads are not scoped.
  * - purge: reads and writes on the base table (GetItem, Query, PutItem, DeleteItem).
  */
-const PRODUCT_PARTITIONS = ['RATE#', 'USER#', 'USERNAME#', 'TEMPLATE#', 'ANON_INSTALL#'] as const;
+const PRODUCT_PARTITIONS = [
+  'RATE#',
+  'USER#',
+  'USERNAME#',
+  'TEMPLATE#',
+  'SHORT#',
+  'ANON_INSTALL#',
+] as const;
 export const TABLE_PARTITIONS = {
   api: [...PRODUCT_PARTITIONS, 'DELETION#'],
   mcp: [...PRODUCT_PARTITIONS],

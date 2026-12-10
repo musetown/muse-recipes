@@ -1,6 +1,13 @@
 {
-  "latest": "2.0.6",
+  "latest": "2.0.7",
   "releases": [
+    {
+      "version": "2.0.7",
+      "sha256": "d3bb25cc75ffb6fd2ee1e446142f0f1d1667a34d8718bd177582da6671dc1eb9",
+      "released_at": "2026-12-10",
+      "supports_formats": ["1.0.0"],
+      "summary": "Permanent random short URLs for sharing templates; resolve short links and relay canonical share_url. The old recipe URL scheme is unsupported."
+    },
     {
       "version": "2.0.6",
       "sha256": "a784a7a72b04a910aa34b8b60981cbe1daa3deff34e93b257b4a7eb6400935bf",

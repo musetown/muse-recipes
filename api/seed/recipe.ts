@@ -14,6 +14,7 @@ export async function recipeSeed(): Promise<{ metadata: Metadata; version: Versi
       SK: 'METADATA',
       id: manifest.id,
       slug: manifest.slug,
+      shortId: 'N5_XMpYDRX6vG2ueFgBf7A',
       title: manifest.name,
       description: manifest.description,
       category: manifest.categories[0]!,

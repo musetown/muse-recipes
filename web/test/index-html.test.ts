@@ -66,10 +66,10 @@ describe('static public pages', () => {
     const profile = renderPage(`/creator/${handle}`, data);
     expect(profile).toContain('<h1>Example Creator</h1>');
     expect(profile).toContain('Downloaded 12 times · Used 7 times');
-    expect(profile).toContain(`/recipe/${r.slug}`);
+    expect(profile).toContain(`/s/${r.short_id}`);
     expect(profile).not.toContain('data-rating=');
     delete data.creator;
-    const detail = renderPage(`/recipe/${r.slug}`, data);
+    const detail = renderPage(`/s/${r.short_id}`, data);
     expect(detail).toContain(`href="/creator/${handle}"`);
     expect(detail).toContain('aria-label="Rating distribution"');
     expect(detail.match(/data-stars=/g)).toHaveLength(5);
@@ -87,14 +87,14 @@ describe('static public pages', () => {
   });
   it('shows discovery questions and a connection prompt without build content', () => {
     const r = snapshot.entries[0]!.recipe;
-    const html = renderPage(`/recipe/${r.slug}`, snapshot);
+    const html = renderPage(`/s/${r.short_id}`, snapshot);
     const prompt = readFileSync(
       new URL('../../templates/apartment-gym-workout/prompt.txt', import.meta.url),
       'utf8',
     );
     expect(html).not.toContain(escape(prompt));
     expect(html).not.toContain('numbered-spec');
-    const exact = `Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me use this template: https://ohhana.ai/recipe/${r.slug}.`;
+    const exact = `Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me use this template: https://ohhana.ai/s/${r.short_id}.`;
     expect(html).toContain(`data-prompt="${escape(exact)}">${escape(exact)}</pre>`);
     expect(html).toContain('Sign in with Google');
     for (const slot of r.slots) {
@@ -109,7 +109,7 @@ describe('static public pages', () => {
     r.screenshots = [
       { url: 'javascript:bad()', alt: 'bad', caption: 'bad', width: null, height: null },
     ];
-    const html = renderPage(`/recipe/${r.slug}`, data);
+    const html = renderPage(`/s/${r.short_id}`, data);
     expect(html).not.toContain(r.title);
     expect(html).toContain(escape(r.title));
     expect(html).not.toContain('src="javascript:');
@@ -128,7 +128,7 @@ describe('static public pages', () => {
       width: 1170,
       height: 2532,
     }));
-    const page = renderPage(`/recipe/${r.slug}`, data);
+    const page = renderPage(`/s/${r.short_id}`, data);
     expect(page).not.toContain('Screenshots coming soon');
     expect(page).toContain(
       `<img src="${base}/thumbs/01-home-400.webp" alt="01-home in dark mode" width="1170" height="2532"`,
@@ -152,7 +152,7 @@ describe('static public pages', () => {
     // Other sizes and look-alike paths are not public files.
     for (const url of [`${base}/thumbs/01-home-800.webp`, `${base}/thumbs/../01-home-400.webp`]) {
       r.screenshots = [{ url, alt: 'x', caption: '', width: null, height: null }];
-      expect(renderPage(`/recipe/${r.slug}`, data)).toContain('Screenshots coming soon');
+      expect(renderPage(`/s/${r.short_id}`, data)).toContain('Screenshots coming soon');
     }
   });
   it('uses real screenshot metadata only when supplied and respects the rating threshold', () => {
@@ -169,7 +169,7 @@ describe('static public pages', () => {
       },
     ];
     r.rating = { count: 2, average: 4.8 };
-    let html = renderPage(`/recipe/${r.slug}`, data);
+    let html = renderPage(`/s/${r.short_id}`, data);
     expect(html).toContain('property="og:image"');
     expect(html).toContain('width="780" height="1688"');
     expect(html).toContain(`Free to use. Credit ${escape(r.author.display_name)}.`);
@@ -178,7 +178,7 @@ describe('static public pages', () => {
     expect(html).toContain('Not enough ratings yet · 2 ratings');
     expect(html).not.toContain('4.8 / 5');
     r.rating.count = 3;
-    html = renderPage(`/recipe/${r.slug}`, data);
+    html = renderPage(`/s/${r.short_id}`, data);
     expect(html).toContain('4.8 / 5 · 3 ratings');
   });
 });
@@ -191,7 +191,7 @@ describe('M4B community marketplace', () => {
     expect(home).not.toContain('type="search"');
     for (const html of [home, browse]) {
       expect(html).not.toMatch(/<form|<select|data-category=/);
-      expect(html).toContain(`/recipe/${snapshot.entries[0]!.recipe.slug}`);
+      expect(html).toContain(`/s/${snapshot.entries[0]!.recipe.short_id}`);
     }
     expect(home).toContain(
       '<h1>Find Space templates for Muse <span class="h1-line">Built by the community.</span></h1>',
@@ -237,7 +237,7 @@ describe('M4B community marketplace', () => {
       width: null,
       height: null,
     }));
-    const html = renderPage(`/recipe/${recipe.slug}`, data);
+    const html = renderPage(`/s/${recipe.short_id}`, data);
     expect(html.indexOf('class="gallery"')).toBeLessThan(html.indexOf('<h1>'));
     for (const shot of recipe.screenshots) expect(html).toContain(`src="${shot.url}"`);
     expect(html).toContain('aria-label="Choose screenshot"');
@@ -324,6 +324,7 @@ describe('creation and honest discovery', () => {
       data.entries = Array.from({ length: n }, (_, i) => {
         const entry = structuredClone(snapshot.entries[0]!);
         entry.recipe.slug = `test-only-${i}`;
+        entry.recipe.short_id = `short-test-only-${i}`;
         entry.ranks.popular = n - 1 - i;
         return entry;
       });
@@ -339,10 +340,10 @@ describe('creation and honest discovery', () => {
     expect(many).toContain('data-marquee');
     expect(many).toContain('data-marquee-toggle');
     expect(many.match(/class="recipe-card"/g)).toHaveLength(12);
-    expect(many.indexOf('href="/recipe/test-only-19"')).toBeLessThan(
-      many.indexOf('href="/recipe/test-only-18"'),
+    expect(many.indexOf('href="/s/short-test-only-19"')).toBeLessThan(
+      many.indexOf('href="/s/short-test-only-18"'),
     );
-    expect(many).not.toContain('href="/recipe/test-only-0"');
+    expect(many).not.toContain('href="/s/short-test-only-0"');
   });
 });
 

@@ -11,8 +11,17 @@ function fixture(listed = false) {
       return Promise.resolve(
         Response.json({ templates: listed ? [{ slug: 'example', version: '1.0.0' }] : [] }),
       );
-    if (path.endsWith('/preview')) return Promise.resolve(Response.json({ slug: 'example' }));
-    if (path.startsWith('/recipe/')) return Promise.resolve(new Response('<h1>Example</h1>'));
+    if (path.endsWith('/preview'))
+      return Promise.resolve(
+        Response.json({ slug: 'example', short_id: 'N5_XMpYDRX6vG2ueFgBf7A' }),
+      );
+    if (path.startsWith('/recipe/')) return Promise.resolve(new Response('', { status: 404 }));
+    if (path.startsWith('/s/'))
+      return Promise.resolve(
+        new Response(
+          '<link rel="canonical" href="https://example.test/s/N5_XMpYDRX6vG2ueFgBf7A"><h1>Example</h1>',
+        ),
+      );
     return Promise.resolve(
       Response.json(
         { error: 'missing_token' },
@@ -49,7 +58,7 @@ describe('public install smoke', () => {
   it('also verifies preview JSON and recipe HTML when a listed template exists', async () => {
     const { request, log } = fixture(true);
     await verifyInstallBoundary('https://example.test', request, log);
-    expect(request).toHaveBeenCalledTimes(9);
+    expect(request).toHaveBeenCalledTimes(10);
     expect(log).toHaveBeenCalledWith('PASS Public template preview and recipe page');
     expect(log.mock.calls.some(([message]) => message.startsWith('SKIP'))).toBe(false);
   });

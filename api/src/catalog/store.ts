@@ -58,6 +58,10 @@ export class DynamoCatalogStore implements CatalogStore {
     );
     return result.Item as T | undefined;
   }
+  async shortSlug(id: string) {
+    const row = await this.get<{ slug: string }>(`SHORT#${id}`, 'LOOKUP');
+    return row?.slug;
+  }
   metadata(slug: string) {
     return this.get<Metadata>(templateKey(slug), 'METADATA');
   }

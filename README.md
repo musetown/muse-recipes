@@ -64,7 +64,7 @@ npm run ci      # everything CI runs — must pass before a PR
 
 ## M4B marketplace redesign (not deployed)
 
-Visit `/`, `/browse`, `/recipe/apartment-gym-workout`, `/start` and `/status` with `npm run dev`. `npm run build` writes complete HTML and shared hashed CSS/JS to `web/dist/`; `npm run preview --workspace web -- --host 127.0.0.1` serves that build locally. All content remains readable without JavaScript; copy and browse controls need JavaScript.
+Visit `/`, `/browse`, `/s/N5_XMpYDRX6vG2ueFgBf7A` (preview fixture; production uses its own permanent random ID), `/start` and `/status` with `npm run dev`. `npm run build` writes complete HTML and shared hashed CSS/JS to `web/dist/`; `npm run preview --workspace web -- --host 127.0.0.1` serves that build locally. All content remains readable without JavaScript; copy and browse controls need JavaScript.
 
 The default is an offline preview of the committed Recipe #1, never a fabricated catalog. Prompt copying preserves the canonical file bytes; the onboarding prompt is checked against DESIGN §2.1. Preview pages show honest zero installs, an unrated state and a neutral title-only thumbnail labeled “Screenshots coming soon”; they carry `noindex`. Missing download counts remain unavailable rather than becoming fake zeros. Screenshots of the website are look-check artifacts, not the missing screenshots of the workout app.
 

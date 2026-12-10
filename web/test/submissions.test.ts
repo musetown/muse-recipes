@@ -10,7 +10,7 @@ import {
 import { renderPage } from '../site/render';
 import { fixture } from '../site/catalog';
 
-const shareUrl = 'https://ohhana.ai/s/3f9c2b7a';
+const shareUrl = 'https://ohhana.ai/s/N5_XMpYDRX6vG2ueFgBf7A';
 const template: Template = {
   slug: 'example',
   title: '<Example>',
@@ -124,7 +124,7 @@ describe('manage template page', () => {
     );
     expect(html).toContain(`href="${shareUrl}"`);
     expect(html).toContain(`data-link="${shareUrl}"`);
-    expect(html).toContain('ohhana.ai/s/3f9c2b7a');
+    expect(html).toContain('ohhana.ai/s/N5_XMpYDRX6vG2ueFgBf7A');
     const all = html + submissionsList([{ ...template, share_url: shareUrl }]);
     expect(all).not.toContain('/recipe/');
     for (const share_url of [null, undefined, 'javascript:bad()']) {
@@ -202,13 +202,13 @@ describe('account navigation and template page copy', () => {
   });
   it('does not mention remixing on the template or Create pages', () => {
     const r = snapshot.entries[0]!.recipe;
-    for (const path of [`/recipe/${r.slug}`, '/create', '/account'])
+    for (const path of [`/s/${r.short_id}`, '/create', '/account'])
       expect(renderPage(path, snapshot)).not.toMatch(/remix/i);
   });
   it('shows authored notes on the template page and nothing extra without them', () => {
     const data = structuredClone(snapshot);
     const r = data.entries[0]!.recipe;
-    const path = `/recipe/${r.slug}`;
+    const path = `/s/${r.short_id}`;
     r.brief = null;
     expect(renderPage(path, data)).not.toContain('id="about"');
     r.brief = {

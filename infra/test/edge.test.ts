@@ -132,7 +132,7 @@ describe('Edge', () => {
         '/skill/*',
         '/@*',
         '/creator/*',
-        '/recipe/*',
+        '/s/*',
         '/.well-known/oauth-*',
         '/assets/*',
       ]);

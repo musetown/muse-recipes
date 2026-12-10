@@ -25,7 +25,7 @@ async function setup() {
   return { ...f, handler, log };
 }
 describe('API read handler', () => {
-  it.each(['/', '/browse', '/browse/', '/index.html', '/recipe/apartment-gym-workout'])(
+  it.each(['/', '/browse', '/browse/', '/index.html', '/s/N5_XMpYDRX6vG2ueFgBf7A'])(
     'HEAD %s has the GET status and headers without a body',
     async (path) => {
       const { handler } = await setup();
