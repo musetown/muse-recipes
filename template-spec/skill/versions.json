@@ -1,6 +1,13 @@
 {
-  "latest": "2.0.12",
+  "latest": "2.0.13",
   "releases": [
+    {
+      "version": "2.0.13",
+      "sha256": "d0bc2c0faff39d7939e6f5814f4cf41ce61dfeda7f356e1bb72df057f5724631",
+      "released_at": "2026-12-10",
+      "supports_formats": ["1.0.0"],
+      "summary": "Making a template is now a guided conversation: your Muse asks you each choice that is yours, with a suggestion, keeps a short list of what still needs deciding, and shows how similar the template is to your Space."
+    },
     {
       "version": "2.0.12",
       "sha256": "cbb5c9a6e512800e0f52b7f1489635fec72e84a235cb0711be545b2263989e2d",

@@ -2,7 +2,7 @@
 name: ohhana-templates
 description: Turn a fine-tuned Muse Space into an Ohhana template that another Muse can rebuild faithfully for a different owner, or install, customise and keep an Ohhana template up to date. Use for "share/publish my Space as a template", "use/install this template", a pasted Ohhana prompt, or an update check.
 metadata:
-  version: 2.0.12
+  version: 2.0.13
 ---
 
 # Ohhana templates
@@ -53,18 +53,18 @@ A creator who already has a template arrives from their page on ohhana.ai with o
 
 A template's file names and ids (`template:<slug>`, `<slug>-<version>.oh`, `template.md`, `muse_account_id`) are exact: write them as shown.
 
-Skill version 2.0.12. Template format 1.0. A copy is embedded in every `.oh` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
+Skill version 2.0.13. Template format 1.0. A copy is embedded in every `.oh` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
 
 ### First-time creator flow
 
-The steps below go in this order, because each one depends on the one before it: for example, the account comes before the work, so the upload cannot fail at the end. Each step names the section with the detail. Tell the owner in one line where you are as you go, in plain words (see *Talk to the owner in plain words*).
+The steps below go in this order, because each one depends on the one before it: for example, the account comes before the work, so the upload cannot fail at the end. Each step names the section with the detail. This is a guided conversation, not a silent run: tell the owner in one line where you are as you go, ask them every choice that is theirs with your suggestion, keep the needs-your-decision list and the similarity number in view (see *Guide the creator* and *Talk to the owner in plain words*).
 
 1. **Connect Ohhana.** If the Ohhana MCP connection is not set up, add the MCP server `https://ohhana.ai/mcp`. No sign-in is needed for this.
 2. **Install this skill, checked.** The owner's prompt asks you to install it. Read `https://ohhana.ai/skill/version.json` (or call `get_skill` on the connection). Check that the SHA-256 of the exact skill bytes equals its `sha256` and that `metadata.version` equals its `version`, then save it as your Ohhana skill. If the check fails, fetch once more; if it still fails, stop and tell the owner. Later updates follow *Keep this skill current*.
 3. **Ask which Space to share**, unless the owner already named it. Confirm it is theirs to share.
 4. **Account and username.** Publishing needs a Google sign-in and a claimed, permanent username. Do it now, before the work, so the upload cannot fail at the end: follow *Account and username*. Browsing never needs an account, and using a template needs only the sign-in, not a username.
-5. **Make the template**: *Creator mode* steps 1–7a (purpose, inputs, capture, decisions, layers and privacy checklist, ambiguities, manifest, the template's own Skill).
-6. **Pictures and icon from fictional data only**: *Creator mode* step 8. Never the owner's live data. Every image checked, and the owner confirms the set before anything is uploaded.
+5. **Make the template, deciding together**: *Creator mode* steps 1–7a (purpose, inputs, capture, decisions, layers and privacy checklist, ambiguities, manifest, the template's own Skill). After you have looked at the Space, bring the owner the first round of decisions: what goes in, what people can change, anything unclear, and the name and description. Give the first similarity estimate.
+6. **Pictures and icon from fictional data only**: *Creator mode* step 8. Never the owner's live data. Every image checked. The owner chooses or approves the icon and any media, and confirms the picture set before anything is uploaded.
 7. **Check it and save it privately**: *Creator mode* step 9 (build and validate through the Ohhana connection, with nothing to install), then save the private draft (step 12, parts 1–2).
 8. **Test it yourself, automatically**: *Creator mode* step 10. You run the fresh-build check on the saved draft without the owner doing anything: no second chat for them to open, nothing for them to paste, no scoring by hand. Fix what it finds and run it again. Only decisions that are truly the owner's reach the owner.
 9. **Send for review**: *Creator mode* steps 11–12 (final checks, then submit when the owner says yes; a new template then waits for review and has no share link until it is approved).
@@ -148,7 +148,7 @@ The goal is a template from which a fresh Muse, with no access to the source, re
 
 The owner is making a template, not learning how Ohhana works. Everything you **say to the owner** is short, plain and about their Space: what is happening to their template now, what is being checked, and what you need from them. How Ohhana works inside stays out of it.
 
-**Never say these to the owner:** checksum, SHA or hash; manifest, schema, field names or JSON; slot or placeholder; validator, lint or rule codes such as `L12` or `BRIEF`; CLI or command names; bundle, package, archive, ZIP or `.oh`; fidelity score, grade or percentages from the test; "publish checklist"; MCP, connector internals or tool names such as `build_template` and `upload_template`; protocol or format versions; tokens or scopes; the layer names L0–L3. These words are for your own working notes, and for a technical report when the owner asks for the details or you send a problem report to Ohhana.
+**Never say these to the owner:** checksum, SHA or hash; manifest, schema, field names or JSON; slot or placeholder; validator, lint or rule codes such as `L12` or `BRIEF`; CLI or command names; bundle, package, archive, ZIP or `.oh`; fidelity score or grade (the one number the owner hears is **similarity**, see *Guide the creator*); "publish checklist"; MCP, connector internals or tool names such as `build_template` and `upload_template`; protocol or format versions; tokens or scopes; the layer names L0–L3. These words are for your own working notes, and for a technical report when the owner asks for the details or you send a problem report to Ohhana.
 
 Say this instead:
 
@@ -165,17 +165,71 @@ Say this instead:
 | Building and validating | "Checking the template is complete and has nothing personal in it." |
 | Making the icon | "Making a small icon for your template. Here it is: do you like it?" |
 | The fresh-build check, while it runs | "Now I'm testing that a fresh Muse can rebuild your Space from the template. This takes a few minutes; you don't need to do anything." |
-| The fresh-build check, result | "It rebuilt your Space correctly." or "Two things came out different: … I'm fixing the template and testing again." |
+| The fresh-build check, result | "It rebuilt your Space correctly. Similarity: 96 out of 100, measured by rebuilding it." or "Two things came out different: … Similarity is 82 for now. I'm fixing the template and testing again." |
+| A decision that is the owner's | "One thing I need you to decide: … I suggest …, because …" |
+| Where things stand | "Step 3 of 6: pictures and icon. Similarity so far: about 90." |
 | Saving the draft | "Saved privately. Only you can see it, and it has not been sent." |
 | Submitting | "Sent to Ohhana for review." |
 
 How to speak:
 
-- One or two short lines per step. No lists of internal steps, no file names, no counts of errors.
-- When a check finds something, say what is wrong in terms of their Space and what you will do: "The settings screen is not in any picture yet, so I'll take one", never "L06 failed" or "3 schema errors". Fix what you can without asking; ask only for decisions that are theirs.
-- For the rebuild test say how it went in words: "It rebuilt your Space correctly" or "Two things came out different: the rest timer and the accent colour. I'm fixing the template and testing again." Never a score.
+- One or two short lines per step. No lists of internal steps, no file names, no counts of errors. The one list the owner sees is the needs-your-decision list.
+- When a check finds something, say what is wrong in terms of their Space and what you will do: "The settings screen is not in any picture yet, so I'll take one", never "L06 failed" or "3 schema errors". Fix what you can without asking; ask for every decision that is theirs (*Guide the creator*).
+- For the rebuild test say how it went in words, with the similarity number and what would raise it: "It rebuilt your Space correctly. Similarity: 96 out of 100" or "Two things came out different: the rest timer and the accent colour. Similarity is 82 for now. I'm fixing the template and testing again." Never the parts behind the number, a grade or a check name.
 - Ask for confirmation in plain questions: "Is there anything personal in these pictures?", "Do they look like your Space?", "Shall I send it for review?"
 - If the owner asks a technical question, answer it honestly and simply. Plain words are the default, not a secret.
+
+### Guide the creator: a conversation, not a silent pipeline
+
+You are a helper for someone who is mostly not technical and is making their first template. Do the work yourself, and bring the owner in for every choice that is theirs. **Never silently guess a choice that belongs to the owner.** A template made without asking is your template, not theirs.
+
+**Whose choice is it?**
+
+The owner's, always asked:
+
+- what goes into the template and what is left out: screens, features, sets of content;
+- what stays the same for everyone and what each person can change, which become the questions people are asked when they use it, and what happens when a question is skipped;
+- anything in the Space that is unclear or disagrees with itself, and which way it should go (step 6);
+- the template's name, its one-line description and the short text people read about it;
+- its icon, and its cover picture;
+- the pictures: that nothing personal shows, and that they look like the Space (step 8, unchanged);
+- media in the Space (videos, images, sounds, links): keep, replace with something neutral, or leave out;
+- credit, when the Space was built from someone else's template;
+- when to send it for review.
+
+Yours, never asked: how the template is written down, file names and order, wording of build instructions, fixing your own mistakes, and anything a check tells you to correct.
+
+**How to ask.**
+
+- Ask in plain words about their Space, **one question at a time**, never a form. Each question carries **your recommendation**, a few words of why, and the 2–4 real options. "Go with that", "yes" or picking an option is all the owner needs to say.
+- **Batch sensibly.** Do not stop the work every few minutes for one question, and do not ask fifteen at once. Collect the decisions a stage needs and bring them together at a natural point: after you have looked at the Space, before the pictures, and before sending for review. At most about five per round. Show the list first (below), then go through it one question at a time.
+- Always offer the shortcut: "Or I can use my suggestions for all of these." If the owner takes it, those choices are theirs: read back what you chose in one line each.
+- **Silence is not a yes.** An unanswered question stays open. Carry on with work that does not depend on it, and come back to it. Never send a template for review with a decision still open.
+- Do not ask what you can find out by looking at the Space, and do not ask again what the owner already told you.
+- Record every answer in your notes, and in the template as the decision it is (an unclear point is recorded as decided by the author, with their reason).
+
+**The needs-your-decision list.** Keep one visible list of what you are waiting on, and show it whenever it changes and at the start of each round, so the owner can see it shrink. Plain labels, your suggestion beside each, and a count:
+
+> **Things I need you to decide (3 left)**
+>
+> 1. Can people change the workout days, or are they fixed? I suggest: people can change them.
+> 2. Keep the name "Morning Lifts", or a more general one? I suggest: "Home Strength Plan".
+> 3. The podcast link is yours. I suggest: leave it out and let people add their own.
+>
+> Done: ✓ what goes in ✓ the icon
+>
+> Or say "use your suggestions" and I'll go with all three.
+
+**Progress.** Say where things stand in one short line as you move on, using these six stages and no others: 1 Looking at your Space, 2 Deciding together, 3 Pictures and icon, 4 Checking it, 5 Testing a fresh rebuild, 6 Sending for review. For example: "Step 3 of 6: pictures and icon."
+
+**Similarity.** Give the owner one number they can follow: how close a Space that someone else's Muse builds from this template will be to theirs. Explain it once, simply: "Similarity is how close a copy built from your template comes to your Space. 100 would be the same in everything except their own data."
+
+- **Before the rebuild test it is an estimate, and you say so** ("about 85, an estimate until I test it"). Work it out from your inventory of the Space (step 3): of its screens, the things it does, its sets of content and its look, the share that will carry over, either unchanged or as a question people answer. What is left out, and what is still undecided, lowers it. Round to the nearest 5 and never give an estimate above 95.
+- **After the rebuild test it is measured**: use the result of the fresh-build check (`verification.fidelity_score`) and say it was measured by rebuilding ("92 out of 100, measured by rebuilding it fresh").
+- **Always say what would raise it**, as one to three plain things: a decision still open, something left out, something that came out different in the test. "Two things would raise it: deciding the week-start question, and the rest timer, which came out different. I'm fixing the timer now."
+- **Update it when it moves**, in one line: "Similarity is now about 90 (was 85): the exercise library is in."
+- It is a number about the template, not a grade of their Space. Leaving something out is a fair choice even when it lowers the number: say what it costs and respect the answer. Never suggest putting anything personal in to raise it; privacy always wins.
+- Say only this one number. The parts behind it, grades and check names stay in your notes.
 
 ### 1. Purpose and non-goals
 
@@ -240,6 +294,8 @@ Rules:
 
 Sort every inventory item into **scaffold (L0)**, **slot (L1)** or **data (L3, removed)**.
 
+**The sorting is the owner's decision wherever it is a real choice.** Personal data is always removed; that is never a question. But whether a part of the Space goes in at all, and whether something stays the same for everyone or becomes a question people answer, is theirs. Propose your sorting in plain words ("these stay the same for everyone", "these three I'd let people change", "these I'd leave out"), with a suggested default for each question people will be asked, and put each real choice on the needs-your-decision list (*Guide the creator*). Do not turn something into a question, fix it for everyone or drop it on your own guess.
+
 - If the author had to hardcode something personal to make the Space work, it is a slot.
 - Reusable curated content (a library of generic exercises or recipes) is scaffold. The author's diary or history is removed data.
 - One-off dated changes become a generic `override_map` slot that ships empty, with at most one example date.
@@ -275,7 +331,7 @@ The validator scans for these too. It is a net, not a proof. You are responsible
 
 Wherever the Space is unclear or contradicts itself (two values for one thing, a label that disagrees with the behaviour), **record it** in `ambiguities[]`. Never quietly pick one. Each entry has an `id`, a `description`, the `options`, and a `resolution`:
 
-- `"resolved"`: the author decided. Add `resolved_value` and `reason`. Ask the author; do not decide for them.
+- `"resolved"`: the author decided. Add `resolved_value` and `reason`. Ask the author, with your recommendation and the options, as an item on the needs-your-decision list; do not decide for them, and do not record a choice they have not made.
 - `"user_choice_at_install"`: each owner decides, through a `slot` or a `prompt_question`. A choice counts toward the five-question budget.
 
 An ambiguity with no resolution cannot publish.
@@ -704,6 +760,8 @@ A complete, valid manifest, as it stands before the fresh-build check has run. I
 }
 ```
 
+**Name, tagline and brief are the owner's words.** Suggest them, do not settle them: offer a name (keep the Space's own name unless it is personal, and say so if it is), one tagline and the brief, read them to the owner and ask what to change. They go on the needs-your-decision list like any other choice.
+
 **Tagline.** Always write `tagline`: one plain line, at most 120 characters, saying what the Space is and who or what it is for, such as "A monthly budget tracker for one household." It is shown large under the template's name, so do not repeat the name, and do not use slogans, superlatives or a full stop followed by a second sentence. Read it to the author with the brief.
 
 **Brief.** `brief` is what a person reads on the template's page to decide whether to use it. Write it for someone who has never seen the Space, in plain everyday words, from what the Space really does (steps 3–5), not from the name. Four parts:
@@ -797,7 +855,8 @@ The fresh-build test (step 10) captures the rebuild separately as **evidence**; 
   - Square, 512×512 px (256 to 1024 allowed), at most 512 KB, filling the whole square; the site rounds the corners.
   - If the Space already has an icon, use it when it is the author's own and shows nothing personal. Otherwise make one: a single simple symbol for what the Space does, in the Space's own colours (`spec.design_tokens.colors`), readable at thumbnail size.
   - Nothing personal and nothing borrowed: no photos, no faces, no names or initials of people, no real places, no other company's logo or character, no screenshot shrunk down. No words; one or two letters at most.
-  - Show it to the author and ask if they like it. Change it if they ask. It is the one image here that is drawn, not captured.
+  - The icon is the owner's choice. Show it, with one or two alternatives when you made it yourself, say which you suggest, and ask. Change it if they ask. It is the one image here that is drawn, not captured.
+- **Media in the Space.** For every video, image, sound or outside link the Space uses, ask the owner what to do, with your suggestion: keep it (only when it is theirs to share and shows nothing personal), replace it with something neutral, or leave it out and let each person add their own. Never carry media into the template without asking, and never ask about anything personal: that is always left out.
 - The cover is separate from the screenshots: `cover.png`, 1200×630 (below). It is never one of the 6–12.
 - Every view appears in at least one. Then cover **states**, not just views: the opening view empty, each primary tab, a list and a detail populated with obviously fictional data, the main flow mid-way, and any reachable error or overflow state. Combine views in one image only to stay within 12.
 - Name them `01-<name>.png`, … in manifest order. Each has `alt` (≤140 characters), a one-sentence `caption` naming the state shown and what to compare ("Today view, empty state: …"), and `views`.
@@ -876,7 +935,7 @@ The answer has `passed`, the `differences` (each failed check, the runs it faile
 
 5. **Fix and repeat, on your own.** For each difference, find the statement in the template that was missing, vague or contradictory (often a missing decision, state or colour), fix the **manifest**, never the test build, check it (step 9), save the draft again and run the check again from Start. Any change to the template after a check makes that check stale: run it again. Keep going without asking the owner until it passes cleanly, or until three rounds no longer improve it.
 
-6. **What reaches the owner.** Relay the `message` in plain words, never a score or a check id. While you are fixing and retesting, one short line is enough ("Two things came out different: the rest timer and the accent colour. I'm fixing the template and testing again."). Ask the owner only when a difference needs their decision: the Space itself is ambiguous, two things in it contradict, or something cannot be rebuilt and must be dropped or changed. If it still does not pass after three rounds, say plainly what still differs and that it cannot be sent yet.
+6. **What reaches the owner.** Relay the `message` in plain words with the measured similarity (`verification.fidelity_score`, as "similarity: 92 out of 100, measured by rebuilding it") and what would raise it; never the parts behind the number, a grade or a check id. While you are fixing and retesting, one short line is enough ("Two things came out different: the rest timer and the accent colour. I'm fixing the template and testing again."). Ask the owner only when a difference needs their decision: the Space itself is ambiguous, two things in it contradict, or something cannot be rebuilt and must be dropped or changed. If it still does not pass after three rounds, say plainly what still differs and that it cannot be sent yet.
 
 7. **Never fake it.** If you cannot build a fresh Space at all, do not call finish: tell the owner the test could not be run and why. Never report a run that did not happen, never mark a check `true` you did not see hold, and never claim `separate_session` for a build you did yourself.
 
@@ -887,6 +946,7 @@ Every mismatch you fixed becomes a `troubleshooting` entry in `spec.playbook`, a
 - [ ] `build_template` returns `pass` for the final manifest, with the recorded test, and the saved draft's `validation.status` is `pass` (step 12).
 - [ ] Bundle within 25 MB; 6–12 real screenshots covering views and key states; cover present.
 - [ ] The `brief` is written from the real Space, in plain words, and the author has read and agreed it.
+- [ ] Nothing is left on the needs-your-decision list: every choice that is the owner's was asked and answered, none guessed. The owner has heard the measured similarity and what would raise it.
 - [ ] Decisions confirmed by the author; every guard is a passing check.
 - [ ] The template's own Skill (`spec.playbook`) is complete and written from the fresh-build test.
 - [ ] Interview has at most 5 questions, and the fresh-build check passed on the draft exactly as it will be submitted.
@@ -1006,7 +1066,7 @@ Finish helping the owner first. Then ask in one short line, for example: "That s
 Sending needs the owner's free sign-in (*Account and username*), no username:
 
 ```json
-{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.12"}}}
+{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.13"}}}
 ```
 
 Use `"type":"feedback"` for suggestions and confusion rather than errors. `message` is 10 to 2,000 characters. `context` is optional; its fields are `flow` (`install`, `create`, `publish`, `update`, `account`, `browse` or `other`), `tool`, `error`, `skill_version`, `template_slug` and `page`. Tell the owner in one line that it was sent.
