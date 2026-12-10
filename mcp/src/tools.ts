@@ -68,18 +68,26 @@ export const TOOLS = [
     name: 'submit_feedback',
     description:
       'Send a bug report or feedback about Ohhana (site, connection, skill or publishing/install flow) to the Ohhana team. Requires a current sign-in with recipes:read, no username. Only send after the owner says yes. Never include personal data, Space data, slot answers, full URLs, credentials or raw logs. Not for feedback about a template. Maximum 10 submissions per account per UTC day; do not automatically retry on rate limits.',
-    inputSchema: object({
-      type: { enum: ['bug', 'feedback'] },
-      message: { ...text, minLength: 10, maxLength: 2000 },
-      context: object({
-        flow: { enum: ['install', 'create', 'publish', 'update', 'account', 'browse', 'other'] },
-        tool: { ...text, minLength: 1, maxLength: 80, pattern: '^[a-z][a-z0-9_]*$' },
-        error: { ...text, minLength: 1, maxLength: 300 },
-        skill_version: { ...text, minLength: 5, maxLength: 40 },
-        template_slug: { ...text, minLength: 1, maxLength: 80, pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$' },
-        page: { ...text, minLength: 1, maxLength: 200, pattern: '^/(?!/)[a-zA-Z0-9_/@.-]*$' },
-      }),
-    }, ['type', 'message']),
+    inputSchema: object(
+      {
+        type: { enum: ['bug', 'feedback'] },
+        message: { ...text, minLength: 10, maxLength: 2000 },
+        context: object({
+          flow: { enum: ['install', 'create', 'publish', 'update', 'account', 'browse', 'other'] },
+          tool: { ...text, minLength: 1, maxLength: 80, pattern: '^[a-z][a-z0-9_]*$' },
+          error: { ...text, minLength: 1, maxLength: 300 },
+          skill_version: { ...text, minLength: 5, maxLength: 40 },
+          template_slug: {
+            ...text,
+            minLength: 1,
+            maxLength: 80,
+            pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$',
+          },
+          page: { ...text, minLength: 1, maxLength: 200, pattern: '^/(?!/)[a-zA-Z0-9_/@.-]*$' },
+        }),
+      },
+      ['type', 'message'],
+    ),
     annotations: { ...annotations, readOnlyHint: false, idempotentHint: false },
   },
   {

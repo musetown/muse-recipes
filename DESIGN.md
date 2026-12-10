@@ -639,3 +639,9 @@ M4C validation includes empty/single/populated catalog behavior, exact prompt co
 ### Create, not Contribute (Yash, 2026-12-10)
 
 The section where people make templates is called **Create** in every user-facing place: nav "Create", the page hero "Create a template from a Space you love.", the home section "Create your own template." with "Get started", account "Create a template", and submissions "Create a new version with Muse". The page lives at `/create`. `/upload` still serves the same page with canonical `/create`, so old links keep working. MCP, OAuth and API routes are unchanged. `create` is a reserved username. Code identifiers such as `contributePrompt` and `.contribute-hero` keep their names for now. They are not user-facing, and other branches are editing those files.
+
+## Ohhana service feedback
+
+`submit_feedback({type: "bug" | "feedback", message, context?})` is a signed-in MCP tool for bugs and feedback about Ohhana itself, separate from template reports and reviews. It requires a current active account and `recipes:read`, without a username. The owner confirms before sending; tool guidance excludes personal/Space data, credentials, full URLs and raw logs. The server bounds text and allowlists context, with best-effort rejection of common sensitive text. Accepted submissions are atomically limited to ten per account per UTC day; invalid submissions do not consume the quota. Generic MCP connection throttles still apply.
+
+Private `USER#<sub>/FEEDBACK#<id>` rows are indexed in GSI3 `FEEDBACK#all`, newest first. The admin-only dashboard reads pages of 50 and resolves items through `/api/admin/feedback` and `/api/admin/feedback/resolve`, with current-role checks and cookie-write Origin protection. Resolution is idempotent and records the admin and timestamp. Deleted accounts' feedback is hidden immediately and removed with the account partition by the existing purge. No public feedback list or template review tool is added.
