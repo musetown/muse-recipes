@@ -1034,20 +1034,20 @@
     "screenshots": [
       {
         "path": "assets/screenshots/01-home.png",
-        "sha256": null,
-        "width": null,
-        "height": null,
-        "alt": "Home tab, titled Train, in its empty state with the featured session card, an empty podcast card and Your week.",
-        "caption": "Compare the date line, the dark featured card with its Start workout button, the podcast card and the five session cards.",
+        "sha256": "fab194b366c2bab3f122ba168bdb1b3c1093c18131d4c0672e0ec37c04359c95",
+        "width": 1440,
+        "height": 900,
+        "alt": "Home tab, titled Train: date line, dark featured session card, podcast card with its contents redacted, start of Your week.",
+        "caption": "Compare the date line, the dark featured card with its Start workout button and the podcast card's place. The podcast card's contents are covered by a labelled redaction block: they were the owner's own pick.",
         "views": [
           "home"
         ]
       },
       {
         "path": "assets/screenshots/02-workouts.png",
-        "sha256": null,
-        "width": null,
-        "height": null,
+        "sha256": "aa578fa65e37002d915c61fcf6840e4df8bafe1448b64a8aa2888cf0be368138",
+        "width": 1440,
+        "height": 900,
         "alt": "Workouts tab listing all five session cards.",
         "caption": "Compare the five cards: day, name, focus, minutes, exercise count and place on each.",
         "views": [
@@ -1056,9 +1056,9 @@
       },
       {
         "path": "assets/screenshots/03-workout-detail.png",
-        "sha256": null,
-        "width": null,
-        "height": null,
+        "sha256": "5684579e8fef2b4c7d297580cc41d3fbc6bd26de6ea49f6f0ff48d4bcf95967e",
+        "width": 1440,
+        "height": 900,
         "alt": "Workout detail for one session with chips, a warm-up row and numbered exercise rows.",
         "caption": "Compare the chips, the warm-up row, the numbered rows with play, info and reorder controls, and the safety line.",
         "views": [
@@ -1067,9 +1067,9 @@
       },
       {
         "path": "assets/screenshots/04-player.png",
-        "sha256": null,
-        "width": null,
-        "height": null,
+        "sha256": "75035534965d8d067e76f4ffc7097dff46d373e57437a0d644305d683d987263",
+        "width": 1440,
+        "height": 1700,
         "alt": "Player mid-session with set circles, rep steppers, the rest timer and the session timer.",
         "caption": "Compare the counter, the progress segments, the set circles and rep steppers, the rest timer with Skip rest, and the Back and Next buttons.",
         "views": [
@@ -1078,9 +1078,9 @@
       },
       {
         "path": "assets/screenshots/05-exercise-detail.png",
-        "sha256": null,
-        "width": null,
-        "height": null,
+        "sha256": "689a85d93d70e5ff5ebc670e5a40b194f367cd60786e7280a2646bdf4d6184a5",
+        "width": 1440,
+        "height": 1700,
         "alt": "Form guide for one exercise with the demo panel, prescription grid, Find it, setup steps and key cue.",
         "caption": "Compare the demo panel, the four-cell prescription grid, the Find it card, the numbered setup steps and the key cue card.",
         "views": [
@@ -1089,9 +1089,9 @@
       },
       {
         "path": "assets/screenshots/06-tips.png",
-        "sha256": null,
-        "width": null,
-        "height": null,
+        "sha256": "ef6bf035e64ec74b5a2c10bb1bdcc2974e7816e3296cf4e0ce448615daa2ef21",
+        "width": 1440,
+        "height": 900,
         "alt": "Tips tab, titled Form tips, with five session cue cards and the by-exercise list.",
         "caption": "Compare the five session cue cards and the by-exercise rows with one key cue each.",
         "views": [

@@ -1,7 +1,7 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { wwwRedirectFunctionCode } from '../lib/www-redirect';
-import { only, synthesize } from './app';
+import { resourcesOf, synthesize } from './app';
 
 interface QueryValue {
   value: string;
@@ -36,7 +36,9 @@ function request(
 
 describe('www redirect function', () => {
   it('is the code in the synthesized stack', () => {
-    const fn = only(synthesize().main, 'AWS::CloudFront::Function');
+    const fn = Object.values(resourcesOf(synthesize().main, 'AWS::CloudFront::Function')).find(
+      (r) => r.Properties.Name === 'muse-recipes-prod-www-redirect',
+    )!;
     expect(fn.Properties.FunctionCode).toBe(code);
   });
 
