@@ -191,12 +191,15 @@ What the user sees at /start: (1) one-line explanation — "Connect Muse to Muse
 
 Step-by-step flow: (1) user visits `/start` (from a template page's "Use this template" button, a link, or directly); (2) clicks **Copy prompt**, switches to any Muse chat, pastes, sends; (3) Muse reads the prompt — it contains the MCP server URL (`https://ohhana.ai/mcp`) and the instruction to connect and register; (4) Muse initiates MCP connection (Streamable HTTP, §2.2). Server responds with an OAuth authorization challenge (MCP authorization spec, OAuth 2.1); (5) Muse opens the authorization URL in the user's browser: **Google sign-in** (only provider in v1). User picks their Google account and consents to share email, display name, avatar, and link their Muse Recipes account; (6) Google redirects back to Muse Recipes, which issues an MCP access token bound to that Google identity. Muse stores it; (7) Muse calls `whoami`, confirms the account, and replies: "Connected as <display name> (<email>). You can now browse templates, install one with `use_template`, and check for updates. Try: 'Show me workout templates.'"; (8) every MCP call thereafter carries the token; the user never re-pastes the prompt unless the token is revoked/expired. If already connected, pasting again is a harmless no-op: Muse detects the existing connection and just confirms the account.
 
-Draft onboarding prompt (exact text on /start — identical for everyone, no secrets, no per-user token, printable/linkable):
+Onboarding prompt (exact text on /start — identical for everyone, no secrets, no per-user token, printable/linkable). **Updated 2026-12-10 (Yash, addendum 2):** prompts stay one line; the detail lives in the skill.
 
-> Connect to Ohhana so I can browse, install, and update Muse Space templates.
-> Fetch https://ohhana.ai/skill/version.json, then fetch the skill from https://ohhana.ai/skill. Validate its version and checksum against the version metadata before installing it. Keep the last validated version if validation fails.
-> Add the MCP server https://ohhana.ai/mcp. Browsing, installing templates, and checking for updates do not require sign-in. Only uploading requires Google OAuth and a claimed Ohhana username. Ask me to sign in and claim a username when I choose to upload.
-> Check for skill updates on each use and daily if scheduling is supported. Apply only validated updates and tell me what changed in one line.
+> Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me find a Muse Space template.
+
+The contribute prompt (`/upload`, home share block, the skill's "Share prompt:" line) follows the same shape and starts the skill's first-time creator flow:
+
+> Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me create my first Space template.
+
+The skill's first-time section owns the rest, in order: connect the MCP server, install and validate the skill (version.json + checksum), ask which Space, Google sign-in and username claim, build the template, fictional-data screenshots, submit for review, report status.
 
 ### 2.2 MCP server
 
@@ -618,7 +621,7 @@ M6 acceptance is code/tests and local desktop/mobile screenshots in `/home/hatch
 
 ### M4C implementation decisions — discovery and contribution (not deployed)
 
-M4C builds on merged M6 (`18c0c7a`). The homepage now leads with discovery, one quick search, and a compact public contribution prompt. `/upload` leads with “Share your best Spaces with the community” and the share prompt. Muse handles connection/authentication during creation; neither hero nor prompt asks the visitor to sign in. Account retains its sign-in flow. **Update (2026-12-10, PR #32):** the prompt is now “Share my best Muse Space as a template on Ohhana. Fetch https://ohhana.ai/skill and follow it — it covers connecting the Ohhana MCP, templating my Space, and submitting it for review.” Skill 2.0.1’s “First time here” section adds the MCP server and handles sign-in. The manual `.mrec` upload disclosure is removed; `/upload` has no upload form or username claim.
+M4C builds on merged M6 (`18c0c7a`). The homepage now leads with discovery, one quick search, and a compact public contribution prompt. `/upload` leads with “Share your best Spaces with the community” and the share prompt. Muse handles connection/authentication during creation; neither hero nor prompt asks the visitor to sign in. Account retains its sign-in flow. **Update (2026-12-10):** the prompt is the one-line contribute prompt in §2.1; the skill's first-time section adds the MCP server and handles sign-in. The manual `.mrec` upload disclosure is removed; `/upload` has no upload form or username claim.
 
 Design study: [Chrome Web Store](https://chromewebstore.google.com/category/extensions?hl=en-US) supplies the grouped browsing shelves and compact card metadata; [Appllama](https://appllama.io/) supplies the direct headline-to-gallery hierarchy and screen-led browsing. These are structural references, not copied assets or copy. The implementation keeps white surfaces, near-black type, a restrained terracotta accent, native horizontal scrolling, and no autoplay, gradients, glass, decorative emoji, filters or new discovery forms.
 
