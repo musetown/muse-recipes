@@ -166,6 +166,7 @@ export function routes(snapshot: Snapshot): string[] {
     '/browse',
     '/start',
     '/status',
+    '/report',
     '/create',
     '/upload',
     '/account',
@@ -201,28 +202,30 @@ export function renderPage(
   const title = 'Ohhana - Muse Spaces built by the community';
   const description = recipe?.description ?? title;
   const body =
-    path === '/privacy' || path === '/terms'
-      ? legalPage(path)
-      : snapshot.creator
-        ? creatorProfile(snapshot)
-        : ['/create', '/upload', '/account', '/submissions', '/review', '/admin'].includes(path)
-          ? productShell(path)
-          : recipe
-            ? detail(recipe, snapshot.source === 'preview')
-            : path === '/'
-              ? home(snapshot)
-              : path === '/browse'
-                ? browse(snapshot)
-                : path === '/start'
-                  ? start()
-                  : path === '/status'
-                    ? status(snapshot)
-                    : NOT_FOUND_BODY;
+    path === '/report'
+      ? `<div class="start-page"><header class="page-heading"><h1>Report an issue</h1><p>Ask your Muse to help describe the issue and report it through the Ohhana skill. Include what happened, what you expected, and the relevant page or template link.</p></header>${promptBox({ id: 'report-prompt', title: 'Report with Muse', text: 'Help me describe an issue with Ohhana and report it through the Ohhana skill, including what happened, what I expected, and the relevant page or template link.' })}</div>`
+      : path === '/privacy' || path === '/terms'
+        ? legalPage(path)
+        : snapshot.creator
+          ? creatorProfile(snapshot)
+          : ['/create', '/upload', '/account', '/submissions', '/review', '/admin'].includes(path)
+            ? productShell(path)
+            : recipe
+              ? detail(recipe, snapshot.source === 'preview')
+              : path === '/'
+                ? home(snapshot)
+                : path === '/browse'
+                  ? browse(snapshot)
+                  : path === '/start'
+                    ? start()
+                    : path === '/status'
+                      ? status(snapshot)
+                      : NOT_FOUND_BODY;
   // A missing page has no address of its own to claim: no canonical, no og:url.
   const notFound = body === NOT_FOUND_BODY;
   // /upload is the old address of the Create page: same page, one canonical URL.
   const canonical = path === '/upload' ? '/create' : path;
   const image =
     (recipe?.screenshots[0] && safeImage(recipe.screenshots[0].url)) || '/brand/og-image.png';
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${escape(title)}</title><meta name="description" content="${escape(description)}" />${notFound ? '' : `<link rel="canonical" href="https://ohhana.ai${escape(canonical)}" />`}<meta property="og:type" content="website" /><meta property="og:site_name" content="${title}" /><meta property="og:title" content="${escape(title)}" /><meta property="og:description" content="${escape(description)}" />${notFound ? '' : `<meta property="og:url" content="https://ohhana.ai${escape(canonical)}" />`}${image ? `<meta property="og:image" content="https://ohhana.ai${escape(image)}" /><meta property="og:image:alt" content="${escape(recipe?.screenshots[0]?.alt ?? title)}" />` : ''}${snapshot.source === 'preview' || notFound || recipe?.listed === false ? '<meta name="robots" content="noindex" />' : ''}<meta name="color-scheme" content="light" /><link rel="manifest" href="/site.webmanifest" /><link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="icon" href="/favicon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin />${assets}</head><body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="/" aria-label="Ohhana home" title="${title}"><img src="/brand/ohhana.svg" alt="Ohhana" width="132" height="29" /></a><nav aria-label="Main navigation"><a href="/browse" ${path === '/browse' ? 'aria-current="page"' : ''}>Browse</a><a href="/create" ${['/create', '/upload'].includes(path) ? 'aria-current="page"' : ''}>Create</a><details class="account-menu"><summary>Account</summary><div><a href="/account" ${path === '/account' ? 'aria-current="page"' : ''}>Your Account</a><a href="/submissions" ${path === '/submissions' ? 'aria-current="page"' : ''}>Submissions</a></div></details></nav></header><main id="main">${body}</main><footer class="site-footer"><div class="footer-about"><img class="footer-mark" src="/brand/mark.svg" alt="Ohhana" width="28" height="28" /><p>Not affiliated with Meta.</p><small>Muse is a trademark of Meta.</small></div><div class="footer-links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/status">${snapshot.source === 'preview' ? 'Preview · Service status' : 'Service status'}</a></div></footer></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${escape(title)}</title><meta name="description" content="${escape(description)}" />${notFound ? '' : `<link rel="canonical" href="https://ohhana.ai${escape(canonical)}" />`}<meta property="og:type" content="website" /><meta property="og:site_name" content="${title}" /><meta property="og:title" content="${escape(title)}" /><meta property="og:description" content="${escape(description)}" />${notFound ? '' : `<meta property="og:url" content="https://ohhana.ai${escape(canonical)}" />`}${image ? `<meta property="og:image" content="https://ohhana.ai${escape(image)}" /><meta property="og:image:alt" content="${escape(recipe?.screenshots[0]?.alt ?? title)}" />` : ''}${snapshot.source === 'preview' || notFound || recipe?.listed === false ? '<meta name="robots" content="noindex" />' : ''}<meta name="color-scheme" content="light" /><link rel="manifest" href="/site.webmanifest" /><link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="icon" href="/favicon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin />${assets}</head><body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="/" aria-label="Ohhana home" title="${title}"><img src="/brand/ohhana.svg" alt="Ohhana" width="132" height="29" /></a><nav aria-label="Main navigation"><a href="/browse" ${path === '/browse' ? 'aria-current="page"' : ''}>Browse</a><a href="/create" ${['/create', '/upload'].includes(path) ? 'aria-current="page"' : ''}>Create</a><details class="account-menu"><summary>Account</summary><div><a href="/account" ${path === '/account' ? 'aria-current="page"' : ''}>Your Account</a><a href="/submissions" ${path === '/submissions' ? 'aria-current="page"' : ''}>Submissions</a></div></details></nav></header><main id="main">${body}</main><footer class="site-footer"><div class="footer-about"><img class="footer-mark" src="/brand/mark.svg" alt="Ohhana" width="28" height="28" /><p>Not affiliated with Meta.</p><small>Muse is a trademark of Meta.</small></div><div class="footer-links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/report">Report an issue</a><a href="/status">${snapshot.source === 'preview' ? 'Preview · Service status' : 'Service status'}</a></div></footer></body></html>`;
 }
