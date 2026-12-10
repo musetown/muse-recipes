@@ -36,7 +36,7 @@ describe('MuseRecipesProdStack', () => {
       'AWS::ApiGatewayV2::Stage': 1,
       // Edge
       'AWS::CloudFront::Distribution': 1,
-      'AWS::CloudFront::Function': 1,
+      'AWS::CloudFront::Function': 2,
       'AWS::CloudFront::OriginAccessControl': 1,
       'AWS::CloudFront::ResponseHeadersPolicy': 2,
       'AWS::Route53::RecordSet': 4,

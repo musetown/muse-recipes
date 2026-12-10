@@ -210,7 +210,7 @@ describe('Edge', () => {
     it('is published on the 2.0 runtime', () => {
       expect(
         resourcesOf(main, 'AWS::CloudFront::Function')[cfFunction('muse-recipes-prod-www-redirect')]
-          .Properties,
+          ?.Properties,
       ).toMatchObject({
         Name: 'muse-recipes-prod-www-redirect',
         AutoPublish: true,
