@@ -22,7 +22,19 @@ export function recipePages(): Plugin {
           const path =
             new URL(request.url ?? '/', 'http://localhost').pathname.replace(/\/$/, '') || '/';
           if (
-            !['/browse', '/start', '/status', '/upload', '/account', '/review'].includes(path) &&
+            ![
+              '/browse',
+              '/start',
+              '/status',
+              '/upload',
+              '/account',
+              '/submissions',
+              '/report',
+              '/review',
+              '/admin',
+              '/privacy',
+              '/terms',
+            ].includes(path) &&
             !path.startsWith('/recipe/')
           )
             return next();

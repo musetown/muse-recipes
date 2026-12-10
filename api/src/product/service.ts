@@ -330,6 +330,8 @@ export class Products {
       version = versionOf(args.version);
     const m = await this.owner(p, slug),
       row = await this.store.get<VersionRow>(m.PK, `VERSION#${version}`);
+    if (['removed', 'deprecated'].includes(m.status))
+      return fail(409, 'invalid_state', 'This template is no longer accepting submissions.');
     if (!row || row.status !== 'draft')
       return fail(409, 'invalid_state', 'Only a draft can be submitted.');
     if (m.rejectionCount >= 2)
@@ -411,7 +413,8 @@ export class Products {
       if (!row || !['in_review', 'publishing'].includes(row.status)) continue;
       const m = await this.store.get<Template>(row.PK, 'METADATA');
       const profile = m && (await this.store.get(`USER#${m.ownerSub}`, 'PROFILE'));
-      if (!m || !profile || profile.deletedAt) continue;
+      if (!m || ['removed', 'deprecated'].includes(m.status) || !profile || profile.deletedAt)
+        continue;
       items.push({
         slug: row.slug,
         version: row.version,
@@ -442,6 +445,7 @@ export class Products {
     if (
       !m ||
       !row ||
+      (reviewer && ['removed', 'deprecated'].includes(m.status)) ||
       (reviewer ? !['in_review', 'publishing'].includes(row.status) : m.ownerSub !== p.sub)
     )
       return fail(404, 'not_found', 'Template version not found.');
@@ -478,7 +482,12 @@ export class Products {
       version = versionOf(args.version);
     let m = await this.store.get<Template>(`TEMPLATE#${slug}`, 'METADATA');
     let row = await this.store.get<VersionRow>(`TEMPLATE#${slug}`, `VERSION#${version}`);
-    if (!m || !row || !['in_review', 'publishing'].includes(row.status))
+    if (
+      !m ||
+      ['removed', 'deprecated'].includes(m.status) ||
+      !row ||
+      !['in_review', 'publishing'].includes(row.status)
+    )
       return fail(409, 'invalid_state', 'This version is not awaiting review.');
     const owner = await this.active(m.ownerSub);
     const decision = args.decision;
@@ -505,8 +514,8 @@ export class Products {
       });
     }
     const note = args.note === undefined ? '' : text(args.note, 'note');
-    if (decision === 'request_changes' && !comments.length)
-      return fail(400, 'comments', 'Request changes requires a line-level comment.');
+    if (decision === 'request_changes' && !comments.length && !note)
+      return fail(400, 'comments', 'Request changes requires feedback or a line-level comment.');
     if (
       decision === 'reject' &&
       (!['spam', 'abuse', 'out_of_scope'].includes(String(args.reason)) || !note)
@@ -568,6 +577,8 @@ export class Products {
         await this.assets.write(`${row.assetPrefix}/${name}`, bytes, mime(name));
       await this.assets.write(`${row.assetPrefix}/bundle.mrec`, pack(files), 'application/zip');
       m = (await this.store.get<Template>(row.PK, 'METADATA'))!;
+      if (['removed', 'deprecated'].includes(m.status))
+        return fail(409, 'invalid_state', 'This template is no longer accepting reviews.');
       if (m.currentVersion && delta(version, m.currentVersion) <= 0)
         return fail(409, 'version_order', 'A newer version was published while this approval ran.');
       const manifest = report.manifest;
@@ -636,6 +647,119 @@ export class Products {
     }
     return { template_id: m.id, version, status: decision === 'approve' ? 'published' : 'draft' };
   }
+  async report(p: Principal, input: unknown) {
+    await this.active(p.sub);
+    const args = object(input);
+    const message = text(args.message, 'message').trim();
+    const slug = args.template_id ? slugOf(args.template_id) : null;
+    await this.store.consume(p.sub, Math.floor(this.now().getTime() / 3600000));
+    const id = unique(),
+      at = this.now().toISOString();
+    await this.store.commit(
+      [
+        {
+          after: {
+            PK: `USER#${p.sub}`,
+            SK: `REPORT#${id}`,
+            id,
+            slug,
+            message,
+            at,
+            status: 'open',
+            GSI3PK: 'REPORT#pending',
+            GSI3SK: `${at}#${id}`,
+          },
+        },
+      ],
+      p.sub,
+    );
+    return { id, status: 'open' };
+  }
+  async reports(p: Principal, admin = false) {
+    await this.active(p.sub);
+    if (admin) requireRole(p, 'admin');
+    const rows = admin
+      ? await this.store.query('REPORT#pending', 'GSI3')
+      : await this.store.query(`USER#${p.sub}`);
+    const reports = [];
+    for (const candidate of rows) {
+      if (!candidate.SK.startsWith('REPORT#')) continue;
+      const row = await this.store.get(candidate.PK, candidate.SK);
+      if (!row || (admin && row.status !== 'open')) continue;
+      reports.push({
+        id: row.id,
+        template_id: row.slug,
+        message: row.message,
+        at: row.at,
+        status: row.status,
+        response: row.response ?? null,
+        ...(admin ? { reporter_id: row.PK.slice(5) } : {}),
+      });
+    }
+    return { reports };
+  }
+  async resolveReport(p: Principal, input: unknown) {
+    requireRole(p, 'admin');
+    await this.active(p.sub);
+    const args = object(input);
+    const id = text(args.report_id, 'report_id', 32);
+    if (!/^[a-f0-9]{32}$/.test(id)) return fail(400, 'invalid_arguments', 'Invalid report ID.');
+    const reporter = text(args.reporter_id, 'reporter_id', 255);
+    const response = text(args.response, 'response').trim();
+    const before = await this.store.get(`USER#${reporter}`, `REPORT#${id}`);
+    if (!before || before.status !== 'open')
+      return fail(409, 'conflict', 'Report is no longer open.');
+    const after = {
+      ...before,
+      status: 'resolved',
+      response,
+      resolvedAt: this.now().toISOString(),
+      resolvedBy: p.sub,
+    };
+    omitIndex(after, 'GSI3');
+    await this.store.commit([{ before, after }], p.sub);
+    return { id, status: 'resolved' };
+  }
+  async takedown(p: Principal, input: unknown) {
+    requireRole(p, 'admin');
+    const actor = await this.active(p.sub);
+    const args = object(input),
+      slug = slugOf(args.template_id);
+    const reason = text(args.reason, 'reason');
+    const m = await this.store.get<Template>(`TEMPLATE#${slug}`, 'METADATA');
+    if (!m || !['published', 'deprecated'].includes(m.status))
+      return fail(409, 'invalid_state', 'Only a published template can be unpublished.');
+    if (m.publishingVersion)
+      return fail(409, 'publishing', 'Finish the pending approval before unpublishing.');
+    const at = this.now().toISOString();
+    const next = { ...m, status: 'removed', updatedAt: at };
+    omitIndex(next, 'GSI1');
+    // The visibility change and creator-visible audit record are atomic. Stored
+    // version history remains available privately; no new public downloads work.
+    await this.store.commit(
+      [
+        { before: m, after: next },
+        {
+          after: {
+            PK: m.PK,
+            SK: `REVIEW#${at}#${unique()}`,
+            version: m.currentVersion,
+            decision: 'takedown',
+            reviewer: String(actor.name),
+            reviewerSub: p.sub,
+            at,
+            reason,
+            note: '',
+            comments: [],
+            GSI2PK: `ACTOR#${p.sub}`,
+            GSI2SK: at,
+          },
+        },
+      ],
+      p.sub,
+    );
+    return { template_id: m.id, status: 'removed' };
+  }
   async exportAccount(p: Principal) {
     const profile = await this.active(p.sub);
     const owned = await this.myTemplates(p);
@@ -689,6 +813,7 @@ export class Products {
       templates,
       ratings,
       installs,
+      reports: (await this.reports(p)).reports,
     };
   }
   async exportDownload(p: Principal) {

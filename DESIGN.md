@@ -191,9 +191,10 @@ Step-by-step flow: (1) user visits `/start` (from a template page's "Use this te
 
 Draft onboarding prompt (exact text on /start — identical for everyone, no secrets, no per-user token, printable/linkable):
 
-> Connect to Muse Recipes so I can browse, install, and update Space templates.
-> MCP server: `https://muse-recipes.com/mcp`
-> Connect to it now using OAuth sign-in (Google), then confirm who I'm signed in as, and tell me what template commands I can use.
+> Connect to Ohhana so I can browse, install, and update Muse Space templates.
+> Fetch https://ohhana.ai/skill/version.json, then fetch the skill from https://ohhana.ai/skill. Validate its version and checksum against the version metadata before installing it. Keep the last validated version if validation fails.
+> Add the MCP server https://ohhana.ai/mcp. Browsing, installing templates, and checking for updates do not require sign-in. Only uploading requires Google OAuth and a claimed Ohhana username. Ask me to sign in and claim a username when I choose to upload.
+> Check for skill updates on each use and daily if scheduling is supported. Apply only validated updates and tell me what changed in one line.
 
 ### 2.2 MCP server
 

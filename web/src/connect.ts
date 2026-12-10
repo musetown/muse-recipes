@@ -40,7 +40,7 @@ async function start() {
   if (!response.ok) throw new Error('No pending consent');
   const pending = (await response.json()) as Pending;
   // All client/profile strings remain text, never HTML.
-  message.textContent = `${pending.client.name ?? 'An app'} wants access to Muse Recipes. You’ll return to ${pending.client.redirect_host}${pending.client.on_this_device ? ' on this device' : ''}.`;
+  message.textContent = `${pending.client.name ?? 'An app'} wants access to Ohhana. You’ll return to ${pending.client.redirect_host}${pending.client.on_this_device ? ' on this device' : ''}.`;
   element('identity').textContent = `Signing in as ${pending.user.name} (${pending.user.email}).`;
   for (const scope of pending.scopes) {
     const item = document.createElement('li');

@@ -1,6 +1,8 @@
-# Muse Recipes
+# Ohhana - Muse Spaces built by the community
 
-Free marketplace for Muse Space templates — muse-recipes.com
+Muse Spaces built by the community.
+
+Ohhana is the public brand (ohhana.ai). The live service, MCP endpoint, OAuth issuer/callbacks, and contact email remain on muse-recipes.com until the separate domain migration.
 
 A person shares a Muse Space as a reusable template. Another person pastes one prompt into their Muse and gets their own clean copy — no one else's data.
 
@@ -68,7 +70,7 @@ The default is an offline preview of the committed Recipe #1, never a fabricated
 
 For a future build against the deployed M3 API, set `MUSE_CATALOG_ORIGIN` to its HTTPS origin when running `npm run build` (localhost HTTP is supported for testing). The adapter reads `GET /api/templates` with pagination in all four sort orders, then `GET /api/templates/<slug>`. Configured API failures stop the build, and an empty catalog stays empty. Search includes spec headings locally, beyond M3's title/description/tag API search. Static snapshots need rebuilding after catalog changes; removed recipes also need their previous HTML object purged and CloudFront invalidated. There is no automatic publish/rebuild workflow yet.
 
-Home and browse have one instant search box and quiet category chips, with no filter forms or dropdowns. Template cards link as a whole, show creator initials (not invented avatars), rating counts and recorded downloads. The detail gallery supports horizontal scrolling and keyboard-accessible screenshot links. Full specs and exact prompt bytes remain accessible. `/start` has three steps and one copyable connection prompt; contribution guidance is at `/start#contribute`. Sign in uses the existing Google login endpoint.
+Home and browse have one instant search box, with no filters. Template cards link as a whole, show creator initials (not invented avatars), rating counts and recorded downloads. The detail gallery supports horizontal scrolling and keyboard-accessible screenshot links. Full specs and exact prompt bytes remain accessible. `/start` has one copyable connection prompt; contribution guidance is at `/upload`. Sign in uses the existing Google login endpoint.
 
 The reviews area displays the real star aggregate and an honest written-review empty state. Written-review submissions are not open: there is no review API in the current milestone, and no invented content or nonfunctional review form. The only API change is an additive `downloads` response field from `downloadCount`, with `null` for missing legacy data.
 
@@ -304,7 +306,7 @@ Local validation covers mocked DynamoDB/S3 ratings, thresholds/deltas, ownership
 
 The homepage pairs a discovery hero and one quick search with a short copyable contribution prompt. Real catalog entries fill horizontal shelves; an empty catalog gets an honest invitation to share, with no fabricated templates or activity. Shelves support touch, keyboard and arrow controls without autoplay; search covers the full catalog. Cards link directly to their creators, and detail pages lead with images, description and reviews.
 
-Contribute (`/upload`) starts with “Share your best Spaces with the community” and “Share my best Muse Space as a template on muse-recipes.com”. Copy it into Muse to start. The hero does not ask for sign-in. Existing file uploads remain under “Already have a template file?”; opening it loads account state. The Account sign-in flow remains available.
+Contribute (`/upload`) starts with “Share your best Spaces with the community” and “Share my best Muse Space as a template on ohhana.ai”. Copy it into Muse to start. The hero does not ask for sign-in. Existing file uploads remain under “Already have a template file?”; opening it loads account state. The Account sign-in flow remains available.
 
 M4C screenshots: `/home/hatch/workspace/muse-recipes/m4c-screenshots/` (outside git), covering desktop/mobile home, contribution and canonical detail preview. A future approved deploy must update the web assets/`page-assets.json` and API bundle with the shared renderer. M4C does not merge, deploy or publish a template.
 
@@ -312,3 +314,19 @@ M7 launch hardening and conductor deployment/runbook: [scripts/README.md](script
 `npm run secrets:scan` is part of CI. `npm run smoke:prod` prints the dry-run
 account-gated checklist without network access; execution requires explicit flags
 and real human sign-in/review/Muse gates. M7 code does not deploy itself from a PR.
+
+## M4D — Ohhana design and submissions
+
+The public brand is Ohhana. Titles use “Ohhana - Muse Spaces built by the community”; the share prompt names ohhana.ai. Service URLs, OAuth issuer/callbacks, and infrastructure names stay on muse-recipes.com until a separate domain migration.
+
+The layout combines Appllama typography and short CSS motion with Ollama restraint: white surfaces, plain navigation, one search, a monospace share prompt, minimal empty states, and no repeated marketing sections. Reduced motion disables animation and smooth scrolling. Instrument Sans is self-hosted with its OFL license.
+
+Account links to `/submissions`, which reads the existing owner-only `GET /api/my/templates` response for versions, submission dates, statuses, review notes/comments, downloads and uses. Draft submission and bundle inspection retain their existing endpoints. The CloudFront page rewrite includes `/submissions`, `/admin`, `/privacy`, and `/terms`; conductor deployment must update that function as well as web assets and shared-renderer API/MCP bundles. No domain migration is part of this pass.
+
+`/admin` is admin-only (the direct M4D instruction takes precedence over the brief's broader reviewer/admin wording). It reuses the review service via current-role-gated `/api/admin/review` routes and adds a published-template list and required-reason takedown. Unpublishing and its creator-visible audit record are atomic; removed templates cannot be resubmitted or approved, and an in-progress publication must finish before takedown. `/review` remains available to reviewers. Existing licensed copies are not revoked. `/privacy` and `/terms` describe implemented data handling, public template licensing, account deletion, and the reporting process.
+
+Reports use `/report` and `/api/reports`, with no email requirement. Signed-in users submit content/privacy/account concerns and read responses; admins resolve them through `/api/admin/reports` and use the existing takedown action. Reports are private, rate limited, included in account exports, and erased by the account purge. Admin resolution records the actor and timestamp.
+
+The username UI follows the Skill v2 contract: `GET /api/account` includes `user.username` (null before claiming), and `POST /api/account/username` accepts `{username}`. It shows server validation/reserved/conflict errors, gates contribution/account entry until a name is claimed, and links claimed creators to `/@username`. Older APIs that omit the field keep their existing account flow during rollout. **Launch dependency:** the separate Skill v2 PR must supply atomic uniqueness/reserved-name enforcement, the account field and endpoint, MCP upload/submit gates, and `/@username` backend/edge routes. This PR does not duplicate that worktree's backend changes.
+
+Deployment scripts now run their asynchronous work inside `main()` so the workflow's `node --import tsx scripts/github-credentials.ts` command works with the CommonJS root package. Local regression tests mock GitHub OIDC and AWS STS, verify credential export and the main-only guard, and load the public smoke entrypoint without deploying.

@@ -1,34 +1,18 @@
 import { escape as e } from '../site/render';
+import { submissionsList, type Template, type Version, type Feedback } from './submissions';
 interface Finding {
   rule: string;
   message: string;
   severity: string;
 }
-interface Version {
-  version: string;
-  status: string;
-  validation?: { status: string; findings: Finding[] };
-}
-interface Feedback {
-  version: string;
-  decision: string;
-  reviewer: string;
-  note: string;
-  reason: string | null;
-  comments: { file: string; line: number; text: string }[];
-}
-interface Template {
-  slug: string;
-  title: string;
-  status: string;
-  locked: boolean;
-  installs: number;
-  downloads: number | null;
-  versions: Version[];
-  feedback: Feedback[];
-}
 interface Account {
-  user: { name: string; email: string; role: string; public_creator_id: string };
+  user: {
+    name: string;
+    email: string;
+    role: string;
+    public_creator_id: string;
+    username?: string | null;
+  };
   templates: Template[];
 }
 interface Review {
@@ -46,6 +30,7 @@ interface Inspection {
   validation: { status: string; findings: Finding[] };
 }
 const root = document.querySelector<HTMLElement>('[data-product]');
+const reviewApi = root?.dataset.product === 'admin' ? '/api/admin/review' : '/api/review';
 const content = document.getElementById('product-content');
 const status = document.getElementById('product-status');
 const say = (message: string) => {
@@ -122,12 +107,12 @@ function act(id: string, action: () => Promise<void> | void) {
   });
 }
 function upload(account: Account) {
-  content!.innerHTML = `<div class="workspace-columns"><section><h2>A small bundle. A fresh start.</h2><p>Upload a <code>.mrec</code> bundle made with the Muse template skill. We’ll check the structure, screenshots, and privacy before you send it for review.</p><form id="upload-form"><label for="template-choice">Template</label><select id="template-choice"><option value="">New template</option>${account.templates
+  content!.innerHTML = `<div class="workspace-columns"><section><h2>Upload a Template</h2><p>Upload a <code>.mrec</code> bundle made with the Muse template skill. We’ll check the structure, screenshots, and privacy before you send it for review.</p><form id="upload-form"><label for="template-choice">Template</label><select id="template-choice"><option value="">New template</option>${account.templates
     .filter((t) => !t.locked)
     .map((t) => `<option value="${e(t.slug)}">Update ${e(t.title)}</option>`)
     .join(
       '',
-    )}</select><label class="file-drop" for="bundle"><strong>Choose your template bundle</strong><span>.mrec · up to 25 MB</span><input id="bundle" type="file" accept=".mrec,.zip,application/zip" required /></label><label class="check-row"><input type="checkbox" required /> I’ve removed personal data from the template, screenshots, and examples.</label><button class="button" type="submit">Check & save draft</button></form><div id="upload-result" aria-live="polite"></div></section><aside class="workspace-note"><h2>Before you share</h2><ol><li>Make the Space start empty.</li><li>Add a few useful customization questions.</li><li>Include real, anonymous screenshots.</li><li>Record a fresh-paste build check.</li></ol><p>Nothing goes public until a reviewer approves it. You can follow progress in <a href="/account">your account</a>.</p><details><summary>Your creator ID</summary><p>Use this in <code>author.muse_account_id</code> when preparing your bundle.</p><code class="break-all">${e(account.user.public_creator_id)}</code></details><a href="/start">Connect Muse to prepare a template ↗</a></aside></div>`;
+    )}</select><label class="file-drop" for="bundle"><strong>Choose your template bundle</strong><span>.mrec · up to 25 MB</span><input id="bundle" type="file" accept=".mrec,.zip,application/zip" required /></label><label class="check-row"><input type="checkbox" required /> I’ve removed personal data from the template, screenshots, and examples.</label><button class="button" type="submit">Check & save draft</button></form><div id="upload-result" aria-live="polite"></div></section><aside class="workspace-note"><h2>Before you share</h2><ol><li>Make the Space start empty.</li><li>Add a few useful customization questions.</li><li>Include real, anonymous screenshots.</li><li>Record a fresh-paste build check.</li></ol><p>Nothing goes public until a reviewer approves it. You can follow progress in <a href="/submissions">your submissions</a>.</p><details><summary>Your creator ID</summary><p>Use this in <code>author.muse_account_id</code> when preparing your bundle.</p><code class="break-all">${e(account.user.public_creator_id)}</code></details><a href="/start">Connect Muse to prepare a template ↗</a></aside></div>`;
   const choice = document.getElementById('template-choice') as HTMLSelectElement;
   choice.value = new URLSearchParams(location.search).get('template') ?? '';
   listen(document.getElementById('upload-form'), 'submit', async (event) => {
@@ -154,11 +139,11 @@ function upload(account: Account) {
         { upload_id: ticket.upload_id, ...(choice.value ? { template_id: choice.value } : {}) },
       );
       document.getElementById('upload-result')!.innerHTML =
-        `<h2>Saved as a private draft.</h2>${findings(saved.validation)}${button('Send for review', 'submit-review')} <a href="/account">View my templates</a>`;
+        `<h2>Saved as a private draft.</h2>${findings(saved.validation)}${button('Send for review', 'submit-review')} <a href="/submissions">View submissions</a>`;
       act('submit-review', async () => {
         await api('/api/my/templates/submit', { template_id: saved.slug, version: saved.version });
         document.getElementById('submit-review')!.remove();
-        say('Sent for review. Follow feedback in your account.');
+        say('Sent for review. Feedback is available in Submissions.');
       });
       say('Your draft is ready. It is visible only to you until you submit it to the reviewer.');
     } catch (error) {
@@ -168,27 +153,39 @@ function upload(account: Account) {
     }
   });
 }
+function claimUsername() {
+  content!.innerHTML = `<form id="claim-username"><h2>Choose your username</h2><p>Your username appears on your templates and public profile. It cannot be changed.</p><label for="username">Username</label><input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="30" pattern="[a-z][a-z0-9_\\-]{1,28}[a-z0-9]" aria-describedby="username-help" /><p id="username-help" class="micro">Use 3–30 lowercase letters, numbers, underscores or hyphens. Start with a letter, end with a letter or number, and do not repeat separators. Reserved names are unavailable.</p><button type="submit" class="button">Claim username</button></form>`;
+  listen(document.getElementById('claim-username'), 'submit', async (event) => {
+    event.preventDefault();
+    const submit = content!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const input = document.getElementById('username') as HTMLInputElement;
+    submit.disabled = true;
+    say('Claiming username…');
+    try {
+      await api('/api/account/username', { username: input.value });
+      await start();
+    } catch (error) {
+      say(error instanceof Error ? error.message : 'Could not claim your username. Try again.');
+      submit.disabled = false;
+      input.focus();
+    }
+  });
+}
 function accountPage(account: Account) {
-  content!.innerHTML = `<div class="account-intro"><div><h2>${e(account.user.name)}</h2><p>${e(account.user.email)}</p></div><div class="actions"><a class="button" href="/upload">Share a template</a>${['reviewer', 'admin'].includes(account.user.role) ? '<a class="button secondary" href="/review">Review queue</a>' : ''}</div></div><section class="account-templates"><div class="section-title"><h2>Your templates</h2><span class="micro">${account.templates.length} total</span></div>${account.templates.length ? account.templates.map((t, i) => `<article class="template-row"><div class="section-title"><h3>${e(t.title)}</h3><span class="pill">${e(t.status.replaceAll('_', ' '))}</span></div><p class="micro">${t.downloads === null ? 'Downloads not recorded yet' : `Downloaded ${t.downloads} times`} · Used ${t.installs} times${t.locked ? ' · Uploads locked after two rejections. Contact support to appeal.' : ''}</p>${t.versions.map((v, j) => `<div class="version-row"><span>v${e(v.version)} · ${e(v.status.replaceAll('_', ' '))}</span><div>${v.status === 'draft' && !t.locked ? button('Send for review', `submit-${i}-${j}`, true) : ''} ${button('View bundle', `inspect-${i}-${j}`, true)}</div></div>`).join('')}${t.feedback.map((f) => `<details class="feedback"><summary>${e(f.decision.replaceAll('_', ' '))} · v${e(f.version)} · ${e(f.reviewer)}</summary><p>${e(f.reason ?? '')} ${e(f.note)}</p>${f.comments.map((c) => `<p><code>${e(c.file)}:${c.line}</code> ${e(c.text)}</p>`).join('')}</details>`).join('')}${!t.locked ? `<a class="text-link" href="/upload?template=${e(t.slug)}">Upload a revision ↗</a>` : ''}</article>`).join('') : '<div class="empty-account"><h3>Your first template starts here.</h3><p>A useful Space could be someone else’s next starting point.</p><a href="/upload">Share a template ↗</a></div>'}</section><section class="account-data"><h2>Your data, in your hands.</h2><p>Export your profile, all template versions, review feedback, ratings, and installs as JSON.</p>${button('Export my data', 'export', true)}<p id="export-result" role="status"></p><details class="delete-account"><summary>Delete account</summary><p>Your account is deactivated immediately. Personal data is erased after a 30-day grace period. Published templates become “Former creator”; those with fewer than 10 installs and no ratings are unpublished. Your ratings are removed and totals recalculated.</p><label for="delete-confirm">Type DELETE to confirm</label><input id="delete-confirm" autocomplete="off" />${button('Delete my account', 'delete', true)}</details></section><p><a href="/api/auth/logout" id="logout">Sign out</a></p>`;
-  account.templates.forEach((t, i) =>
-    t.versions.forEach((v, j) => {
-      act(`submit-${i}-${j}`, async () => {
-        await api('/api/my/templates/submit', { template_id: t.slug, version: v.version });
-        await start();
-        say('Sent for review.');
-      });
-      act(`inspect-${i}-${j}`, async () => {
-        const detail = await api<Inspection>(`/api/my/templates/${t.slug}/${v.version}`);
-        showInspection(detail, false);
-      });
-    }),
-  );
+  content!.innerHTML = `<div class="account-intro"><div><h2>${e(account.user.name)}</h2><p>${e(account.user.email)}</p></div><div class="actions"><a class="button" href="/submissions">Your Submissions</a><a class="button secondary" href="/upload">Upload a template</a>${account.user.role === 'admin' ? '<a class="button secondary" href="/admin">Admin</a>' : account.user.role === 'reviewer' ? '<a class="button secondary" href="/review">Review queue</a>' : ''}</div></div><section class="account-data"><h2>Account Data</h2><p>Export your profile, all template versions, review feedback, ratings, and installs as JSON.</p>${button('Export my data', 'export', true)}<p id="export-result" role="status"></p><details class="delete-account"><summary>Delete account</summary><p>Your account is deactivated immediately. Personal data is erased after a 30-day grace period. Published templates become “Former creator”; those with fewer than 10 installs and no ratings are unpublished. Your ratings are removed and totals recalculated.</p><label for="delete-confirm">Type DELETE to confirm</label><input id="delete-confirm" autocomplete="off" />${button('Delete my account', 'delete', true)}</details></section><p><a href="/api/auth/logout" id="logout">Sign out</a></p>`;
+  if (account.user.username) {
+    const identity = content!.querySelector('.account-intro > div')!;
+    identity.insertAdjacentHTML(
+      'beforeend',
+      `<p><a href="/@${encodeURIComponent(account.user.username)}">@${e(account.user.username)}</a></p>`,
+    );
+  }
   act('export', async () => {
     const result = await api<{ download_url: string }>('/api/account/export');
     const link = document.createElement('a');
     link.href = result.download_url;
     link.textContent = 'Download your JSON export';
-    link.download = 'muse-recipes-account.json';
+    link.download = 'ohhana-account.json';
     document.getElementById('export-result')!.replaceChildren(link);
     say('Your export is ready. The download link expires in 15 minutes.');
   });
@@ -209,6 +206,77 @@ function accountPage(account: Account) {
     }
   });
 }
+async function submissionsPage() {
+  const { templates } = await api<{ templates: Template[] }>('/api/my/templates');
+  content!.innerHTML = submissionsList(templates);
+  templates.forEach((t, i) =>
+    t.versions.forEach((v, j) => {
+      act(`submit-${i}-${j}`, async () => {
+        await api('/api/my/templates/submit', { template_id: t.slug, version: v.version });
+        await start();
+        say('Sent for review.');
+      });
+      act(`inspect-${i}-${j}`, async () => {
+        const detail = await api<Inspection>(`/api/my/templates/${t.slug}/${v.version}`);
+        showInspection(detail, false);
+      });
+    }),
+  );
+}
+interface ReportEntry {
+  id: string;
+  reporter_id?: string;
+  template_id: string | null;
+  message: string;
+  status: string;
+  response: string | null;
+}
+async function reportPage() {
+  const { reports } = await api<{ reports: ReportEntry[] }>('/api/reports');
+  const template = new URLSearchParams(location.search).get('template') ?? '';
+  content!.innerHTML = `<form id="report-form"><label for="report-template">Template identifier (optional)</label><input id="report-template" maxlength="64" value="${e(template)}" /><label for="report-message">Issue and supporting details</label><textarea id="report-message" required maxlength="2000" rows="5" aria-describedby="report-help"></textarea><p class="micro" id="report-help">For rights complaints, identify the work and your authority to act. Do not include passwords, tokens, or unnecessary personal information. Reports are private to you and administrators.</p><button class="button" type="submit">Send report</button></form><section class="detail-section"><h2>Your Reports</h2>${reports.length ? reports.map((r) => `<article class="template-row"><p>${e(r.template_id ?? 'Account or service issue')} · ${e(r.status)}</p><p>${e(r.message)}</p>${r.response ? `<p>Admin response: ${e(r.response)}</p>` : ''}</article>`).join('') : '<p>No reports yet.</p>'}</section>`;
+  listen(document.getElementById('report-form'), 'submit', async (event) => {
+    event.preventDefault();
+    const submit = content!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    submit.disabled = true;
+    try {
+      const template = (
+        document.getElementById('report-template') as HTMLInputElement
+      ).value.trim();
+      await api('/api/reports', {
+        ...(template ? { template_id: template } : {}),
+        message: (document.getElementById('report-message') as HTMLTextAreaElement).value,
+      });
+      await reportPage();
+      say('Report sent. An administrator will review it.');
+    } catch (error) {
+      say(error instanceof Error ? error.message : 'Could not send the report. Try again.');
+      submit.disabled = false;
+    }
+  });
+}
+async function adminReports() {
+  const { reports } = await api<{ reports: ReportEntry[] }>('/api/admin/reports');
+  const section = document.createElement('section');
+  section.className = 'detail-section';
+  section.innerHTML = `<h2>Reports</h2>${reports.length ? reports.map((r, i) => `<article class="template-row"><h3>${r.template_id ? `<a href="/recipe/${encodeURIComponent(r.template_id)}">${e(r.template_id)}</a>` : 'Account or service issue'}</h3><p>${e(r.message)}</p><label for="report-response-${i}">Response to reporter</label><textarea id="report-response-${i}" maxlength="2000" rows="3"></textarea><p class="micro">Use Published Templates below to unpublish content when needed.</p>${button('Resolve report', `resolve-report-${i}`, true)}</article>`).join('') : '<p>No open reports.</p>'}`;
+  content!.append(section);
+  reports.forEach((r, i) =>
+    act(`resolve-report-${i}`, async () => {
+      const response = (
+        document.getElementById(`report-response-${i}`) as HTMLTextAreaElement
+      ).value.trim();
+      if (!response) throw new Error('Enter a response to the reporter.');
+      await api('/api/admin/reports/resolve', {
+        reporter_id: r.reporter_id,
+        report_id: r.id,
+        response,
+      });
+      await reviewPage();
+      say('Report resolved. The response is available to the reporter.');
+    }),
+  );
+}
 const labels: Record<string, string> = {
   coherent: 'The template is coherent and useful',
   starts_empty: 'The Space starts empty, with no personal data',
@@ -223,17 +291,56 @@ async function reviewPage() {
     items: Review[];
     checklist: string[];
     rating_flags?: { slug: string; title: string; rating_count: number }[];
-  }>('/api/review');
-  content!.innerHTML = `<div class="section-title"><h2>Ready for your review</h2><span class="micro">${queue.items.length} pending</span></div><p class="micro">Submitted templates are private to their creator and reviewers.</p><div class="review-list">${queue.items.length ? queue.items.map((r, i) => `<article class="review-row"><div><h3>${e(r.title)}</h3><p class="micro">v${e(r.version)} · ${e(r.status === 'publishing' ? 'Approval needs finishing' : 'Awaiting review')}</p></div>${button('Review template →', `review-${i}`, true)}</article>`).join('') : '<div class="empty-account"><h3>All caught up.</h3><p>New submissions will appear here.</p></div>'}</div>`;
+  }>(reviewApi);
+  content!.innerHTML = `<div class="section-title"><h2>Review queue</h2><span class="micro">${queue.items.length} pending</span></div><p class="micro">Submitted templates are private to their creator and reviewers.</p><div class="review-list">${queue.items.length ? queue.items.map((r, i) => `<article class="review-row"><div><h3>${e(r.title)}</h3><p class="micro">v${e(r.version)} · ${e(r.status === 'publishing' ? 'Approval needs finishing' : 'Awaiting review')}</p></div>${button('Review template →', `review-${i}`, true)}</article>`).join('') : '<div class="empty-account"><p>No submissions awaiting review.</p></div>'}</div>`;
   if (queue.rating_flags?.length)
     content!.insertAdjacentHTML(
       'beforeend',
-      `<section class="detail-section"><h2>Ratings to look at</h2><p class="micro">Unusual rating activity flagged for human review.</p>${queue.rating_flags.map((r) => `<p><a href="/recipe/${e(r.slug)}">${e(r.title)}</a> · ${r.rating_count} ratings</p>`).join('')}</section>`,
+      `<section class="detail-section"><h2>Flagged ratings</h2><p class="micro">Unusual rating activity flagged for human review.</p>${queue.rating_flags.map((r) => `<p><a href="/recipe/${e(r.slug)}">${e(r.title)}</a> · ${r.rating_count} ratings</p>`).join('')}</section>`,
     );
   queue.items.forEach((r, i) =>
     act(`review-${i}`, async () => {
-      const detail = await api<Inspection>(`/api/review/${r.slug}/${r.version}`);
+      const detail = await api<Inspection>(`${reviewApi}/${r.slug}/${r.version}`);
       showInspection(detail, true);
+    }),
+  );
+  if (root!.dataset.product === 'admin') {
+    await adminReports();
+    await publishedTemplates();
+  }
+}
+async function publishedTemplates() {
+  interface Published {
+    slug: string;
+    title: string;
+    version: string;
+  }
+  const templates: Published[] = [];
+  let cursor: string | null = null;
+  const seen = new Set<string>();
+  do {
+    const page: { templates: Published[]; next_cursor: string | null } = await api(
+      `/api/admin/templates${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`,
+    );
+    templates.push(...page.templates);
+    cursor = page.next_cursor;
+    if (cursor && (seen.has(cursor) || templates.length >= 2000))
+      throw new Error('Could not load all published templates.');
+    if (cursor) seen.add(cursor);
+  } while (cursor);
+  const section = document.createElement('section');
+  section.className = 'detail-section';
+  section.innerHTML = `<h2>Published Templates</h2>${templates.length ? templates.map((t, i) => `<article class="template-row"><h3><a href="/recipe/${encodeURIComponent(t.slug)}">${e(t.title)}</a></h3><p class="micro">v${e(t.version)}</p><details><summary>Takedown</summary><label for="takedown-reason-${i}">Reason for unpublishing</label><textarea id="takedown-reason-${i}" maxlength="2000" rows="3"></textarea><p class="micro">Removes the template from the catalog and stops new downloads. The creator will see this reason.</p>${button('Unpublish template', `takedown-${i}`, true)}</details></article>`).join('') : '<p>No published templates.</p>'}`;
+  content!.append(section);
+  templates.forEach((t, i) =>
+    act(`takedown-${i}`, async () => {
+      const reason = (
+        document.getElementById(`takedown-reason-${i}`) as HTMLTextAreaElement
+      ).value.trim();
+      if (!reason) throw new Error('Enter a reason for unpublishing.');
+      await api('/api/admin/takedown', { template_id: t.slug, reason });
+      await reviewPage();
+      say('Template unpublished. The reason is available to the creator in Submissions.');
     }),
   );
 }
@@ -314,7 +421,7 @@ function showInspection(detail: Inspection, reviewing: boolean) {
         ]),
       );
       const note = (document.getElementById('review-note') as HTMLTextAreaElement).value;
-      await api('/api/review/decision', {
+      await api(`${reviewApi}/decision`, {
         template_id: detail.slug,
         version: detail.version,
         decision,
@@ -332,15 +439,35 @@ function showInspection(detail: Inspection, reviewing: boolean) {
           : 'Feedback sent. The template is back in the creator’s drafts.',
       );
     });
-  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  panel.scrollIntoView({
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    block: 'start',
+  });
 }
 async function start() {
-  say('Loading your account…');
+  say(
+    root!.dataset.product === 'submissions' ? 'Loading your submissions…' : 'Loading your account…',
+  );
   try {
     const account = await api<Account>('/api/account');
     say('');
-    if (root!.dataset.product === 'upload') upload(account);
-    else if (root!.dataset.product === 'review') await reviewPage();
+    if (root!.dataset.product === 'admin' && account.user.role !== 'admin') {
+      content!.textContent = 'Not authorized.';
+      return;
+    }
+    // Skill v2 advertises the claim contract with null. Older API deployments
+    // omit the field, so existing account access survives the staged rollout.
+    if (root!.dataset.product === 'report') await reportPage();
+    else if (account.user.username === null) claimUsername();
+    else if (root!.dataset.product === 'submissions') await submissionsPage();
+    else if (root!.dataset.product === 'upload') upload(account);
+    else if (root!.dataset.product === 'admin') {
+      if (account.user.role !== 'admin') {
+        content!.textContent = 'Not authorized.';
+        return;
+      }
+      await reviewPage();
+    } else if (root!.dataset.product === 'review') await reviewPage();
     else accountPage(account);
   } catch (error) {
     if (error instanceof RequestError && error.status === 401) {
@@ -350,13 +477,15 @@ async function start() {
         say('');
         return;
       }
-      content!.innerHTML = `<section class="sign-in-card"><h2>A little something of your own.</h2><p>Sign in to share templates and keep track of your contributions.</p><a class="button" href="/api/auth/login?return_to=${encodeURIComponent(location.pathname)}">Continue with Google</a><p class="micro">Browsing and copying templates is always open.</p></section>`;
+      content!.innerHTML = `<a class="button" href="/api/auth/login?return_to=${encodeURIComponent(location.pathname)}">Continue with Google</a>`;
       say('');
     } else {
       say(
-        error instanceof RequestError && error.status === 403
-          ? 'This page is available to reviewers only.'
-          : 'Could not load your account. Please try again.',
+        error instanceof RequestError &&
+          error.status === 403 &&
+          ['review', 'admin'].includes(root!.dataset.product!)
+          ? 'Not authorized.'
+          : 'Could not load this page. Please try again.',
       );
     }
   }

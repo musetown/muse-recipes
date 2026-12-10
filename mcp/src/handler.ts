@@ -188,7 +188,7 @@ export function createMcpHandler(deps: Deps) {
             throw new RpcError(-32602, 'Invalid clientInfo.');
           return result({
             protocolVersion: PROTOCOL,
-            serverInfo: { name: 'ohhana', version: '2.0.0' },
+            serverInfo: { name: 'ohhana', title: 'Ohhana', version: '2.0.0' },
             capabilities: {
               tools: { listChanged: false },
               resources: { listChanged: false, subscribe: false },
