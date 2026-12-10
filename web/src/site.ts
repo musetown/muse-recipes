@@ -1,5 +1,6 @@
 import './rating';
 import './product';
+import './carousel';
 import { copyPrompt } from './copy';
 import { selectCards, type SearchCard } from './browse';
 
@@ -11,19 +12,21 @@ const grid = document.querySelector<HTMLElement>('#recipe-grid');
 if (search && grid) {
   const elements = [...grid.querySelectorAll<HTMLElement>('[data-card]')];
   const cards = elements.map((element) => JSON.parse(element.dataset.card!) as SearchCard);
-  const chips = [...document.querySelectorAll<HTMLButtonElement>('[data-category]')];
-  let category = '';
   const update = (save: boolean) => {
     const selected = selectCards(cards, {
       query: search.value,
-      category,
+      category: '',
       tag: '',
       sort: 'popular',
     });
     for (const element of elements) element.hidden = true;
     for (const card of selected) elements[cards.indexOf(card)]!.hidden = false;
-    for (const chip of chips)
-      chip.setAttribute('aria-pressed', String(chip.dataset.category === category));
+    const shelves = document.getElementById('discovery-shelves');
+    if (shelves) {
+      const searching = !!search.value.trim();
+      shelves.hidden = searching;
+      document.getElementById('search-results')!.hidden = !searching;
+    }
     const count = document.getElementById('result-count');
     if (count)
       count.textContent = `${selected.length} ${selected.length === 1 ? 'template' : 'templates'}`;
@@ -32,27 +35,17 @@ if (search && grid) {
     if (save) {
       const params = new URLSearchParams();
       if (search.value) params.set('q', search.value);
-      if (category) params.set('category', category);
       history.replaceState(null, '', `${location.pathname}${params.size ? `?${params}` : ''}`);
     }
   };
   const restore = () => {
     const params = new URLSearchParams(location.search);
     search.value = params.get('q') ?? '';
-    category = chips.some((chip) => chip.dataset.category === params.get('category'))
-      ? params.get('category')!
-      : '';
     update(false);
   };
   search.addEventListener('input', () => update(true));
-  for (const chip of chips)
-    chip.addEventListener('click', () => {
-      category = chip.dataset.category ?? '';
-      update(true);
-    });
   document.getElementById('clear-search')?.addEventListener('click', () => {
     search.value = '';
-    category = '';
     update(true);
     search.focus();
   });
