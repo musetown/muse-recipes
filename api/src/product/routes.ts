@@ -1,0 +1,67 @@
+import type { APIGatewayProxyEventV2 } from 'aws-lambda';
+import { authorizeApi } from '@muse-recipes/auth/middleware';
+import type { Guard } from '@muse-recipes/auth/guard';
+import { creatorId, type Products } from './service';
+import { CatalogError } from '../catalog/model';
+import { object, slugOf, versionOf } from '../catalog/service';
+export async function productRoute(
+  event: APIGatewayProxyEventV2,
+  deps: { guard: () => Guard; issuer: string; products: Products },
+) {
+  const path = event.rawPath,
+    method = event.requestContext.http.method;
+  const reviewer = path.startsWith('/api/review');
+  const principal = await authorizeApi(
+    deps.guard(),
+    deps.issuer,
+    { method, headers: event.headers, cookies: event.cookies },
+    {
+      scope:
+        method === 'GET' || path.startsWith('/api/account') ? 'recipes:read' : 'recipes:create',
+      role: reviewer ? 'reviewer' : 'user',
+    },
+  );
+  const service = deps.products;
+  const bytes = event.isBase64Encoded
+    ? Buffer.from(event.body ?? '', 'base64').toString('utf8')
+    : (event.body ?? '{}');
+  if (Buffer.byteLength(bytes) > 4.1 * 1024 * 1024)
+    throw new CatalogError(413, 'too_large', 'Use a direct S3 upload for large bundles.');
+  let input;
+  try {
+    input = object(JSON.parse(bytes));
+  } catch {
+    throw new CatalogError(400, 'invalid_json', 'Send a JSON object.');
+  }
+  if (path === '/api/account' && method === 'GET') {
+    const profile = await service.active(principal.sub);
+    return {
+      user: {
+        name: profile.name,
+        email: profile.email,
+        role: principal.role,
+        public_creator_id: creatorId(principal.sub),
+      },
+      ...(await service.myTemplates(principal)),
+    };
+  }
+  if (path === '/api/account/export' && method === 'GET') return service.exportDownload(principal);
+  if (path === '/api/account/delete' && method === 'POST') {
+    if (input.confirm !== 'DELETE')
+      throw new CatalogError(400, 'confirmation', 'Type DELETE to confirm account deletion.');
+    return service.deleteAccount(principal);
+  }
+  if (path === '/api/uploads/presign' && method === 'POST')
+    return service.prepare(principal, input);
+  if (path === '/api/uploads/complete' && method === 'POST')
+    return service.upload(principal, input, input.template_id !== undefined);
+  if (path === '/api/my/templates' && method === 'GET') return service.myTemplates(principal);
+  if (path === '/api/my/templates/submit' && method === 'POST')
+    return service.submit(principal, input);
+  if (path === '/api/review' && method === 'GET') return service.reviewQueue(principal);
+  if (path === '/api/review/decision' && method === 'POST') return service.review(principal, input);
+  const detail = /^\/api\/(my\/templates|review)\/([^/]+)\/([^/]+)$/.exec(path);
+  if (detail && method === 'GET')
+    return service.inspect(principal, slugOf(detail[2]), versionOf(detail[3]), reviewer);
+  throw new CatalogError(404, 'not_found', 'Endpoint not found.');
+}

@@ -1,3 +1,7 @@
+import { pageAssets, recipePage, marketplacePage } from '../product/pages';
+import { runtimeProducts } from '../product/runtime';
+import { productRoute } from '../product/routes';
+import { ValidationError, type Products } from '../product/service';
 import type { APIGatewayProxyEventV2, Context } from 'aws-lambda';
 import { AuthError, wwwAuthenticate } from '@muse-recipes/auth/guard';
 import { authorizeApi } from '@muse-recipes/auth/middleware';
@@ -10,6 +14,8 @@ import { json } from '../lib/response';
 
 interface Deps {
   catalog: Catalog;
+  products?: Products;
+  pageAssets?: () => Promise<string>;
   guard: () => Guard;
   issuer: string;
   log: (entry: Record<string, unknown>) => void;
@@ -20,6 +26,32 @@ export function createApiHandler(deps: Deps) {
     const started = Date.now();
     try {
       const path = event.rawPath;
+      if (
+        (path.startsWith('/recipe/') ||
+          ['/', '/browse', '/browse/', '/index.html'].includes(path)) &&
+        deps.pageAssets &&
+        event.requestContext.http.method === 'GET'
+      ) {
+        await throttle(deps.catalog.store, event.requestContext.http.sourceIp, undefined);
+        const body = await (path.startsWith('/recipe/') ? recipePage : marketplacePage)(
+          deps.catalog,
+          path === '/index.html' ? '/' : path.replace(/\/$/, '') || '/',
+          await deps.pageAssets(),
+        );
+        status = 200;
+        return {
+          statusCode: 200,
+          headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
+          body,
+        };
+      }
+      if (/^\/api\/(account|uploads|my|review)(\/|$)/.test(path) && deps.products) {
+        return json(
+          (status = 200),
+          context.awsRequestId,
+          await productRoute(event, { ...deps, products: deps.products }),
+        );
+      }
       const detail = /^\/api\/templates\/([^/]+)$/.exec(path);
       if (path !== '/api/templates' && !detail)
         return json((status = 404), context.awsRequestId, { error: 'not_found' });
@@ -71,6 +103,7 @@ export function createApiHandler(deps: Deps) {
         const response = json((status = error.status), context.awsRequestId, {
           error: error.code,
           message: error.message,
+          ...(error instanceof ValidationError ? { findings: error.findings } : {}),
         });
         return {
           ...response,
@@ -82,12 +115,12 @@ export function createApiHandler(deps: Deps) {
       }
       return json((status = 500), context.awsRequestId, {
         error: 'internal_error',
-        message: 'Unable to read the catalog.',
+        message: 'Unable to complete the request.',
       });
     } finally {
       // No path, query, identity, payload or dependency error can enter logs.
       deps.log({
-        event: 'api.read',
+        event: 'api.request',
         requestId: context.awsRequestId,
         status,
         durationMs: Date.now() - started,
@@ -98,6 +131,8 @@ export function createApiHandler(deps: Deps) {
 export const handler = (event: APIGatewayProxyEventV2, context: Context) =>
   createApiHandler({
     catalog: runtimeCatalog(),
+    pageAssets,
+    products: runtimeProducts(),
     guard: runtimeGuard,
     issuer: process.env.AUTH_ISSUER ?? 'https://muse-recipes.com',
     log: (entry) => (entry.status === 500 ? console.error(entry) : console.info(entry)),

@@ -15,10 +15,10 @@ export function wwwRedirectFunctionCode(options: { apex: string; www: string }):
     // S3 REST origins do not resolve directory indexes. Rewrite only public
     // page routes; never rewrite API, MCP, OAuth metadata or user assets.
     if (host === ${JSON.stringify(options.apex)} &&
-        (/^\\/(browse|start|status)\\/?$/.test(request.uri) ||
-         /^\\/recipe\\/[a-z0-9]+(-[a-z0-9]+)*\\/?$/.test(request.uri))) {
+        /^\\/(start|status|upload|account|review)\\/?$/.test(request.uri)) {
       request.uri = request.uri.replace(/\\/$/, '') + '/index.html';
     }
+    if (host === ${JSON.stringify(options.apex)} && request.uri === '/browse/') request.uri = '/browse';
     return request;
   }
 

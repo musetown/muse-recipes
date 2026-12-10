@@ -31,6 +31,7 @@ export interface Version {
   version: string;
   manifest: Manifest;
   masterPrompt: string;
+  assetPrefix?: string;
 }
 export interface Profile {
   sub: string;

@@ -1,3 +1,5 @@
+import { runtimeProducts } from '@muse-recipes/api/product-runtime';
+import { creatorId, ValidationError, type Products } from '@muse-recipes/api/products';
 import type {
   Context,
   LambdaFunctionURLEvent,
@@ -14,6 +16,7 @@ import { DEFERRED_TOOLS, TOOLS } from './tools';
 export const PROTOCOL = '2025-06-18';
 interface Deps {
   catalog: Catalog;
+  products?: Products;
   guard: () => Guard;
   issuer: string;
   log: (entry: Record<string, unknown>) => void;
@@ -94,7 +97,7 @@ export function createMcpHandler(deps: Deps) {
       const body = event.isBase64Encoded
         ? Buffer.from(event.body ?? '', 'base64').toString('utf8')
         : (event.body ?? '');
-      if (Buffer.byteLength(body) > 64 * 1024)
+      if (Buffer.byteLength(body) > 4.1 * 1024 * 1024)
         throw new RpcError(-32600, 'Request is too large.', 413);
       let parsed: unknown;
       try {
@@ -170,10 +173,10 @@ export function createMcpHandler(deps: Deps) {
             throw new RpcError(-32602, 'Invalid clientInfo.');
           return result({
             protocolVersion: PROTOCOL,
-            serverInfo: { name: 'muse-recipes', version: '0.3.0' },
+            serverInfo: { name: 'muse-recipes', version: '0.5.0' },
             capabilities: { tools: { listChanged: false } },
             instructions:
-              'Read tools only. Use MCP 2025-06-18; upgrade if unsupported. Sessions are stateless and not resumable.',
+              'Browse templates, upload validated drafts and submit them for human review. Use MCP 2025-06-18; upgrade if unsupported. Sessions are stateless and not resumable.',
           });
         }
         case 'ping':
@@ -194,7 +197,23 @@ export function createMcpHandler(deps: Deps) {
               if (Object.keys(args).length)
                 throw new RpcError(-32602, 'whoami takes no arguments.');
               if (!principal) throw new AuthError('missing_token');
-              value = await deps.catalog.whoami(principal.sub);
+              value = {
+                ...(await deps.catalog.whoami(principal.sub)),
+                public_creator_id: creatorId(principal.sub),
+              };
+              break;
+            case 'upload_template':
+            case 'update_template':
+            case 'submit_template':
+            case 'my_templates':
+              if (!principal) throw new AuthError('missing_token');
+              if (!deps.products) throw new Error('Product service missing');
+              value =
+                tool === 'my_templates'
+                  ? await deps.products.myTemplates(principal)
+                  : tool === 'submit_template'
+                    ? await deps.products.submit(principal, args)
+                    : await deps.products.upload(principal, args, tool === 'update_template');
               break;
             case 'check_for_updates':
               value = await deps.catalog.updates(args);
@@ -223,6 +242,12 @@ export function createMcpHandler(deps: Deps) {
       if (error instanceof RateLimitError)
         return failure(429, -32000, error.message, { 'retry-after': String(error.retryAfter) });
       if (error instanceof RpcError) return failure(error.status, error.code, error.message);
+      if (error instanceof ValidationError)
+        return result({
+          isError: true,
+          content: [{ type: 'text', text: error.message }],
+          structuredContent: { error: error.code, findings: error.findings },
+        });
       if (error instanceof CatalogError) {
         if (error.status === 400) return failure(400, -32602, error.message);
         if (error.status === 401)
@@ -246,6 +271,7 @@ export function createMcpHandler(deps: Deps) {
 export const handler = (event: LambdaFunctionURLEvent, context: Context) =>
   createMcpHandler({
     catalog: runtimeCatalog(),
+    products: runtimeProducts(),
     guard: runtimeGuard,
     issuer: process.env.AUTH_ISSUER ?? 'https://muse-recipes.com',
     log: (entry) => (entry.status === 500 ? console.error(entry) : console.info(entry)),

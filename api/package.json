@@ -10,9 +10,12 @@
     "seed": "tsx seed/main.ts"
   },
   "dependencies": {
-    "@muse-recipes/auth": "*",
     "@aws-sdk/client-dynamodb": "^3.1187.0",
+    "@aws-sdk/client-s3": "^3.1188.0",
     "@aws-sdk/lib-dynamodb": "^3.1187.0",
+    "@aws-sdk/s3-presigned-post": "^3.1188.0",
+    "@aws-sdk/s3-request-presigner": "^3.1188.0",
+    "@muse-recipes/auth": "*",
     "@muse-recipes/template-spec": "*"
   },
   "devDependencies": {
@@ -24,6 +27,8 @@
     "./model": "./src/catalog/model.ts",
     "./store": "./src/catalog/store.ts",
     "./runtime": "./src/catalog/runtime.ts",
-    "./rate-limit": "./src/catalog/rate-limit.ts"
+    "./rate-limit": "./src/catalog/rate-limit.ts",
+    "./products": "./src/product/service.ts",
+    "./product-runtime": "./src/product/runtime.ts"
   }
 }

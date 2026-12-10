@@ -1076,3 +1076,285 @@ pre {
     padding-inline: 6px;
   }
 }
+
+/* Account and contribution surfaces share the marketplace's quiet typography. */
+.workspace-page {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 35px 0 80px;
+}
+.workspace-page .page-heading {
+  margin: 42px 0 32px;
+}
+.workspace-page .page-heading h1 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  letter-spacing: -0.045em;
+}
+.workspace-page h2 {
+  font-size: 1.3rem;
+  letter-spacing: -0.025em;
+}
+.workspace-page h3 {
+  font-size: 1.05rem;
+}
+.workspace-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 75px;
+  margin-top: 24px;
+}
+.workspace-page p,
+.workspace-note li {
+  line-height: 1.65;
+}
+.workspace-note {
+  padding: 0 0 0 32px;
+  border-left: 1px solid #e8e8e8;
+  color: #606060;
+}
+.workspace-note li {
+  padding: 7px 0;
+}
+.workspace-note ol {
+  padding-left: 20px;
+}
+.workspace-page label:not(.check-row) {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 550;
+  margin: 22px 0 9px;
+}
+.workspace-page input:not([type='checkbox']),
+.workspace-page select,
+.workspace-page textarea {
+  width: 100%;
+  max-width: 100%;
+  border: 1px solid #ddd;
+  border-radius: 7px;
+  padding: 12px;
+  background: white;
+  color: #222;
+  font: inherit;
+}
+.workspace-page .file-drop {
+  margin: 24px 0;
+  border: 1px dashed #bdbdbd;
+  border-radius: 10px;
+  padding: 30px 22px;
+  text-align: center;
+}
+.file-drop strong,
+.file-drop span {
+  display: block;
+  margin-bottom: 10px;
+}
+.file-drop span {
+  color: #777;
+  font-weight: 400;
+  font-size: 0.82rem;
+}
+.file-drop input {
+  font-size: 0.8rem !important;
+  border: 0 !important;
+}
+.check-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 0.87rem;
+  line-height: 1.5;
+  margin: 17px 0;
+}
+.check-row input {
+  margin-top: 4px;
+  accent-color: #222;
+}
+.workspace-page .button {
+  font-size: 0.85rem;
+}
+.workspace-page button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.workspace-page details {
+  margin: 24px 0;
+}
+.workspace-page summary {
+  cursor: pointer;
+}
+.break-all {
+  overflow-wrap: anywhere;
+  font-size: 0.78rem;
+}
+#product-status {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.account-intro,
+.section-title,
+.review-row,
+.version-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+.account-intro {
+  padding: 12px 0 35px;
+  border-bottom: 1px solid #e8e8e8;
+}
+.account-intro h2,
+.account-intro p {
+  margin: 6px 0;
+}
+.account-intro p {
+  font-size: 0.9rem;
+  color: #666;
+}
+.account-templates,
+.account-data {
+  padding: 30px 0;
+}
+.template-row,
+.review-row {
+  border-bottom: 1px solid #e8e8e8;
+  padding: 23px 0;
+}
+.version-row {
+  margin: 15px 0;
+  font-size: 0.85rem;
+  flex-wrap: wrap;
+}
+.version-row > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.feedback {
+  font-size: 0.87rem;
+}
+.account-data {
+  border-top: 1px solid #e8e8e8;
+  max-width: 700px;
+}
+.delete-account {
+  padding-top: 20px;
+}
+.delete-account input {
+  max-width: 250px !important;
+  margin-right: 10px;
+}
+.empty-account,
+.sign-in-card {
+  padding: 40px 0;
+}
+.sign-in-card {
+  max-width: 500px;
+}
+.empty-account p,
+.sign-in-card p {
+  color: #666;
+}
+.validation {
+  margin: 25px 0;
+  padding: 18px;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.validation ul {
+  padding-left: 18px;
+}
+.inspection {
+  border-top: 1px solid #ddd;
+  margin-top: 40px;
+  padding-top: 28px;
+  scroll-margin-top: 30px;
+}
+.review-shots {
+  display: flex;
+  gap: 15px;
+  overflow-x: auto;
+  margin: 25px 0;
+}
+.review-shots img {
+  width: 270px;
+  max-height: 350px;
+  object-fit: contain;
+  border: 1px solid #eee;
+  border-radius: 6px;
+}
+.file-lines {
+  background: #fafafa;
+  border: 1px solid #eee;
+  padding: 18px 18px 18px 55px;
+  max-height: 400px;
+  overflow: auto;
+  font: 0.75rem/1.6 monospace;
+}
+.file-lines li {
+  padding-left: 8px;
+}
+.file-lines button,
+.file-lines code {
+  border: 0;
+  background: none;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: left;
+  padding: 0;
+  color: #444;
+}
+.file-lines button:hover {
+  background: #eee;
+}
+.review-form {
+  max-width: 700px;
+}
+.review-form fieldset {
+  border: 0;
+  padding: 24px 0;
+}
+.review-form legend {
+  padding-top: 28px;
+  font-weight: 600;
+}
+.review-form .actions {
+  margin-top: 25px;
+  flex-wrap: wrap;
+}
+@media (max-width: 700px) {
+  .workspace-page {
+    padding-top: 20px;
+  }
+  .workspace-page .page-heading {
+    margin: 30px 0 25px;
+  }
+  .workspace-columns {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  .workspace-note {
+    padding: 25px 0 0;
+    border-left: 0;
+    border-top: 1px solid #eee;
+  }
+  .account-intro {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .review-row {
+    gap: 12px;
+  }
+  .review-row .button {
+    padding: 10px;
+  }
+  .delete-account .button {
+    margin-top: 12px;
+  }
+  .workspace-page .actions {
+    flex-wrap: wrap;
+  }
+}

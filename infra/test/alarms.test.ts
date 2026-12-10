@@ -130,7 +130,14 @@ describe('Alarms', () => {
       Threshold: 0,
     });
     expect(inputs(a)).toEqual(
-      [apiFunctionId, mcpFunctionId, authFunctionId].map((id) => ({
+      [
+        apiFunctionId,
+        mcpFunctionId,
+        authFunctionId,
+        Object.entries(resourcesOf(main, 'AWS::Lambda::Function')).find(
+          ([, f]) => f.Properties.FunctionName === 'muse-recipes-prod-account-purge',
+        )?.[0],
+      ].map((id) => ({
         namespace: 'AWS/Lambda',
         metric: 'Throttles',
         dimensions: { FunctionName: { Ref: id } },

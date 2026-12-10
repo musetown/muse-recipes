@@ -21,7 +21,10 @@ export function recipePages(): Plugin {
         void (async () => {
           const path =
             new URL(request.url ?? '/', 'http://localhost').pathname.replace(/\/$/, '') || '/';
-          if (!['/browse', '/start', '/status'].includes(path) && !path.startsWith('/recipe/'))
+          if (
+            !['/browse', '/start', '/status', '/upload', '/account', '/review'].includes(path) &&
+            !path.startsWith('/recipe/')
+          )
             return next();
           try {
             const data = await snapshot();
@@ -49,6 +52,11 @@ export function recipePages(): Plugin {
           .map((match) => match[0])
           .join('');
         if (!assets.includes('/static/')) throw new Error('Missing hashed page assets.');
+        this.emitFile({
+          type: 'asset',
+          fileName: 'page-assets.json',
+          source: JSON.stringify({ assets }),
+        });
         for (const path of routes(data).filter((path) => path !== '/')) {
           this.emitFile({
             type: 'asset',

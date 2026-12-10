@@ -49,8 +49,18 @@ export interface Report {
   manifest?: Manifest;
 }
 
-export const SCHEMA_PATH = new URL('../../schema/template-1.0.json', import.meta.url);
-export const SKILL_PATH = new URL('../../skill/skill.md', import.meta.url);
+export const SCHEMA_PATH = new URL(
+  process.env.TEMPLATE_SPEC_ROOT
+    ? `file://${process.env.TEMPLATE_SPEC_ROOT}/schema/template-1.0.json`
+    : '../../schema/template-1.0.json',
+  import.meta.url,
+);
+export const SKILL_PATH = new URL(
+  process.env.TEMPLATE_SPEC_ROOT
+    ? `file://${process.env.TEMPLATE_SPEC_ROOT}/skill/skill.md`
+    : '../../skill/skill.md',
+  import.meta.url,
+);
 
 const KB = 1024;
 const MB = 1024 * KB;

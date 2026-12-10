@@ -104,7 +104,7 @@ describe('M4B community marketplace', () => {
     expect(home.match(/type="search"/g)).toHaveLength(1);
     expect(home).not.toMatch(/<form|<select/);
     expect(home).toContain('Contribute a template');
-    expect(home).toContain('/api/auth/login?return_to=%2Fbrowse');
+    expect(home).toContain('/account');
     expect(home).toContain('class="card-link"');
     expect(home).toContain('0 reviews');
   });

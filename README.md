@@ -14,7 +14,7 @@ A person shares a Muse Space as a reusable template. Another person pastes one p
 
 ## Status
 
-**M4B — community marketplace redesign, not deployed.** Home and browse share a minimal white template shelf with instant search. Detail pages lead with screenshots, then the creator, usage, customization and reviews. M5 is paused on its separate branch. The existing preview deployment is managed by the conductor; this branch does not merge or deploy it. Local builds use canonical Recipe #1 with its screenshot and fresh-paste gates clearly marked. Remaining milestones are in `DESIGN.md` §5.
+**M5 — accounts, upload and human review, not deployed.** Rebased onto M4B (`da21222`, PR #8), which the operator reports is live at muse-recipes.com. This branch preserves that minimalist design and adds `/upload`, `/account`, `/review`, authenticated API/MCP writes, owner-only drafts, reviewer feedback, export, and a scheduled 30-day account purge. It does not merge or deploy. Local preview builds still show canonical Recipe #1; production routes read only the published catalog. Remaining milestones are in `DESIGN.md` §5.
 
 M1 is not finished. Two of its acceptance criteria are open, and both are launch gates:
 
@@ -28,10 +28,10 @@ M2's own acceptance criteria (`DESIGN.md` §5) are all about the deployed site, 
 | Path                 | What it is                                                         | State                                              |
 | -------------------- | ------------------------------------------------------------------ | -------------------------------------------------- |
 | `infra/`             | AWS CDK app (TypeScript): three stacks, `us-west-1` + `us-east-1`  | All of M2's infrastructure, with tests. Not deployed |
-| `web/`               | Static frontend (Vite)                                             | Static home, browse, recipe, start/status and MCP consent pages; site deploy script |
+| `web/`               | Static frontend (Vite)                                             | M4B renderer + upload/account/review shells; live catalog SSR; local static previews |
 | `auth/` | Google sign-in, our JWT sessions, OAuth server and shared middleware | Mocked flow tests; not live |
-| `api/`               | REST API Lambdas                                                   | Public template list/detail handlers; mocked DynamoDB tests    |
-| `mcp/`               | MCP server Lambda                                                  | Four Streamable HTTP read tools; OAuth guards and mocked tests      |
+| `api/`               | REST API Lambdas                                                   | Catalog + product writes/review/account lifecycle; mocked DynamoDB/S3 tests    |
+| `mcp/`               | MCP server Lambda                                                  | Eight Streamable HTTP tools, including private bundle upload/update/submit/status      |
 | `template-spec/`     | The `.mrec` format: schema, lint rules, CLI, Skill                 | Format 1.0, with tests                             |
 | `templates/`         | Shipped templates, starting with Recipe #1 apartment-gym-workout   | Recipe #1, a draft: no screenshots, not verified   |
 | `.github/workflows/` | `ci.yml` (every PR)                                                | `deploy.yml` arrives in M7                         |
@@ -272,3 +272,18 @@ Same as VibeSplit: Claude builds, Codex audits/reviews, Yash merges.
 - Finish a milestone's acceptance criteria (`DESIGN.md` §5) before starting the next.
 
 GitHub: `musetown/muse-recipes`. Domain: muse-recipes.com.
+
+
+## M5 contribution and account flow (not deployed)
+
+1. Sign in at `/account`. Copy the public creator ID into `manifest.author.muse_account_id` when preparing a bundle. Use `muse-recipe build` and `validate`; the server uses the identical validator.
+2. At `/upload`, choose a new template or an owned template revision, select the `.mrec`, and save a private draft. A validation failure names the offending fields. Send the saved draft for review explicitly.
+3. Yash's operator-assigned reviewer account opens `/review`, reads the files/screenshots, and approves with all checklist items checked, requests changes with line comments, or rejects with a reason and note. No automatic approval. The creator sees every decision in Account and MCP `my_templates`.
+4. Approval immediately exposes the version in public API/MCP and the same M4B marketplace/detail renderer. Existing published versions remain live while updates are reviewed. Failed publication copies can be retried by approving the same `publishing` version.
+5. Account offers a JSON export and explicit `DELETE` confirmation. Deactivation is immediate; the hourly worker purges after 30 days and applies the displayed Former creator/low-use unpublication rule.
+
+MCP: `upload_template({bundle_base64})` for small bundles; otherwise `upload_template({action:"prepare",bytes})`, POST the file with the returned signed S3 form fields, then `upload_template({upload_id})`. Update uses the same flow with `update_template` and `template_id`. Call `submit_template({template_id,version})` separately. Requires `recipes:create`; `my_templates` requires `recipes:read`. `whoami.public_creator_id` supplies the author ID. No draft payload is ever returned by public `get_template`.
+
+Future deployment changes: API/MCP code and permissions, packaged CLI schema/skill, direct-upload CORS/CSP, marketplace/detail routes through the API, three static account/contribution shells, and the hourly account-purge function. Upload the new web build (including `page-assets.json` and hashed assets) before enabling the new public-page routes. No secrets, Google client changes, identity pools, role promotions, catalog seeds or real submissions are part of this PR. The current canonical Recipe #1 remains blocked by missing screenshots/fresh-paste verification and will not appear in the live catalog until genuinely reviewed.
+
+Post-deploy checks still required: Google cookie refresh/sign-out; direct 25 MiB S3 upload and validation errors; owner/reviewer isolation; real approval and current public pages/MCP; export and a controlled purge exercise; CORS/CSP in production; and review of desktop/mobile screenshots. Local screenshots use fictional fixtures, not real accounts or a live deployment. The M5 screenshot directory is `/home/hatch/workspace/muse-recipes/m5-screenshots/` (outside git).

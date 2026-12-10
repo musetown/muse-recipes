@@ -1,5 +1,8 @@
 import {
   Annotations,
+  Duration,
+  aws_events as events,
+  aws_events_targets as eventTargets,
   CfnOutput,
   CfnParameter,
   Stack,
@@ -13,7 +16,7 @@ import { Construct } from 'constructs';
 import { Alarms } from './alarms';
 import { ENV, PARAMETERS } from '@muse-recipes/auth/config';
 import { Auth, GOOGLE_REDIRECT_URI, SIGN_IN_URL } from './auth';
-import { Backend } from './backend';
+import { Backend, nodeFunction } from './backend';
 import { BudgetAlerts } from './budget-alerts';
 import { PROJECT_TAG, SITE_URL } from './config';
 import { Database } from './database';
@@ -34,7 +37,7 @@ export interface MuseRecipesProdStackProps extends StackProps {
 /**
  * The production stack (DESIGN.md §3): everything regional, in us-west-1, plus
  * the CloudFront distribution and its DNS records. M2 is infrastructure and
- * auth plus the M3 API/MCP read handlers; product writes are deferred.
+ * auth, catalog and M5 account/upload/review handlers.
  *
  * Auth is our own (DESIGN.md §3.6, Dec 9), with no paid user pool. The Google OAuth client
  * ID is a CloudFormation parameter, passed on the first deploy and remembered.
@@ -65,10 +68,43 @@ export class MuseRecipesProdStack extends Stack {
       table: database.table,
       googleClientId: googleClientId.valueAsString,
     });
+    const purge = nodeFunction(this, 'AccountPurge', {
+      functionName: 'muse-recipes-prod-account-purge',
+      description: 'Complete account deletion after the 30-day grace period',
+      entry: 'api/src/product/runtime.ts',
+      productResources: true,
+      timeoutSeconds: 300,
+      environment: {
+        TABLE_NAME: database.table.tableName,
+        ASSETS_BUCKET: storage.assetsBucket.bucketName,
+      },
+    });
+    new events.Rule(this, 'AccountPurgeSchedule', {
+      schedule: events.Schedule.rate(Duration.hours(1)),
+      targets: [new eventTargets.LambdaFunction(purge, { retryAttempts: 2 })],
+    });
     // The API and MCP guards can verify tokens and read current roles/sessions.
-    // They cannot read Google's secret or mutate auth/product records; rate counters are the only writes.
+    // Product writes are scoped by partition family and object prefix; Google's secret remains auth-only.
     for (const fn of [backend.apiFunction, backend.mcpFunction]) {
+      const isApi = fn === backend.apiFunction;
       fn.addEnvironment(ENV.issuer, SITE_URL);
+      fn.addEnvironment('ASSETS_BUCKET', storage.assetsBucket.bucketName);
+      fn.addToRolePolicy(
+        new iam.PolicyStatement({
+          actions: ['s3:GetObject', 's3:PutObject'],
+          resources: [
+            'drafts/*',
+            'private/templates/*',
+            ...(isApi ? ['private/accounts/*'] : []),
+          ].map((prefix) => storage.assetsBucket.arnForObjects(prefix)),
+        }),
+      );
+      fn.addToRolePolicy(
+        new iam.PolicyStatement({
+          actions: ['s3:GetObject'],
+          resources: [storage.assetsBucket.arnForObjects('private/retained/*')],
+        }),
+      );
       fn.addEnvironment(ENV.tableName, database.table.tableName);
       fn.addEnvironment(ENV.signingKeyParameter, PARAMETERS.signingKey);
       fn.addToRolePolicy(
@@ -80,14 +116,33 @@ export class MuseRecipesProdStack extends Stack {
       fn.addToRolePolicy(
         new iam.PolicyStatement({
           actions: ['dynamodb:Query'],
-          resources: [`${database.table.tableArn}/index/GSI1`],
+          resources: [
+            database.table.tableArn,
+            ...['GSI1', 'GSI2', ...(isApi ? ['GSI3'] : [])].map(
+              (index) => `${database.table.tableArn}/index/${index}`,
+            ),
+          ],
         }),
       );
       fn.addToRolePolicy(
         new iam.PolicyStatement({
-          actions: ['dynamodb:UpdateItem'],
+          actions: [
+            'dynamodb:PutItem',
+            'dynamodb:UpdateItem',
+            'dynamodb:DeleteItem',
+            'dynamodb:ConditionCheckItem',
+          ],
           resources: [database.table.tableArn],
-          conditions: { 'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['RATE#*'] } },
+          conditions: {
+            'ForAllValues:StringLike': {
+              'dynamodb:LeadingKeys': [
+                'RATE#*',
+                'USER#*',
+                'TEMPLATE#*',
+                ...(isApi ? ['DELETION#*'] : []),
+              ],
+            },
+          },
         }),
       );
       fn.addToRolePolicy(
@@ -99,6 +154,58 @@ export class MuseRecipesProdStack extends Stack {
         }),
       );
     }
+    backend.apiFunction.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['s3:PutObject'],
+        resources: [storage.assetsBucket.arnForObjects('assets/templates/*')],
+      }),
+    );
+    backend.apiFunction.addEnvironment('SITE_BUCKET', storage.siteBucket.bucketName);
+    backend.apiFunction.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['s3:GetObject'],
+        resources: [storage.siteBucket.arnForObjects('page-assets.json')],
+      }),
+    );
+    purge.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['dynamodb:GetItem', 'dynamodb:Query', 'dynamodb:PutItem', 'dynamodb:DeleteItem'],
+        resources: [database.table.tableArn],
+        conditions: {
+          'ForAllValues:StringLike': {
+            'dynamodb:LeadingKeys': ['USER#*', 'TEMPLATE#*', 'DELETION#*'],
+          },
+        },
+      }),
+    );
+    purge.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['dynamodb:Query'],
+        resources: ['GSI2', 'GSI3'].map((index) => `${database.table.tableArn}/index/${index}`),
+        conditions: {
+          'ForAllValues:StringLike': {
+            'dynamodb:LeadingKeys': ['DELETION#pending', 'OWNER#*', 'ACTOR#*'],
+          },
+        },
+      }),
+    );
+    purge.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['s3:GetObject', 's3:PutObject', 's3:DeleteObject', 's3:DeleteObjectVersion'],
+        resources: ['drafts/*', 'private/*', 'assets/templates/*'].map((prefix) =>
+          storage.assetsBucket.arnForObjects(prefix),
+        ),
+      }),
+    );
+    purge.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['s3:ListBucketVersions'],
+        resources: [storage.assetsBucket.bucketArn],
+        conditions: {
+          StringLike: { 's3:prefix': ['drafts/*', 'private/*', 'assets/templates/*'] },
+        },
+      }),
+    );
     const edge = new Edge(this, 'Edge', {
       certificate: props.certificate,
       hostedZone: props.hostedZone,
@@ -112,7 +219,7 @@ export class MuseRecipesProdStack extends Stack {
     const alarms = new Alarms(this, 'Alarms', {
       httpApi: backend.httpApi,
       mcpFunction: backend.mcpFunction,
-      functions: [backend.apiFunction, backend.mcpFunction, auth.function],
+      functions: [backend.apiFunction, backend.mcpFunction, auth.function, purge],
       table: database.table,
       alertEmail: props.alertEmail,
     });

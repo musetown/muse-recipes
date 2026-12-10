@@ -1,3 +1,4 @@
+import { productShell } from './product';
 import { categories, type SearchCard } from '../src/browse';
 import type { Entry, Recipe, Snapshot } from './catalog';
 
@@ -44,7 +45,7 @@ function placeholder(r: Recipe) {
   return `<div class="template-placeholder"><span class="placeholder-label">${escape(categories[r.category] ?? r.category)}</span><strong>${escape(r.title)}</strong><span class="placeholder-caption">Screenshots coming soon</span></div>`;
 }
 function safeImage(url: string) {
-  return /^\/assets\/templates\/[a-z0-9-]+\/\d+\.\d+\.\d+\/assets\/screenshots\/[a-z0-9-]+\.(png|webp)$/.test(
+  return /^\/assets\/templates\/[a-z0-9-]+\/\d+\.\d+\.\d+\/(?:[a-f0-9]{32}\/)?assets\/screenshots\/[a-z0-9-]+\.(png|webp)$/.test(
     url,
   )
     ? url
@@ -93,7 +94,7 @@ function browse(snapshot: Snapshot) {
     <noscript><p class="notice">All templates are shown below. Enable JavaScript for instant search.</p></noscript>
     <div id="recipe-grid" class="recipe-grid">${snapshot.entries.map((entry) => card(entry, snapshot.source === 'preview')).join('')}</div><div id="empty-results" class="empty" ${snapshot.entries.length ? 'hidden' : ''}><h2>No templates found.</h2><p>Try another search, or share the first of its kind.</p><button id="clear-search" class="plain" type="button">Clear search</button></div>
     ${snapshot.source === 'preview' ? '<p class="collection-note">Our first community template is in preview. Screenshots and build verification are still to come.</p>' : ''}
-    <section class="contribute-strip"><div><h2>Made a great Muse Space?</h2><p>Share it as a template with the community.</p></div><a class="button secondary" href="/start#contribute">Contribute a template <span aria-hidden="true">↗</span></a></section>`;
+    <section class="contribute-strip"><div><h2>Made a great Muse Space?</h2><p>Share it as a template with the community.</p></div><a class="button secondary" href="/upload">Contribute a template <span aria-hidden="true">↗</span></a></section>`;
 }
 function numberedSpec(r: Recipe) {
   const s = r.spec;
@@ -163,7 +164,7 @@ function detail(r: Recipe, preview: boolean) {
     <aside class="recipe-aside"><h2>Template information</h2><dl><div><dt>Created by</dt><dd>${escape(r.author.display_name)}</dd></div><div><dt>Version</dt><dd>${escape(r.version)}</dd></div><div><dt>Updated</dt><dd>${escape(date(r.updated_at))}</dd></div><div><dt>Category</dt><dd>${escape(categories[r.category] ?? r.category)}</dd></div><div><dt>Compatibility</dt><dd>Muse ${escape(r.compatibility.muse_min_version)}+</dd></div><div><dt>License</dt><dd>${escape(r.license)}</dd></div></dl><p>Your copy starts empty. Your personal details stay in your Space.</p><details id="report"><summary>Report this template</summary><p>Reporting is not open yet. No report is submitted from this page.</p></details></aside></div>`;
 }
 function start() {
-  return `<div class="start-page"><header class="page-heading"><h1>A template. Your own Space.</h1><p>Connect Muse to discover templates and share what you make.</p></header><ol class="steps"><li><strong>Copy the prompt</strong><span>Everything you need is below.</span></li><li><strong>Paste it into Muse</strong><span>Connect and sign in with Google.</span></li><li><strong>Make something yours</strong><span>Pick a template, or prepare a Space to share.</span></li></ol>${promptBlock(onboarding, 'Connect to Muse Recipes', true)}<section id="contribute" class="contribute-note"><h2>Have a Space to share?</h2><p>Ask Muse to turn it into a reusable template, with your personal data removed and a few questions to make it someone else’s own.</p><p class="micro">Community submissions are coming soon. You can prepare your template now.</p></section><p class="already">Already connected? <a href="/browse">Browse templates</a></p></div>`;
+  return `<div class="start-page"><header class="page-heading"><h1>A template. Your own Space.</h1><p>Connect Muse to discover templates and share what you make.</p></header><ol class="steps"><li><strong>Copy the prompt</strong><span>Everything you need is below.</span></li><li><strong>Paste it into Muse</strong><span>Connect and sign in with Google.</span></li><li><strong>Make something yours</strong><span>Pick a template, or prepare a Space to share.</span></li></ol>${promptBlock(onboarding, 'Connect to Muse Recipes', true)}<section id="contribute" class="contribute-note"><h2>Have a Space to share?</h2><p>Ask Muse to turn it into a reusable template, with your personal data removed and a few questions to make it someone else’s own.</p><p class="micro"><a href="/upload">Upload your template</a> for a human review before it joins the collection.</p></section><p class="already">Already connected? <a href="/browse">Browse templates</a></p></div>`;
 }
 function status(snapshot: Snapshot) {
   return `<div class="start-page"><header class="page-heading"><p class="eyebrow">Service status</p><h1>A clear view<br /><em>of where we are.</em></h1><p class="lede">${snapshot.source === 'preview' ? 'You’re viewing a local preview. Live service health has not been verified.' : 'This page describes the build snapshot. It is not a live health monitor.'}</p></header><section class="health-list" aria-label="Service availability"><div><h2>Recipe pages</h2><p>${snapshot.source === 'preview' ? 'Available in preview · canonical Recipe #1' : 'Generated from the catalog API'}</p></div><div><h2>Muse connection & Google sign-in</h2><p>Live checks pending deployment</p></div><div><h2>Recipe #1 verification</h2><p>Real screenshots and fresh-paste test pending</p></div><div><h2>Installs, downloads & reporting</h2><p>Not available in this preview</p></div></section><section class="detail-section"><h2>Trouble connecting?</h2><p>Paste the full onboarding prompt into a Muse chat. If Muse cannot reach the service, the connection will need to wait until deployment and live checks are complete.</p><div class="actions"><a class="button" href="/start">Back to getting started</a><a class="text-link" href="/browse">Explore the recipes</a></div></section></div>`;
@@ -174,6 +175,9 @@ export function routes(snapshot: Snapshot): string[] {
     '/browse',
     '/start',
     '/status',
+    '/upload',
+    '/account',
+    '/review',
     ...snapshot.entries.map((entry) => `/recipe/${entry.recipe.slug}`),
   ];
 }
@@ -190,21 +194,26 @@ export function renderPage(
         '/browse': 'Browse recipes · Muse Recipes',
         '/start': 'Get started · Muse Recipes',
         '/status': 'Service status · Muse Recipes',
+        '/upload': 'Contribute · Muse Recipes',
+        '/account': 'Account · Muse Recipes',
+        '/review': 'Review queue · Muse Recipes',
       }[path] ?? 'Page not found · Muse Recipes');
   const description =
     recipe?.description ??
     'Find Muse Space templates made by the community. Make one yours, or share your own.';
-  const body = recipe
-    ? detail(recipe, snapshot.source === 'preview')
-    : path === '/'
-      ? browse(snapshot)
-      : path === '/browse'
+  const body = ['/upload', '/account', '/review'].includes(path)
+    ? productShell(path)
+    : recipe
+      ? detail(recipe, snapshot.source === 'preview')
+      : path === '/'
         ? browse(snapshot)
-        : path === '/start'
-          ? start()
-          : path === '/status'
-            ? status(snapshot)
-            : '<section class="page-heading"><h1>Page not found.</h1><p><a href="/browse">Find a recipe in the collection.</a></p></section>';
+        : path === '/browse'
+          ? browse(snapshot)
+          : path === '/start'
+            ? start()
+            : path === '/status'
+              ? status(snapshot)
+              : '<section class="page-heading"><h1>Page not found.</h1><p><a href="/browse">Find a recipe in the collection.</a></p></section>';
   const image = recipe?.screenshots[0] && safeImage(recipe.screenshots[0].url);
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${escape(title)}</title><meta name="description" content="${escape(description)}" /><link rel="canonical" href="https://muse-recipes.com${escape(path)}" /><meta property="og:type" content="website" /><meta property="og:site_name" content="Muse Recipes" /><meta property="og:title" content="${escape(title)}" /><meta property="og:description" content="${escape(description)}" /><meta property="og:url" content="https://muse-recipes.com${escape(path)}" />${image ? `<meta property="og:image" content="https://muse-recipes.com${escape(image)}" /><meta property="og:image:alt" content="${escape(recipe.screenshots[0]!.alt)}" />` : ''}${snapshot.source === 'preview' ? '<meta name="robots" content="noindex" />' : ''}<meta name="color-scheme" content="light" /><link rel="icon" href="/favicon.svg" type="image/svg+xml" />${assets}</head><body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="/" aria-label="Muse Recipes home">Muse Recipes<span class="brand-dot" aria-hidden="true">.</span></a><nav aria-label="Main navigation"><a href="/browse" ${['/', '/browse'].includes(path) ? 'aria-current="page"' : ''}>Browse</a><a href="/start" ${path === '/start' ? 'aria-current="page"' : ''}>Contribute</a><a class="sign-in" href="/api/auth/login?return_to=%2Fbrowse">Sign in</a></nav></header><main id="main">${body}</main><footer class="site-footer"><p>Muse Recipes · Made by the community.</p><a href="/status">${snapshot.source === 'preview' ? 'Preview · Service status' : 'Service status'}</a></footer></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${escape(title)}</title><meta name="description" content="${escape(description)}" /><link rel="canonical" href="https://muse-recipes.com${escape(path)}" /><meta property="og:type" content="website" /><meta property="og:site_name" content="Muse Recipes" /><meta property="og:title" content="${escape(title)}" /><meta property="og:description" content="${escape(description)}" /><meta property="og:url" content="https://muse-recipes.com${escape(path)}" />${image ? `<meta property="og:image" content="https://muse-recipes.com${escape(image)}" /><meta property="og:image:alt" content="${escape(recipe.screenshots[0]!.alt)}" />` : ''}${snapshot.source === 'preview' ? '<meta name="robots" content="noindex" />' : ''}<meta name="color-scheme" content="light" /><link rel="icon" href="/favicon.svg" type="image/svg+xml" />${assets}</head><body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="/" aria-label="Muse Recipes home">Muse Recipes<span class="brand-dot" aria-hidden="true">.</span></a><nav aria-label="Main navigation"><a href="/browse" ${['/', '/browse'].includes(path) ? 'aria-current="page"' : ''}>Browse</a><a href="/upload" ${path === '/upload' ? 'aria-current="page"' : ''}>Contribute</a><a class="sign-in" href="/account">Account</a></nav></header><main id="main">${body}</main><footer class="site-footer"><p>Muse Recipes · Made by the community.</p><a href="/status">${snapshot.source === 'preview' ? 'Preview · Service status' : 'Service status'}</a></footer></body></html>`;
 }

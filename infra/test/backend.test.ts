@@ -105,11 +105,13 @@ describe('Backend', () => {
     const permissions = Object.values(resourcesOf(main, 'AWS::Lambda::Permission'))
       .map((p) => p.Properties)
       .filter((p) => (p.FunctionName as { 'Fn::GetAtt': string[] })['Fn::GetAtt'][0] === apiId);
-    expect(permissions).toEqual([
-      expect.objectContaining({
-        Action: 'lambda:InvokeFunction',
-        Principal: 'apigateway.amazonaws.com',
-      }),
-    ]);
+    expect(permissions).toHaveLength(5);
+    for (const permission of permissions)
+      expect(permission).toEqual(
+        expect.objectContaining({
+          Action: 'lambda:InvokeFunction',
+          Principal: 'apigateway.amazonaws.com',
+        }),
+      );
   });
 });

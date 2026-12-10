@@ -44,8 +44,17 @@ export class Storage extends Construct {
     this.assetsBucket = new s3.Bucket(this, 'AssetsBucket', {
       ...common,
       bucketName: ASSETS_BUCKET_NAME,
+      cors: [
+        {
+          allowedOrigins: ['https://muse-recipes.com'],
+          allowedMethods: [s3.HttpMethods.POST, s3.HttpMethods.GET, s3.HttpMethods.HEAD],
+          allowedHeaders: ['Content-Type'],
+          maxAge: 900,
+        },
+      ],
       lifecycleRules: [
         housekeeping,
+        { id: 'expire-account-exports', prefix: 'private/accounts/', expiration: Duration.days(1) },
         // Abandoned uploads: a draft that was never published.
         { id: 'expire-abandoned-drafts', prefix: 'drafts/', expiration: Duration.days(30) },
       ],

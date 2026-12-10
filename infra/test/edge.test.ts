@@ -83,13 +83,12 @@ describe('Edge', () => {
       });
     });
 
-    it('is US/EU price class, HTTP/2 and 3, IPv6, with index.html at the root', () => {
+    it('is US/EU price class, HTTP/2 and 3, IPv6, with dynamic marketplace pages', () => {
       expect(config).toMatchObject({
         Enabled: true,
         PriceClass: 'PriceClass_100',
         HttpVersion: 'http2and3',
         IPV6Enabled: true,
-        DefaultRootObject: 'index.html',
       });
     });
 
@@ -101,6 +100,11 @@ describe('Edge', () => {
       expect(config.CacheBehaviors.map((b) => b.PathPattern)).toEqual([
         '/mcp',
         '/api/*',
+        '/',
+        '/browse',
+        '/index.html',
+        '/browse/',
+        '/recipe/*',
         '/.well-known/oauth-*',
         '/assets/*',
       ]);
@@ -240,9 +244,9 @@ describe('Edge', () => {
         'default-src': "'none'",
         'script-src': "'self'",
         'style-src': "'self'",
-        'img-src': "'self' data:",
+        'img-src': "'self' data: https://muse-recipes-assets-prod.s3.us-west-1.amazonaws.com",
         'font-src': "'self'",
-        'connect-src': "'self'",
+        'connect-src': "'self' https://muse-recipes-assets-prod.s3.us-west-1.amazonaws.com",
         'manifest-src': "'self'",
         'base-uri': "'none'",
         'form-action': "'none'",

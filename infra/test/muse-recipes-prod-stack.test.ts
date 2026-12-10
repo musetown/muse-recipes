@@ -23,15 +23,16 @@ describe('MuseRecipesProdStack', () => {
       // Database
       'AWS::DynamoDB::Table': 1,
       // Backend
-      'AWS::Lambda::Function': 3,
-      'AWS::Lambda::Permission': 6,
+      'AWS::Lambda::Function': 4,
+      'AWS::Lambda::Permission': 11,
       'AWS::Lambda::Url': 1,
-      'AWS::IAM::Role': 3,
-      'AWS::IAM::Policy': 3,
-      'AWS::Logs::LogGroup': 3,
+      'AWS::IAM::Role': 4,
+      'AWS::IAM::Policy': 4,
+      'AWS::Logs::LogGroup': 4,
       'AWS::ApiGatewayV2::Api': 1,
       'AWS::ApiGatewayV2::Integration': 2,
-      'AWS::ApiGatewayV2::Route': 4,
+      'AWS::ApiGatewayV2::Route': 8,
+      'AWS::Events::Rule': 1,
       'AWS::ApiGatewayV2::Stage': 1,
       // Edge
       'AWS::CloudFront::Distribution': 1,
@@ -76,7 +77,7 @@ describe('MuseRecipesProdStack', () => {
   });
 
   it('gives Lambda roles logging plus explicitly scoped auth policies', () => {
-    main.resourceCountIs('AWS::IAM::Policy', 3);
+    main.resourceCountIs('AWS::IAM::Policy', 4);
     main.allResourcesProperties('AWS::IAM::Role', {
       ManagedPolicyArns: [
         {

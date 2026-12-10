@@ -45,6 +45,7 @@ const TOOL_SCOPES = {
   check_for_updates: 'recipes:install',
   upload_template: 'recipes:create',
   update_template: 'recipes:create',
+  submit_template: 'recipes:create',
   rate_template: 'recipes:rate',
   my_templates: 'recipes:read',
   my_installs: 'recipes:read',
@@ -54,7 +55,14 @@ const TOOL_SCOPES = {
 export async function authorizeMcpTool(guard: Guard, tool: string, authorization?: string) {
   if (tool === 'list_templates' || tool === 'get_template') return undefined;
   if (!Object.hasOwn(TOOL_SCOPES, tool)) throw new AuthError('insufficient_scope');
-  const principal = await guard.verify(bearerToken(authorization), 'mcp');
+  const principal = [
+    'upload_template',
+    'update_template',
+    'submit_template',
+    'my_templates',
+  ].includes(tool)
+    ? await guard.verifyCurrent(bearerToken(authorization), 'mcp')
+    : await guard.verify(bearerToken(authorization), 'mcp');
   requireScope(principal, TOOL_SCOPES[tool as keyof typeof TOOL_SCOPES]);
   // Ownership of update_template is checked against the template by M3/M5.
   return principal;
