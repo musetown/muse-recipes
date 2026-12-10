@@ -51,6 +51,21 @@ describe('required per-template Skill', () => {
     expect(renderTemplateSkill(manifest)).toBe(skill);
   });
 
+  it('keeps the prompt and playbook consistent about defaults and zero-answer installs', () => {
+    const manifest = baseManifest();
+    const prompt = renderPrompt(manifest);
+    const recipe = renderRecipe(manifest, prompt);
+    for (const document of [prompt, recipe, renderTemplateSkill(manifest)]) {
+      expect(document).toContain('ask at most five unanswered questions');
+      expect(document).toContain('Use declared defaults without asking');
+      expect(document).toContain('build immediately without a second confirmation');
+      expect(document).toContain('Never invent an answer to an open choice');
+      expect(document).not.toContain('wait for my OK');
+      expect(document).not.toContain('asks you about each one');
+      expect(document).not.toContain('Ask for everything');
+    }
+  });
+
   it('rejects a manifest without a per-template playbook', () => {
     const dir = makeBundle({
       manifest: (manifest) => {

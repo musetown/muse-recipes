@@ -19,7 +19,13 @@ const dir = fileURLToPath(new URL('../../../templates/apartment-gym-workout', im
 const read = (name: string) => readFileSync(join(dir, name), 'utf8');
 const manifest = JSON.parse(read('manifest.json')) as Manifest;
 const report = validateBundle(dir);
-const SLOTS = ['YOUR_GYM_AND_MACHINES', 'YOUR_STUDIO_DAYS', 'YOUR_PODCAST', 'ONE_DAY_OVERRIDES'];
+const SLOTS = [
+  'YOUR_GYM_AND_MACHINES',
+  'YOUR_STUDIO_DAYS',
+  'YOUR_PODCAST',
+  'ONE_DAY_OVERRIDES',
+  'STRENGTH_C_MINUTES',
+];
 
 const copy = mkdtempSync(join(tmpdir(), 'mrec-recipe1-'));
 afterAll(() => rmSync(copy, { recursive: true, force: true }));
@@ -30,20 +36,21 @@ describe('Recipe #1 — Apartment Gym Workout', () => {
     expect(buildBundle(copy)).toEqual({ written: [], errors: [] });
   });
 
-  it('has 4 slots, and the same 4 in the manifest, the prompt and the recipe', () => {
+  it('has 5 slots, and the same 5 in the manifest, the prompt and the recipe', () => {
     expect(manifest.slots.map((s) => s.id)).toEqual(SLOTS);
     expect(slotTokens(read('prompt.txt')).sort()).toEqual([...SLOTS].sort());
     expect(slotTokens(extractSlotsBlock(read('recipe.md')) ?? '').sort()).toEqual(
       [...SLOTS].sort(),
     );
-    expect(read('prompt.txt')).toContain('CUSTOMIZATION SLOTS (4)');
+    expect(read('prompt.txt')).toContain('CUSTOMIZATION SLOTS (5)');
   });
 
-  it('records the Strength C duration as the owner’s choice at install, not as a fifth slot', () => {
+  it('records the Strength C duration as a defaulted slot that owners can change', () => {
     const ambiguity = manifest.ambiguities?.find((a) => a.id === 'strength-c-duration');
     expect(ambiguity?.resolution).toBe('user_choice_at_install');
-    expect(ambiguity?.slot).toBeUndefined();
-    expect(read('prompt.txt')).toContain('OPEN CHOICES (1)');
+    expect(ambiguity?.slot).toBe('STRENGTH_C_MINUTES');
+    expect(manifest.slots.find((slot) => slot.id === ambiguity?.slot)?.default).toBe('55');
+    expect(read('prompt.txt')).not.toContain('OPEN CHOICES (1)');
   });
 
   it('ships no fixed podcast, no dated override and no personal data', () => {

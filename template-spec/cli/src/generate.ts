@@ -32,6 +32,8 @@ export const TEMPLATE_SKILL_END = '<!-- template-skill:end -->';
 const FENCE = '````';
 
 const EXAMPLE_LABEL = 'Example only';
+const CUSTOMIZATION_RULE =
+  'Follow this template’s install playbook: ask at most five unanswered questions in one compact pass, prioritizing slots with no default and open choices. Use declared defaults without asking; list them briefly as settings the owner can change. Never ask again for an answer already supplied. If the owner supplies answers or says “go”, build immediately without a second confirmation. Skipped slots use their defaults; null means a visible empty state. Never invent an answer to an open choice or turn an example into owner data.';
 
 /** Ambiguities the installing owner answers in the interview without a slot. */
 export function openChoices(manifest: Manifest): Ambiguity[] {
@@ -169,7 +171,7 @@ export function renderPrompt(manifest: Manifest): string {
   if (asks.length > 0) {
     section([
       'ASK ME FIRST',
-      `Before you build anything, ask me about ${asks.join(' and ')} below, in one compact table: label, question, default or example, required or optional. Ask for everything in that one pass. Where a slot below already shows my answer in place of its placeholder, do not ask again. If I skip a slot, use its default. If I skip a required slot that has no default, leave it visibly empty in the app with a note to add it. Never invent a value. Show me a short summary of my answers and wait for my OK before building. Anything marked "${EXAMPLE_LABEL}" is an illustration: never build it into the app as if it were mine.`,
+      `Review ${asks.join(' and ')} below. ${CUSTOMIZATION_RULE} Anything marked "${EXAMPLE_LABEL}" is an illustration, not an owner answer.`,
     ]);
   }
 
@@ -284,12 +286,7 @@ export function renderTemplateSkill(manifest: Manifest): string {
     'Browse, download and install without an account. Validate the downloaded bundle and read its manifest, master prompt and screenshot references before building; stop if validation fails.',
     ...playbook.install,
   ]);
-  out.push(
-    '### Customize: owner questions and slot defaults',
-    '',
-    'Ask only unanswered customization questions in one compact pass. If the owner skips a slot, use its declared default; null means leave a visible empty state. Never turn an example into owner data.',
-    '',
-  );
+  out.push('### Customize: owner questions and slot defaults', '', CUSTOMIZATION_RULE, '');
   if (slots.length === 0) out.push('No customization slots: build the declared scaffold.', '');
   else
     out.push(
@@ -450,7 +447,7 @@ export function renderRecipe(manifest: Manifest, prompt: string): string {
   block([
     '1. **Copy the prompt** — one block, everything included.',
     slots.length > 0
-      ? `2. **Paste it into Muse** — it asks you about ${count(slots.length, 'slot')}, then builds your own copy.`
+      ? '2. **Paste it into Muse** — answer the short customization interview, or say “go” to build with defaults and visible empty states.'
       : '2. **Paste it into Muse** — it builds your own copy.',
     '3. **Make it yours** — your answers fill the slots. No one else’s data comes along.',
   ]);
@@ -555,7 +552,7 @@ export function renderRecipe(manifest: Manifest, prompt: string): string {
     slotLines.push('This template has no customization slots.');
   } else {
     slotLines.push(
-      `Slots: ${slots.length}. Muse asks you about each one before it builds. Everything else stays as specified.`,
+      `Slots: ${slots.length}. Muse uses declared defaults and asks only the questions selected by the install playbook. Everything else stays as specified.`,
     );
     slots.forEach((slot, i) => {
       slotLines.push(
@@ -566,7 +563,7 @@ export function renderRecipe(manifest: Manifest, prompt: string): string {
         '',
         slot.description,
         '',
-        `- **Muse asks:** ${slot.prompt_question}`,
+        `- **Customization question:** ${slot.prompt_question}`,
       );
       const constraints = slotConstraints(slot);
       if (constraints !== undefined) slotLines.push(`- **Allowed:** ${constraints}`);

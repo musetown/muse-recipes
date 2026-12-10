@@ -9,7 +9,7 @@ Muse Recipe · fitness
 A date-aware workout app for an apartment gym: three strength days, a long gym-to-home session and a mat routine, with a guided player, a rest timer and form guides. You tell Muse your gym, your class days and your podcast, and it builds your own copy, starting empty.
 
 1. **Copy the prompt** — one block, everything included.
-2. **Paste it into Muse** — it asks you about the 5 slots, then builds your own copy.
+2. **Paste it into Muse** — answer the short customization interview, or say “go” to build with defaults and visible empty states.
 3. **Make it yours** — your answers fill the slots. No one else’s data comes along.
 
 |  |  |
@@ -39,7 +39,7 @@ A workout app for a small gym plus a mat at home. It reads today's date, shows t
 This is a template: a scaffold, build instructions and a design language. It is not a fixed copy of anyone else’s app. The slots below are mine to fill in; everything else stays as specified.
 
 ASK ME FIRST
-Before you build anything, ask me about the 5 customization slots below, in one compact table: label, question, default or example, required or optional. Ask for everything in that one pass. Where a slot below already shows my answer in place of its placeholder, do not ask again. If I skip a slot, use its default. If I skip a required slot that has no default, leave it visibly empty in the app with a note to add it. Never invent a value. Show me a short summary of my answers and wait for my OK before building. Anything marked "Example only" is an illustration: never build it into the app as if it were mine.
+Review the 5 customization slots below. Follow this template’s install playbook: ask at most five unanswered questions in one compact pass, prioritizing slots with no default and open choices. Use declared defaults without asking; list them briefly as settings the owner can change. Never ask again for an answer already supplied. If the owner supplies answers or says “go”, build immediately without a second confirmation. Skipped slots use their defaults; null means a visible empty state. Never invent an answer to an open choice or turn an example into owner data. Anything marked "Example only" is an illustration, not an owner answer.
 
 CUSTOMIZATION SLOTS (5)
 1. {{YOUR_GYM_AND_MACHINES}} — Your gym & machines (required, long_text)
@@ -389,14 +389,14 @@ Use this playbook to install, customize, build and operate Apartment Gym Workout
 
 1. Browse, download and install without an account. Validate the downloaded bundle and read its manifest, master prompt and screenshot references before building; stop if validation fails.
 2. Ask only the two questions that have no default, in one pass: YOUR_GYM_AND_MACHINES (it decides how all 16 Find-it notes read) and YOUR_PODCAST (optional; skipping it leaves the 'Add your podcast' card). In the same message, list the defaults you will use unless the owner changes them, in one line: Strength C 55 min (or about 45), studio days 'None — gym and home only' (naming classes fills Tuesday, Thursday and Saturday), and no one-day overrides. Do not ask these as questions. If the owner says go, or already answered and asked you to build, build without waiting for another OK.
-3. If the owner says go without answering: build with the shipped Find-it notes, label the Find-it card 'Written for a common machine line. Tell me your gym's machines to tailor this', treat Tuesday, Thursday and Saturday as open days, show the 'Add your podcast' empty state, and label Strength C '55 min'. Say once in the report that each of these can be changed.
-4. The YOUR_GYM_AND_MACHINES example names a machine line. It is an illustration, never the owner's gym. Use the shipped Find-it text only as the skip fallback above, never as a claim about where the owner trains.
+3. If the owner says go without answering: keep the Find-it notes that need no machine and show 'Add your gym machines' in place of machine-specific notes, as the library description requires, treat Tuesday, Thursday and Saturday as open days, show the 'Add your podcast' empty state, and label Strength C '55 min'. Say once in the report that each of these can be changed.
+4. The YOUR_GYM_AND_MACHINES example names a machine line. It is an illustration, never the owner's gym. Use machine-specific Find-it text only when it matches the owner's supplied equipment; otherwise use the skip fallback above, never a claim about where the owner trains.
 5. When the owner names their equipment, rewrite only the find_it field of each library item for that equipment. Keep every exercise, prescription, setup step and key cue. If their gym lacks a machine, keep the exercise in its session and point Find-it at the nearest equivalent station ('No glute kickback machine here: use the cable stack with an ankle strap'). Never remove an exercise from a session or swap it for another one. List every substitution (exercise, missing machine, station used) in the install report and in the install record.
 6. Write the install record before the first screenshot comparison. It holds slot answers, the strength-c-duration choice, and every Find-it rewrite as a slot-derived change (target library item id), so an update can tell owner-derived text from template text.
 
 ### Customize: owner questions and slot defaults
 
-Ask only unanswered customization questions in one compact pass. If the owner skips a slot, use its declared default; null means leave a visible empty state. Never turn an example into owner data.
+Follow this template’s install playbook: ask at most five unanswered questions in one compact pass, prioritizing slots with no default and open choices. Use declared defaults without asking; list them briefly as settings the owner can change. Never ask again for an answer already supplied. If the owner supplies answers or says “go”, build immediately without a second confirmation. Skipped slots use their defaults; null means a visible empty state. Never invent an answer to an open choice or turn an example into owner data.
 
 | Slot | Question | Default if skipped | Validation |
 | --- | --- | --- | --- |
@@ -502,14 +502,14 @@ Use this playbook to install, customize, build and operate Apartment Gym Workout
 
 1. Browse, download and install without an account. Validate the downloaded bundle and read its manifest, master prompt and screenshot references before building; stop if validation fails.
 2. Ask only the two questions that have no default, in one pass: YOUR_GYM_AND_MACHINES (it decides how all 16 Find-it notes read) and YOUR_PODCAST (optional; skipping it leaves the 'Add your podcast' card). In the same message, list the defaults you will use unless the owner changes them, in one line: Strength C 55 min (or about 45), studio days 'None — gym and home only' (naming classes fills Tuesday, Thursday and Saturday), and no one-day overrides. Do not ask these as questions. If the owner says go, or already answered and asked you to build, build without waiting for another OK.
-3. If the owner says go without answering: build with the shipped Find-it notes, label the Find-it card 'Written for a common machine line. Tell me your gym's machines to tailor this', treat Tuesday, Thursday and Saturday as open days, show the 'Add your podcast' empty state, and label Strength C '55 min'. Say once in the report that each of these can be changed.
-4. The YOUR_GYM_AND_MACHINES example names a machine line. It is an illustration, never the owner's gym. Use the shipped Find-it text only as the skip fallback above, never as a claim about where the owner trains.
+3. If the owner says go without answering: keep the Find-it notes that need no machine and show 'Add your gym machines' in place of machine-specific notes, as the library description requires, treat Tuesday, Thursday and Saturday as open days, show the 'Add your podcast' empty state, and label Strength C '55 min'. Say once in the report that each of these can be changed.
+4. The YOUR_GYM_AND_MACHINES example names a machine line. It is an illustration, never the owner's gym. Use machine-specific Find-it text only when it matches the owner's supplied equipment; otherwise use the skip fallback above, never a claim about where the owner trains.
 5. When the owner names their equipment, rewrite only the find_it field of each library item for that equipment. Keep every exercise, prescription, setup step and key cue. If their gym lacks a machine, keep the exercise in its session and point Find-it at the nearest equivalent station ('No glute kickback machine here: use the cable stack with an ankle strap'). Never remove an exercise from a session or swap it for another one. List every substitution (exercise, missing machine, station used) in the install report and in the install record.
 6. Write the install record before the first screenshot comparison. It holds slot answers, the strength-c-duration choice, and every Find-it rewrite as a slot-derived change (target library item id), so an update can tell owner-derived text from template text.
 
 ### Customize: owner questions and slot defaults
 
-Ask only unanswered customization questions in one compact pass. If the owner skips a slot, use its declared default; null means leave a visible empty state. Never turn an example into owner data.
+Follow this template’s install playbook: ask at most five unanswered questions in one compact pass, prioritizing slots with no default and open choices. Use declared defaults without asking; list them briefly as settings the owner can change. Never ask again for an answer already supplied. If the owner supplies answers or says “go”, build immediately without a second confirmation. Skipped slots use their defaults; null means a visible empty state. Never invent an answer to an open choice or turn an example into owner data.
 
 | Slot | Question | Default if skipped | Validation |
 | --- | --- | --- | --- |
@@ -966,7 +966,7 @@ Every exercise has: Sets × reps, Tempo, Rest, Weight, Key cue, Find it, Setup s
 ## 06 Make it yours
 
 <!-- slots:start -->
-Slots: 5. Muse asks you about each one before it builds. Everything else stays as specified.
+Slots: 5. Muse uses declared defaults and asks only the questions selected by the install playbook. Everything else stays as specified.
 
 ### Slot 1 · Your gym & machines
 
@@ -974,7 +974,7 @@ Slots: 5. Muse asks you about each one before it builds. Everything else stays a
 
 The gym you train in and the equipment it has. The Find-it notes in the exercise library are written for one common machine line as a starting point; they are rewritten for this equipment.
 
-- **Muse asks:** Which gym do you train in, and which machines and equipment does it have?
+- **Customization question:** Which gym do you train in, and which machines and equipment does it have?
 - **Default:** none. If you skip it, it stays visibly empty.
 - **Example only: Cybex Eagle machines: chest press, lat pulldown, seated row, leg press, glute kickback, hip abduction, seated leg curl, overhead press; a back-extension bench, dumbbells and mats.**
 
@@ -984,7 +984,7 @@ The gym you train in and the equipment it has. The Find-it notes in the exercise
 
 Classes or other training you do outside this app, and on which weekdays. They fill the days between the strength days. The strength days stay put.
 
-- **Muse asks:** Do you take any studio classes or train elsewhere on set days? Which class on which weekday?
+- **Customization question:** Do you take any studio classes or train elsewhere on set days? Which class on which weekday?
 - **Default:** None — gym and home only.
 - **Example only: Tuesday: a circuit class. Thursday: a yoga class. Saturday: a yoga class.**
 
@@ -994,7 +994,7 @@ Classes or other training you do outside this app, and on which weekdays. They f
 
 What the podcast card on Home points at: show, episode title and link.
 
-- **Muse asks:** What do you want to listen to while you train? Give the show, the episode and a link, or skip it.
+- **Customization question:** What do you want to listen to while you train? Give the show, the episode and a link, or skip it.
 - **Default:** none. If you skip it, it stays visibly empty.
 - **Example only: A 48-minute interview episode: show name, episode title, link.**
 
@@ -1004,7 +1004,7 @@ What the podcast card on Home points at: show, episode title and link.
 
 A map of date to plan, for a shorter, swapped or skipped session on a single date. It changes that date only and never rewrites the week. It ships empty.
 
-- **Muse asks:** Is there any single date where the plan should differ, such as a rest day or a shorter session?
+- **Customization question:** Is there any single date where the plan should differ, such as a rest day or a shorter session?
 - **Default:** {}
 - **Example only: {"2026-12-25":"Example only: rest day — gym closed."}**
 
@@ -1014,7 +1014,7 @@ A map of date to plan, for a shorter, swapped or skipped session on a single dat
 
 Minutes shown for Strength C on its session card, the featured card and the workout detail. The source app labelled it 55; the original plan had about 45.
 
-- **Muse asks:** Strength C: label it 55 minutes, or about 45? If you skip this, it is 55.
+- **Customization question:** Strength C: label it 55 minutes, or about 45? If you skip this, it is 55.
 - **Allowed:** one of 45 / 55
 - **Default:** 55
 <!-- slots:end -->
