@@ -122,7 +122,8 @@ describe('admin console views', () => {
       submissions: 1,
       submissions_7d: 1,
       pending_submissions: 1,
-      templates_live: 1,
+      // Review first: a submitted template is not live until Ohhana approves it.
+      templates_live: 0,
       templates_listed: 0,
       downloads: 7,
       uses: 4,
