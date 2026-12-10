@@ -286,6 +286,45 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
       expect((await f.handler(event, context)).statusCode).toBe(405);
     }
   });
+  it('answers a plain GET with a text pointer and leaves POST initialize unchanged', async () => {
+    const f = await setup();
+    for (const accept of [undefined, '*/*', 'text/html,application/xhtml+xml', 'text/plain']) {
+      const event = request('ping');
+      event.requestContext.http.method = 'GET';
+      delete event.body;
+      delete event.headers['content-type'];
+      delete event.headers['mcp-protocol-version'];
+      if (accept === undefined) delete event.headers.accept;
+      else event.headers.accept = accept;
+      const response = await f.handler(event, context);
+      expect(response.statusCode).toBe(200);
+      expect(response.headers?.['content-type']).toBe('text/plain; charset=utf-8');
+      expect(response.headers?.['cache-control']).toBe('no-store');
+      expect(response.body).toContain('Ohhana MCP server');
+      expect(response.body).toContain('Add https://ohhana.ai/mcp as an MCP server in Muse.');
+      expect(response.body).toContain('https://ohhana.ai/skill');
+      expect(response.body).toContain('Site: https://ohhana.ai');
+    }
+    // An MCP client probing for an SSE stream still gets the spec's 405.
+    const probe = request('ping');
+    probe.requestContext.http.method = 'GET';
+    probe.headers.accept = 'text/event-stream';
+    const refused = await f.handler(probe, context);
+    expect(refused.statusCode).toBe(405);
+    expect(refused.headers?.allow).toBe('POST, OPTIONS');
+    const init = await f.handler(
+      request('initialize', {
+        protocolVersion: PROTOCOL,
+        capabilities: {},
+        clientInfo: { name: 'test-client', version: '1.0' },
+      }),
+      context,
+    );
+    expect(init.statusCode).toBe(200);
+    expect(init.headers?.['content-type']).toBe('application/json');
+    expect(body(init).result.protocolVersion).toBe(PROTOCOL);
+    expect(body(init).result).toMatchObject({ serverInfo: { name: 'ohhana' } });
+  });
   it('negotiates the supported version and provides an upgrade instruction', async () => {
     const f = await setup();
     const response = await f.handler(
