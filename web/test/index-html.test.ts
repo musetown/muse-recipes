@@ -11,7 +11,8 @@ describe('static public pages', () => {
       const html = renderPage(path, snapshot);
       expect(html).toContain('<h1>');
       expect(html).toContain('<main id="main">');
-      const canonical = path === '/upload' ? '/create' : path;
+      const canonical =
+        path === '/upload' ? '/create' : path === '/submissions' ? '/account' : path;
       expect(html).toContain(`property="og:url" content="https://ohhana.ai${canonical}"`);
       expect(html).toContain(`rel="canonical" href="https://ohhana.ai${canonical}"`);
       const title = /<title>(.*?)<\/title>/.exec(html)?.[1];
@@ -113,6 +114,47 @@ describe('static public pages', () => {
     expect(html).toContain(escape(r.title));
     expect(html).not.toContain('src="javascript:');
   });
+  it('renders the public thumbnails the catalog serves, on the template page and on cards', () => {
+    const data = structuredClone(snapshot);
+    data.source = 'api';
+    const r = data.entries[0]!.recipe;
+    const base = `/assets/templates/${r.slug}/1.0.2/${'9'.repeat(32)}/assets/screenshots`;
+    // What the live preview API returns: thumbnails only, never originals.
+    r.screenshots = ['01-home', '02-workouts'].map((name) => ({
+      url: `${base}/thumbs/${name}-400.webp`,
+      thumbnail_url: `${base}/thumbs/${name}-400.webp`,
+      alt: `${name} in dark mode`,
+      caption: 'Mobile framing.',
+      width: 1170,
+      height: 2532,
+    }));
+    const page = renderPage(`/s/${r.short_id}`, data);
+    expect(page).not.toContain('Screenshots coming soon');
+    expect(page).toContain(
+      `<img src="${base}/thumbs/01-home-400.webp" alt="01-home in dark mode" width="1170" height="2532"`,
+    );
+    expect(page).toContain(`${base}/thumbs/02-workouts-400.webp`);
+    expect(page).toContain(
+      `property="og:image" content="https://ohhana.ai${base}/thumbs/01-home-400.webp"`,
+    );
+    for (const path of ['/', '/browse']) {
+      const html = renderPage(path, data);
+      expect(html).not.toContain('Screenshots coming soon');
+      expect(html).toContain(`<img src="${base}/thumbs/01-home-400.webp" alt=`);
+      // Only the 400px size is public: no 800px candidate, no original to fall back to.
+      expect(html).not.toMatch(/-800\.webp|srcset=|data-original=/);
+    }
+    // An original still resolves to its public thumbnail.
+    r.screenshots = [
+      { url: `${base}/01-home.png`, alt: 'Home', caption: '', width: 1170, height: 2532 },
+    ];
+    expect(renderPage('/browse', data)).toContain(`<img src="${base}/thumbs/01-home-400.webp"`);
+    // Other sizes and look-alike paths are not public files.
+    for (const url of [`${base}/thumbs/01-home-800.webp`, `${base}/thumbs/../01-home-400.webp`]) {
+      r.screenshots = [{ url, alt: 'x', caption: '', width: null, height: null }];
+      expect(renderPage(`/s/${r.short_id}`, data)).toContain('Screenshots coming soon');
+    }
+  });
   it('uses real screenshot metadata only when supplied and respects the rating threshold', () => {
     const data = structuredClone(snapshot);
     data.source = 'api';
@@ -130,7 +172,8 @@ describe('static public pages', () => {
     let html = renderPage(`/s/${r.short_id}`, data);
     expect(html).toContain('property="og:image"');
     expect(html).toContain('width="780" height="1688"');
-    expect(html).toContain(`Free to use and remix. Credit ${escape(r.author.display_name)}.`);
+    expect(html).toContain(`Free to use. Credit ${escape(r.author.display_name)}.`);
+    expect(html).not.toMatch(/remix/i);
     expect(html).toContain('<a href="/terms#licence">CC BY 4.0</a>');
     expect(html).toContain('Not enough ratings yet · 2 ratings');
     expect(html).not.toContain('4.8 / 5');

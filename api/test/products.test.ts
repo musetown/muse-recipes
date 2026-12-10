@@ -361,6 +361,50 @@ describe('M5 private writes, review and account lifecycle', () => {
       code: 'not_found',
     });
   }, 15000);
+  it('gives the account page each submission with its description and public thumbnail, and the same public screenshots as the template page', async () => {
+    const w = await world();
+    await mcp(w, 'upload_template', { bundle_base64: bundle().toString('base64') }, 'creator');
+    const mine = async () =>
+      (
+        JSON.parse((await api(w, '/api/account')).body!) as {
+          templates: Record<string, unknown>[];
+        }
+      ).templates[0]!;
+    // A draft has no public files: no thumbnail, no link.
+    expect(await mine()).toMatchObject({
+      slug: 'pocket-budget',
+      visibility: 'draft',
+      share_url: null,
+      thumbnail_url: null,
+      screenshots: [],
+    });
+    await mcp(w, 'submit_template', { template_id: 'pocket-budget', version: '1.1.0' }, 'creator');
+    const live = await mine();
+    expect(live).toMatchObject({ visibility: 'unlisted', current_version: '1.1.0' });
+    expect(String(live.description).length).toBeGreaterThan(20);
+    expect(typeof live.share_url).toBe('string');
+    expect(String(live.thumbnail_url)).toMatch(
+      /^\/assets\/templates\/pocket-budget\/1\.1\.0\/[a-f0-9]{32}\/assets\/screenshots\/thumbs\/[a-z0-9-]+-400\.webp$/,
+    );
+    expect(
+      (JSON.parse((await api(w, '/api/my/templates')).body!) as { templates: unknown[] })
+        .templates[0],
+    ).toEqual(live);
+    // The account pages and the public page show the same public files.
+    const shots = live.screenshots as { url: string; alt: string }[];
+    expect(shots.length).toBeGreaterThanOrEqual(6);
+    expect(shots[0]!.url).toBe(live.thumbnail_url);
+    const preview = await w.catalog.preview({ slug: 'pocket-budget' });
+    expect(preview.screenshots.map((shot) => shot.url)).toEqual(shots.map((shot) => shot.url));
+    // No brief in this bundle: nothing extra on the page.
+    expect(preview.brief).toBeNull();
+    expect(String(live.share_url)).toMatch(/^https:\/\/ohhana\.ai\/s\/[A-Za-z0-9_-]+$/);
+    const page = (await api(w, new URL(String(live.share_url)).pathname)).body!;
+    expect(page).not.toContain('About this template');
+    expect(page).not.toContain('Screenshots coming soon');
+    for (const shot of shots) expect(page).toContain(`<img src="${shot.url}"`);
+    expect(page).not.toMatch(/remix/i);
+  }, 15000);
   it('signs in an identity, uploads through MCP, submits, approves through the API and serves the published page and MCP payload', async () => {
     const w = await world();
     expect((await w.auth.getUser('creator'))?.role).toBe('user');
