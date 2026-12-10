@@ -162,14 +162,14 @@ export const TOOLS = [
   {
     name: 'submit_template',
     description:
-      'Submit an owned validated draft. Requires recipes:create and a claimed username. A template not yet listed goes live at once as unlisted: anyone with share_url can view it; using it needs a free Google sign-in, and review only decides whether it is listed on ohhana.ai. An update to a listed template, or a submission flagged by the safety scan, stays in review and is not live until approved. Relay the returned message and share_url to the owner.',
+      'Submit an owned validated draft. Requires recipes:create and a claimed username. The submitted version goes to review and is not live until a human reviewer approves it: the result has status in_review, and share_url is null until a version of the template has been approved. An update to a template that is already live is reviewed too; its share_url keeps serving the approved version until then. Relay the returned message to the owner, and never give or construct a share link while share_url is null.',
     inputSchema: object({ template_id: text, version: text }, ['template_id', 'version']),
     annotations: { ...annotations, readOnlyHint: false, idempotentHint: false },
   },
   {
     name: 'my_templates',
     description:
-      'Your templates with visibility (draft, unlisted = live by link and in review, changes_requested, listed, taken_down), share_url, version statuses and line-level review feedback. Owner-only. Requires recipes:read.',
+      'Your templates with visibility (draft = not live, including in review or sent back for changes; listed; changes_requested; taken_down; deprecated), share_url (null until a version is approved), version statuses (draft, in_review, publishing, published) and line-level review feedback. Owner-only. Requires recipes:read.',
     inputSchema: object({}),
     annotations,
   },
