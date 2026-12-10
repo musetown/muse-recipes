@@ -59,9 +59,11 @@ async function main() {
       redirect: 'error',
       signal: AbortSignal.timeout(15000),
     });
-    assert.equal(response.status, 404);
-    assert.ok((await response.text()).includes('Page not found.'));
-    console.log(`PASS retired report page ${path} 404`);
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.ok(html.includes('data-copy="report-prompt"'));
+    assert.ok(!/<form|<textarea|<input/.test(html));
+    console.log(`PASS Muse report page ${path} 200`);
   }
   for (const [path, field, expected] of [
     ['/.well-known/oauth-authorization-server', 'issuer', origin],

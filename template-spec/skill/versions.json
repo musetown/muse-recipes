@@ -3,74 +3,65 @@
   "releases": [
     {
       "version": "2.0.7",
-      "sha256": "60a7525737a17395f536c57bc41fe2022f01ac9283eb5e8e73dd52a765eb4a0a",
+      "sha256": "d3bb25cc75ffb6fd2ee1e446142f0f1d1667a34d8718bd177582da6671dc1eb9",
       "released_at": "2026-12-10",
-      "supports_formats": [
-        "1.0.0"
-      ],
-      "summary": "Permanent random short URLs for sharing templates, resolving pasted short links and relaying canonical share_url instead of constructing recipe links."
+      "supports_formats": ["1.0.0"],
+      "summary": "Permanent random short URLs for sharing templates; resolve short links and relay canonical share_url. The old recipe URL scheme is unsupported."
+    },
+    {
+      "version": "2.0.6",
+      "sha256": "a784a7a72b04a910aa34b8b60981cbe1daa3deff34e93b257b4a7eb6400935bf",
+      "released_at": "2026-12-10",
+      "supports_formats": ["1.0.0"],
+      "summary": "New: when something goes wrong with Ohhana, your Muse can offer to send a short report to the Ohhana team. It is sent only if you say yes, and it never includes personal data."
     },
     {
       "version": "2.0.5",
       "sha256": "1031f1e70122860bebc49bf9ab20aef50ea6acc20148310b01f2f2380c8cd176",
       "released_at": "2026-12-10",
-      "supports_formats": [
-        "1.0.0"
-      ],
+      "supports_formats": ["1.0.0"],
       "summary": "Fixes one line that still said an account is only for publishing. Browsing needs no account; using a template needs one Google sign-in; publishing needs the sign-in and a username."
     },
     {
       "version": "2.0.4",
       "sha256": "1510b8b9bc43abd56c6efa8f3cfa65fa854ae34fb3065ea9fe4cbcdee41d1bab",
       "released_at": "2026-12-10",
-      "supports_formats": [
-        "1.0.0"
-      ],
+      "supports_formats": ["1.0.0"],
       "summary": "Smoother first run: the skill opens with what Ohhana is, who it is for and what it never does, then setup. Using a template now needs one Google sign-in. Every template can be used and remixed by the community, with credit to its creator. Screenshots default to a cropped phone view."
     },
     {
       "version": "2.0.3",
       "sha256": "ca4ba023987b7e86f08cccbb59525007e524891c012f241fd4b77511adb40b0c",
       "released_at": "2026-12-10",
-      "supports_formats": [
-        "1.0.0"
-      ],
+      "supports_formats": ["1.0.0"],
       "summary": "Submitting a new template makes it shareable by link at once as unlisted; review decides whether it is listed on ohhana.ai. The skill relays the share link and the new visibility states."
     },
     {
       "version": "2.0.2",
       "sha256": "61d157a4e0f7caddfae5fdad5361f0789b663afe0b9525ebbc6ee3ad5346fb0c",
       "released_at": "2026-12-10",
-      "supports_formats": [
-        "1.0.0"
-      ],
+      "supports_formats": ["1.0.0"],
       "summary": "Privacy-critical: template screenshots now come only from a build seeded with fictional data, never the author's live Space, are checked image by image and confirmed by the author before upload. A one-line prompt now starts an explicit, ordered first-time creator flow."
     },
     {
       "version": "2.0.1",
       "sha256": "f1c10a81f0336d890d9aaabf8469323d2b8f58390e378319555aab31ab700b90",
       "released_at": "2026-12-10",
-      "supports_formats": [
-        "1.0.0"
-      ],
+      "supports_formats": ["1.0.0"],
       "summary": "A first-time Muse can start from the short share prompt: the skill now says how to install itself, add the Ohhana MCP server, when sign-in is needed, and to ask which Space to share."
     },
     {
       "version": "2.0.0",
       "sha256": "ff8f1a26fe06c0db21e90a89fa58f9f516f1857135326b521d96379a92b134aa",
       "released_at": "2026-12-10",
-      "supports_formats": [
-        "1.0.0"
-      ],
+      "supports_formats": ["1.0.0"],
       "summary": "Rebuilds keep the creator's design decisions, states and flows; every template carries its own playbook; installs ask at most five questions; the skill and templates update themselves safely."
     },
     {
       "version": "1.0.0",
       "sha256": "cb59592bbd5798cd282660ee9ddc61a7b0bf7d1646fcef5542de03531a9ac0bb",
       "released_at": "2026-12-09",
-      "supports_formats": [
-        "1.0.0"
-      ],
+      "supports_formats": ["1.0.0"],
       "summary": "Initial embedded template creator and installer skill."
     }
   ]

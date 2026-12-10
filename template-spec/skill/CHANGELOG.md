@@ -6,6 +6,13 @@ Templates share permanent random `/s/<short-uuid>` URLs. Resolve pasted short li
 
 Newest first. The first bullet of each entry is the one line shown to owners when their skill updates.
 
+## 2.0.6 — 2026-12-10
+
+- New: when something goes wrong with Ohhana, your Muse can offer to send a short report to the Ohhana team. It is sent only if you say yes, and it never includes personal data.
+- **Reporting a problem to Ohhana.** New section. When a call fails with an error that is not the owner's to fix, a step is confusing or slow, or something behaves differently from what the skill says, the skill finishes helping first, then offers once, in one line, to send a short report. It also sends a bug report or feedback whenever the owner asks.
+- **Only with a yes, and no personal data.** Nothing is sent unless the owner says yes. The report is a short summary plus the error Ohhana returned: no names, email addresses, Space contents, slot answers, credentials, screenshots, raw logs or links. *What this skill never does* now says so too.
+- Reports use the new `submit_feedback` call on the Ohhana connection (`type` `bug` or `feedback`, a `message`, optional `context`). It needs the free sign-in and no username, and allows 10 reports a day. Where the connection does not offer the call, the skill says so and sends nothing.
+
 ## 2.0.5 — 2026-12-10
 
 - Fixes one line that still said an account is only for publishing. Browsing needs no account; using a template needs one Google sign-in; publishing needs the sign-in and a username.

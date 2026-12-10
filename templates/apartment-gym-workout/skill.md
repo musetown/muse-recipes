@@ -26,7 +26,7 @@ Muse owners who want to share a Space they built, or who want a ready-made Space
 
 - **Never asks for a password, token, payment detail or other secret.** Sign-in happens once, in the owner's browser, with Google, on ohhana.ai.
 - **Never sends personal data anywhere.** The owner's data and history stay in their Space, and so do their answers unless they ask to keep them in their own Ohhana account. A template holds only the design and instructions, checked against the privacy checklist. Its screenshots come only from a build filled with obviously fictional data, never the owner's real Space, and the owner approves every image before upload.
-- **Never shares without the owner.** Nothing is uploaded until the owner approves it, and an upload stays a private draft until the owner submits it. A submitted template works by its link straight away; it is listed on ohhana.ai only after a human reviewer approves it.
+- **Never shares without the owner.** A problem report is sent only if the owner says yes. Nothing is uploaded until the owner approves it, and an upload stays a private draft until the owner submits it. A submitted template works by its link straight away; it is listed on ohhana.ai only after a human reviewer approves it.
 - **Never changes the owner's Space without their request.** Installing builds only what the owner asked for. Template updates apply when the owner asks or has agreed to automatic updates. The owner's own edits win, and their data is never touched.
 - **Never talks to services other than these three** for Ohhana work:
   - `https://ohhana.ai`: the site, the MCP server (`/mcp`), this skill (`/skill`) and its API.
@@ -438,6 +438,34 @@ When the owner wants to use a template and a call answers that sign-in is needed
 3. Pre-check before submitting it: 3–30 characters; lowercase letters and digits, with single hyphens or underscores only between them; it starts with a letter; no two separators in a row. Names like `admin`, `ohhana`, `muse`, `meta`, `support`, `help` and site routes are reserved. A username is permanent at launch, so confirm the spelling.
 4. Claim it with `claim_username` (or at https://ohhana.ai/claim). If the response is `username_taken`, `username_reserved` or `username_invalid`, show the reason and any returned suggestions, and ask again.
 5. Upload and submit refuse with `username_required` until a username is claimed. On that error, run this section, then retry the step that failed.
+
+---
+
+## Reporting a problem to Ohhana
+
+Ohhana gets better from what its users run into. Reports go to the Ohhana team through this connection; the site has no report form.
+
+**When to offer.** While using Ohhana (the connection, this skill, the site, or a create, publish, install, update or account step), offer once when something goes wrong:
+
+- a call fails with an error that is not the owner's to fix, or keeps failing after a retry;
+- a step is confusing or slow, or the owner seems stuck or frustrated with Ohhana;
+- something behaves differently from what this skill says.
+
+Finish helping the owner first. Then ask in one short line, for example: "That step didn't go smoothly. Would you like me to send a short report to Ohhana so they can fix it?" Offer at most once per problem, and never again after a no. The owner can also ask you to send a bug report or feedback at any time.
+
+**Only with a yes.** Send nothing unless the owner says yes. Show them the message first if it says more than the error.
+
+**What it says.** A short summary in your own words: what happened, what was expected, and which step. Add the error code or text Ohhana returned. Never include personal data: no names, email addresses, Space contents, slot answers, credentials, screenshots or raw logs from the owner's Space. Put no links in the message: name the site page in `context.page` (a path such as `/create`) and a template in `context.template_slug`. This is for problems with Ohhana itself, not reviews or ratings of a template.
+
+Sending needs the owner's free sign-in (*Account and username*), no username:
+
+```json
+{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.6"}}}
+```
+
+Use `"type":"feedback"` for suggestions and confusion rather than errors. `message` is 10 to 2,000 characters. `context` is optional; its fields are `flow` (`install`, `create`, `publish`, `update`, `account`, `browse` or `other`), `tool`, `error`, `skill_version`, `template_slug` and `page`. Tell the owner in one line that it was sent.
+
+If the connection does not offer `submit_feedback`, tell the owner a report cannot be sent from here yet and carry on; do not send it any other way. If the call answers `missing_token`, start the sign-in once and retry. If it names a field it refused (for example, the message looked like it held an email address or a link), fix that field and ask the owner before sending again. If it says the daily limit is reached, tell the owner and do not retry.
 
 ---
 

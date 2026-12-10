@@ -46,6 +46,7 @@ describe('www redirect function', () => {
       'WWW.OHHANA.AI',
     ]) {
       for (const uri of [
+        '/report',
         '/start',
         '/api/templates',
         '/mcp',
@@ -114,6 +115,7 @@ describe('www redirect function', () => {
     for (const path of [
       '/start',
       '/status',
+      '/report',
       '/create',
       '/upload',
       '/account',
@@ -150,8 +152,6 @@ describe('www redirect function', () => {
       '/static/site.js',
       '/connect.html',
       '/unknown',
-      '/report',
-      '/report/',
       '/report/index.html',
       '/recipe/../../api',
     ]) {

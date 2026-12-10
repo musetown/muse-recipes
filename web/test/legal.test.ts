@@ -7,7 +7,7 @@ describe('legal pages', () => {
     for (const path of ['/privacy', '/terms'] as const) {
       const html = legalPage(path);
       expect(html).not.toMatch(/export/i);
-      expect(html).not.toContain('href="/report"');
+      expect(html).toContain('href="/report"');
       expect(html).toContain('Ohhana skill');
     }
     expect(legalPage('/privacy')).toContain(
