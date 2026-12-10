@@ -81,11 +81,18 @@ const shareLink = (t: Template) =>
   t.share_url && /^https:\/\/[^\s"'<>]+$/.test(t.share_url) ? t.share_url : undefined;
 const PUBLIC_THUMB =
   /^\/assets\/templates\/[a-z0-9-]+\/\d+\.\d+\.\d+\/[a-f0-9]{32}\/assets\/screenshots\/thumbs\/[a-z0-9-]+-400\.webp$/;
-/** Only the public 400px thumbnail the API derives; anything else gets the placeholder. */
+/** A short-lived private link from our own origin, for a template with nothing live. */
+const PRIVATE_IMAGE = /^https:\/\/[a-z0-9.-]+\/delivery\/[A-Za-z0-9._-]+$/;
+/**
+ * The public 400px thumbnail the API derives, or its private link for a template
+ * that is not live (never lazy: the link expires). Anything else gets the placeholder.
+ */
 const thumbnail = (t: Template) =>
   t.thumbnail_url && PUBLIC_THUMB.test(t.thumbnail_url)
     ? `<img src="${e(t.thumbnail_url)}" alt="" width="400" height="866" loading="lazy" />`
-    : `<span class="submission-initial" aria-hidden="true">${e(t.title.trim().charAt(0).toUpperCase())}</span>`;
+    : t.thumbnail_url && PRIVATE_IMAGE.test(t.thumbnail_url)
+      ? `<img src="${e(t.thumbnail_url)}" alt="" />`
+      : `<span class="submission-initial" aria-hidden="true">${e(t.title.trim().charAt(0).toUpperCase())}</span>`;
 const open = (t: Template) => !t.locked && !['deprecated', 'removed'].includes(t.status);
 
 /**

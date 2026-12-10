@@ -565,10 +565,28 @@ export class Products {
       return fail(404, 'not_found', 'Template version not found.');
     if (reviewer) await this.active(m.ownerSub);
     const { files, report } = validateArchive(await this.assets.read(row.bundleKey));
+    const privatePrefix = row.bundleKey.slice(0, -'bundle.oh'.length);
+    // The card image, kept private like the screenshots: only its owner or a reviewer can load it.
+    const coverAsset = report.manifest?.assets.cover;
+    let cover: { url: string; alt: string } | null = null;
+    if (coverAsset && files[coverAsset.path]) {
+      await this.assets.write(
+        `${privatePrefix}${coverAsset.path}`,
+        files[coverAsset.path]!,
+        mime(coverAsset.path),
+      );
+      cover = {
+        url: delivery
+          ? await delivery(coverAsset.path)
+          : await this.assets.download(`${privatePrefix}${coverAsset.path}`),
+        alt: coverAsset.alt,
+      };
+    }
     return {
       slug,
       version,
       status: row.status,
+      cover,
       moderation: row.moderation ?? null,
       validation: row.validation,
       manifest: report.manifest,

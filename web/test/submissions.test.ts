@@ -248,6 +248,16 @@ describe('manage template page', () => {
       expect(html).toContain(note);
     }
   });
+  it('shows a template with nothing live its private thumbnail, loaded at once, and nothing from another origin path', () => {
+    const link = 'https://ohhana.ai/delivery/abc.DEF-123_x';
+    const html = submissionsList([{ ...template, share_url: null, thumbnail_url: link }]);
+    expect(html).toContain(`<span class="submission-thumb"><img src="${link}" alt="" /></span>`);
+    expect(html).not.toContain('loading="lazy"');
+    for (const bad of ['https://evil.example/x.png', 'javascript:alert(1)', '/delivery/abc'])
+      expect(submissionsList([{ ...template, thumbnail_url: bad }])).toContain(
+        'class="submission-initial"',
+      );
+  });
   it('says In review, with no link promised, while a first submission waits for a reviewer', () => {
     const waiting = {
       ...template,

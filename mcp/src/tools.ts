@@ -176,7 +176,7 @@ export const TOOLS = [
   {
     name: 'my_templates',
     description:
-      'Your templates with visibility (draft = not live, including in review or sent back for changes; listed; changes_requested; taken_down; deprecated), share_url (null until a version is approved), version statuses (draft, in_review, publishing, published) and line-level review feedback. Owner-only. Requires recipes:read.',
+      'Your templates with visibility (draft = not live, including in review or sent back for changes; listed; changes_requested; taken_down; deprecated), share_url (null until a version is approved), version statuses (draft, in_review, publishing, published), thumbnail_url (the first screenshot, else the cover) and cover_url (short-lived image links only the owner can open; null when there is none), and line-level review feedback. Owner-only. Requires recipes:read.',
     inputSchema: object({}),
     annotations,
   },

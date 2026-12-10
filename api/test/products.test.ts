@@ -464,22 +464,40 @@ describe('M5 private writes, review and account lifecycle', () => {
           templates: Record<string, unknown>[];
         }
       ).templates[0]!;
-    // A draft has no public files: no thumbnail, no link.
-    expect(await mine()).toMatchObject({
+    // A draft has no public files and no link. Its owner still gets its own images,
+    // by short-lived private links: the first screenshot as thumbnail, and the cover.
+    const draft = await mine();
+    expect(draft).toMatchObject({
       slug: 'pocket-budget',
       visibility: 'draft',
       share_url: null,
-      tagline: null,
-      thumbnail_url: null,
       screenshots: [],
     });
+    expect(String(draft.tagline).length).toBeGreaterThan(3);
+    const privateLink = /^https:\/\/ohhana\.ai\/delivery\/[A-Za-z0-9._-]+$/;
+    expect(String(draft.thumbnail_url)).toMatch(privateLink);
+    expect(String(draft.cover_url)).toMatch(privateLink);
+    expect(draft.cover_url).not.toBe(draft.thumbnail_url);
+    const files = new Delivery(
+      w.catalog,
+      w.products,
+      () => Promise.resolve('test-signing-key-at-least-thirty-two-bytes'),
+      issuer,
+    );
+    for (const link of [draft.thumbnail_url, draft.cover_url]) {
+      const ticket = new URL(String(link)).pathname.slice('/delivery/'.length);
+      const image = await files.read(w.principal('creator'), ticket, '192.0.2.10');
+      expect(image.headers['content-type']).toMatch(/^image\/(png|webp)$/);
+      expect(image.bytes.length).toBeGreaterThan(50);
+      // The link is the owner's alone.
+      await expect(files.read(w.principal('other'), ticket, '192.0.2.11')).rejects.toMatchObject({
+        status: 403,
+      });
+    }
     await mcp(w, 'submit_template', { template_id: 'pocket-budget', version: '1.1.0' }, 'creator');
-    expect(await mine()).toMatchObject({
-      status: 'in_review',
-      share_url: null,
-      thumbnail_url: null,
-      screenshots: [],
-    });
+    const waiting = await mine();
+    expect(waiting).toMatchObject({ status: 'in_review', share_url: null, screenshots: [] });
+    expect(String(waiting.thumbnail_url)).toMatch(privateLink);
     await w.products.review(w.principal('reviewer'), decision);
     const live = await mine();
     expect(live).toMatchObject({ visibility: 'listed', current_version: '1.1.0' });
@@ -488,6 +506,8 @@ describe('M5 private writes, review and account lifecycle', () => {
     expect(String(live.tagline).length).toBeGreaterThan(3);
     expect(String(live.description).length).toBeGreaterThan(20);
     expect(typeof live.share_url).toBe('string');
+    // Live: the public thumbnail; the cover has no public copy.
+    expect(live.cover_url).toBeNull();
     expect(String(live.thumbnail_url)).toMatch(
       /^\/assets\/templates\/pocket-budget\/1\.1\.0\/[a-f0-9]{32}\/assets\/screenshots\/thumbs\/[a-z0-9-]+-400\.webp$/,
     );

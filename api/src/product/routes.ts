@@ -11,34 +11,7 @@ import type { Guard } from '@muse-recipes/auth/guard';
 import { creatorId, type Products } from './service';
 import { CatalogError } from '../catalog/model';
 import { object, slugOf, versionOf } from '../catalog/service';
-import { thumbnailKeys } from '../thumbnail/keys';
-/**
- * Adds each live template's tagline and public 400px screenshot thumbnails for the
- * account pages, the same files the public template page shows. Drafts and taken-down
- * templates have no public files: theirs are null and empty.
- */
-async function withThumbnails<
-  T extends { slug: string; share_url: string | null; current_version: string },
->(catalog: Catalog, result: { templates: T[] }) {
-  return {
-    templates: await Promise.all(
-      result.templates.map(async (t) => {
-        const screenshots: { url: string; alt: string }[] = [];
-        let tagline: string | null = null;
-        if (t.share_url && t.current_version) {
-          const version = await catalog.store.version(t.slug, t.current_version);
-          tagline = version?.manifest?.tagline ?? null;
-          const prefix = version?.assetPrefix ?? `assets/templates/${t.slug}/${t.current_version}`;
-          for (const shot of version?.manifest?.assets.screenshots ?? []) {
-            const key = shot.sha256 !== null && thumbnailKeys(`${prefix}/${shot.path}`)[0]?.key;
-            if (key) screenshots.push({ url: `/${key}`, alt: shot.alt });
-          }
-        }
-        return { ...t, tagline, thumbnail_url: screenshots[0]?.url ?? null, screenshots };
-      }),
-    ),
-  };
-}
+import { withThumbnails } from './thumbnails';
 export async function productRoute(
   event: APIGatewayProxyEventV2,
   deps: {
@@ -116,6 +89,11 @@ export async function productRoute(
     if (path === '/api/feedback/resolve' && method === 'POST')
       return feedback.resolve(principal, input);
   }
+  /** The owner's private read of one of their own versions, with ticketed image links where delivery is set up. */
+  const inspectOwn = (slug: string, version: string) =>
+    deps.delivery
+      ? deps.delivery.inspect(principal, slug, version, false)
+      : service.inspect(principal, slug, version, false);
   if (path === '/api/reports' && method === 'GET') return service.reports(principal, admin);
   if (!admin && path === '/api/reports' && method === 'POST')
     return service.report(principal, input);
@@ -159,7 +137,7 @@ export async function productRoute(
         public_creator_id: creatorId(principal.sub),
         username: profile.username ?? null,
       },
-      ...(await withThumbnails(deps.catalog, await service.myTemplates(principal))),
+      ...(await withThumbnails(deps.catalog, await service.myTemplates(principal), inspectOwn)),
     };
   }
   if (path === '/api/account/username' && method === 'POST')
@@ -174,7 +152,7 @@ export async function productRoute(
   if (path === '/api/uploads/complete' && method === 'POST')
     return service.upload(principal, input, input.template_id !== undefined);
   if (path === '/api/my/templates' && method === 'GET')
-    return withThumbnails(deps.catalog, await service.myTemplates(principal));
+    return withThumbnails(deps.catalog, await service.myTemplates(principal), inspectOwn);
   if (path === '/api/my/templates/submit' && method === 'POST')
     return service.submit(principal, input);
   if (path === '/api/review' && method === 'GET') return service.reviewQueue(principal);
