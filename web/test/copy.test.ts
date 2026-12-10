@@ -9,7 +9,7 @@ import { contributePrompt } from '../site/contribute';
 afterEach(() => vi.unstubAllGlobals());
 function documentWith(text: string) {
   const prompt = { getAttribute: () => text, focus: vi.fn() };
-  const status = { textContent: '' };
+  const status = { textContent: '', dataset: {} as Record<string, string> };
   const selection = { removeAllRanges: vi.fn(), addRange: vi.fn() };
   const range = { selectNodeContents: vi.fn() };
   const root = {
@@ -17,11 +17,13 @@ function documentWith(text: string) {
     getSelection: () => selection,
     createRange: () => range,
   } as unknown as Document;
+  const label = { textContent: 'Copy' };
   const button = {
-    dataset: { copy: 'prompt' },
+    dataset: { copy: 'prompt' } as Record<string, string>,
     textContent: 'Copy prompt',
+    querySelector: () => label,
   } as unknown as HTMLButtonElement;
-  return { root, button, status, range, prompt };
+  return { root, button, status, range, prompt, label };
 }
 describe('copy button', () => {
   for (const text of [
@@ -36,21 +38,31 @@ describe('copy button', () => {
     it(`copies exact bytes (${text.length} characters), without trimming or rewriting`, async () => {
       const writeText = vi.fn().mockResolvedValue(undefined);
       vi.stubGlobal('navigator', { clipboard: { writeText } });
-      const { root, button, status } = documentWith(text);
+      vi.useFakeTimers();
+      const { root, button, status, label } = documentWith(text);
       await copyPrompt(button, root);
       expect(writeText).toHaveBeenCalledExactlyOnceWith(text);
-      expect(button.textContent).toBe('Copied');
+      expect(label.textContent).toBe('Copied');
+      expect(button.dataset.state).toBe('copied');
       expect(status.textContent).toContain('Prompt copied');
+      expect(status.dataset.tone).toBeUndefined();
+      // The label returns on its own: no lingering state, no toast.
+      vi.advanceTimersByTime(2000);
+      expect(label.textContent).toBe('Copy');
+      expect(button.dataset.state).toBeUndefined();
+      vi.useRealTimers();
     });
   }
   it('provides manual selection and clear feedback when clipboard permission is denied', async () => {
     vi.stubGlobal('navigator', {
       clipboard: { writeText: vi.fn().mockRejectedValue(new Error('Denied')) },
     });
-    const { root, button, status, range, prompt } = documentWith('prompt');
+    const { root, button, status, range, prompt, label } = documentWith('prompt');
     await copyPrompt(button, root);
-    expect(button.textContent).toBe('Copy prompt');
+    expect(label.textContent).toBe('Copy');
+    expect(button.dataset.state).toBeUndefined();
     expect(status.textContent).toContain('copy it manually');
+    expect(status.dataset.tone).toBe('error');
     expect(range.selectNodeContents).toHaveBeenCalledWith(prompt);
     expect(prompt.focus).toHaveBeenCalled();
   });
