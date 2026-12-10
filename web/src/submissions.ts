@@ -7,6 +7,9 @@ export interface Version {
   status: string;
   listing_review?: string | null;
   submitted_at: string | null;
+  /** This version's own images: public thumbnails once it is live, else short-lived private links. */
+  screenshots?: { url: string; alt: string }[];
+  cover_url?: string | null;
   validation?: { status: string; findings: { rule: string; message: string; severity: string }[] };
 }
 export interface Feedback {
@@ -55,14 +58,17 @@ export interface Detail {
 
 const label = (value: string) => e(value.replaceAll('_', ' '));
 const VISIBILITY: Record<string, [string, string]> = {
-  draft: ['Draft', 'Not shared yet. Publish a version to get a link you can share.'],
+  draft: [
+    'Draft',
+    'Not submitted yet. Submit it for review, and you get a link to share once Ohhana approves it.',
+  ],
   unlisted: [
     'Unlisted · in review',
     'In review. It will be highlighted on ohhana.ai once approved. You can start sharing it now: anyone with the link can use it.',
   ],
   changes_requested: [
     'Needs revision',
-    'Still live for anyone with the link. Address the feedback and publish a new version to be listed.',
+    'Still live for anyone with the link. Address the feedback and submit a new version for review to be listed.',
   ],
   listed: ['Listed', 'Listed on ohhana.ai.'],
   taken_down: ['Taken down', 'Taken down. The link no longer works.'],
@@ -117,19 +123,24 @@ const IN_REVIEW: [string, string] = [
   'In review',
   'In review. You get a link to share once Ohhana approves it.',
 ];
+/** Sent back before anything went live: the feedback is the whole story. */
+const SENT_BACK: [string, string] = [
+  'Needs revision',
+  'Ohhana asked for changes. Address the feedback and submit it again for review.',
+];
 /** The template's state as its creator reads it: a label and one line on what it means. */
 function standing(t: Template): [string, string] | undefined {
-  const waiting =
-    t.visibility === 'draft' &&
-    !shareLink(t) &&
-    t.versions.some((v) => ['in_review', 'publishing'].includes(v.status));
-  return waiting ? IN_REVIEW : t.visibility ? VISIBILITY[t.visibility] : undefined;
+  if (t.visibility === 'draft' && !shareLink(t)) {
+    if (t.versions.some((v) => ['in_review', 'publishing'].includes(v.status))) return IN_REVIEW;
+    if (revision(t)?.address) return SENT_BACK;
+  }
+  return t.visibility ? VISIBILITY[t.visibility] : undefined;
 }
 /** One pill per fact: where the template stands, and whether it is waiting on its creator. */
 function pills(t: Template) {
   const entry = standing(t);
   const state = entry ? e(entry[0]) : label(t.status);
-  const waiting = revision(t)?.address && t.visibility !== 'changes_requested';
+  const waiting = revision(t)?.address && entry?.[0] !== 'Needs revision';
   return `<span class="pill">${state}</span>${waiting ? '<span class="pill">Needs revision</span>' : ''}`;
 }
 
@@ -161,22 +172,26 @@ const reference = (t: Template) =>
 function dialog(id: string, title: string, body: string, prompt: string) {
   return `<dialog id="${id}" class="muse-dialog" aria-labelledby="${id}-title"><h2 id="${id}-title">${e(title)}</h2><p>${e(body)}</p>${promptBox({ id: `${id}-prompt`, text: prompt, note: 'Paste this into Muse. It does the work and reports back here.' })}<div class="actions"><button type="button" class="secondary" data-close>Close</button></div></dialog>`;
 }
-/** A draft the automated checks did not fail can be published; there is no separate approval step to wait for. */
-const publishable = (t: Template, v: Version) =>
-  v.status === 'draft' && open(t) && v.validation?.status !== 'fail';
-function publishDialog(t: Template, v: Version, j: number) {
-  const everyone = 'Everyone who already uses this template gets the update.';
-  const body =
-    t.visibility === 'listed'
-      ? `Ohhana reviews updates to a listed template first. Once approved, v${v.version} becomes the live version. ${everyone}`
-      : t.current_version
-        ? `v${v.version} becomes the live version right away, for anyone with the link. ${everyone}`
-        : `v${v.version} is submitted to Ohhana. Once it is live you get a link here, and anyone with it can use the template.`;
+/** The version Ohhana sent back, still a draft: its next step is the feedback, not another submission. */
+const sentBack = (t: Template, v: Version) => {
+  const asked = revision(t);
+  return !!asked?.address && asked.feedback?.version === v.version && v.status === 'draft';
+};
+/**
+ * A draft the automated checks did not fail can be sent for review. Nothing is
+ * published from this page: approval is what makes a version live.
+ */
+const submittable = (t: Template, v: Version) =>
+  v.status === 'draft' && open(t) && v.validation?.status !== 'fail' && !sentBack(t, v);
+function submitDialog(t: Template, v: Version, j: number) {
+  const body = t.current_version
+    ? `Ohhana reviews v${v.version} before it replaces the live version. Once approved, everyone who already uses this template gets the update.`
+    : `Ohhana reviews v${v.version} before it goes live. Once approved, you get a link here, and anyone with it can use the template.`;
   return dialog(
-    `publish-${j}`,
-    `Publish v${v.version}?`,
+    `submit-${j}`,
+    `Submit v${v.version} for review?`,
     body,
-    `${MUSE} publish version ${v.version} of my template ${reference(t)}.`,
+    `${MUSE} submit version ${v.version} of my template ${reference(t)} for review.`,
   );
 }
 
@@ -186,20 +201,40 @@ const VERSION_STATUS: Record<string, string> = {
   publishing: 'In review',
   published: 'Earlier version',
 };
+/** Nothing waiting to be sent or reviewed: the only time starting another version makes sense. */
+const canStartVersion = (t: Template) =>
+  open(t) && t.versions.every((v) => v.status === 'published');
 function versions(t: Template, detail?: Detail) {
   const notes = new Map((detail?.manifest?.changelog ?? []).map((c) => [c.version, c.summary]));
-  const asked = revision(t);
+  const link = shareLink(t);
   return [...t.versions]
     .sort(newestFirst)
     .map((v) => {
       const j = t.versions.indexOf(v);
       const live = v.version === t.current_version && v.status === 'published';
-      const state = live
-        ? 'Live'
-        : asked?.address && asked.feedback?.version === v.version && v.status === 'draft'
-          ? 'Needs revision'
-          : (VERSION_STATUS[v.status] ?? v.status.replaceAll('_', ' '));
-      return `<div class="version-row"><div class="version-info"><span class="version-name"><strong>v${e(v.version)}</strong><span class="pill${live ? ' pill-live' : ''}">${e(state)}</span></span><span class="micro">${date(v.submitted_at) ? `Submitted ${date(v.submitted_at)}` : 'Not submitted'}</span>${notes.get(v.version) ? `<span class="version-note">${e(notes.get(v.version))}</span>` : ''}</div><div class="version-actions">${publishable(t, v) ? `<button type="button" data-dialog="publish-${j}">Publish</button>` : ''}<button type="button" id="download-${j}" class="secondary">Download template file</button></div></div>`;
+      const reviewing = ['in_review', 'publishing'].includes(v.status);
+      const state = versionState(t, v);
+      const own = versionShots(t, v.version);
+      const count = v.screenshots?.length ?? 0;
+      // Its own images, beside it; pressing them shows this version's screenshots above.
+      const shots = `<button type="button" class="version-shots" data-version="${e(v.version)}" data-keep="shots-${j}" aria-pressed="${v.version === describedVersion(t)}" aria-label="Show the screenshots of v${e(v.version)}">${
+        own.length
+          ? `${own
+              .slice(0, 3)
+              .map((shot) => `<img src="${e(shot.url)}" alt="" />`)
+              .join('')}${count > 3 ? `<span class="version-shots-more">+${count - 3}</span>` : ''}`
+          : '<span class="version-shots-none">View screenshots</span>'
+      }</button>`;
+      const when = date(v.submitted_at) ? `Submitted ${date(v.submitted_at)}` : 'Not submitted';
+      // One next step per version, by where it stands; a version in review has none.
+      const next = submittable(t, v)
+        ? `<button type="button" data-dialog="submit-${j}">Submit for review</button>`
+        : sentBack(t, v)
+          ? '<button type="button" data-dialog="address-feedback">Address feedback</button>'
+          : live && link
+            ? `<button type="button" class="secondary" data-link="${e(link)}">Copy link</button>`
+            : '';
+      return `<div class="version-row">${shots}<div class="version-info"><span class="version-name"><strong>v${e(v.version)}</strong><span class="pill${live ? ' pill-live' : ''}">${e(state)}</span></span><span class="micro">${when}${reviewing ? ' · Waiting for Ohhana’s review' : ''}</span>${notes.get(v.version) ? `<span class="version-note">${e(notes.get(v.version))}</span>` : ''}<button type="button" id="download-${j}" class="text-button">Download template file</button></div><div class="version-actions">${next}</div></div>`;
     })
     .join('');
 }
@@ -215,19 +250,46 @@ function feedback(t: Template) {
   const f = asked.feedback;
   return `<section class="revision" aria-labelledby="revision-title"><div class="revision-head"><h2 id="revision-title">Ohhana feedback</h2>${f ? `<span class="micro">v${e(f.version)}${date(f.at) ? ` · ${date(f.at)}` : ''}</span>` : ''}</div>${f?.reason ? `<p>${e(REASONS[f.reason] ?? f.reason.replaceAll('_', ' '))}</p>` : ''}${f?.note ? `<p>${e(f.note)}</p>` : ''}${f?.comments.length ? `<ul class="feedback-comments">${f.comments.map((c) => `<li>${e(c.text)}</li>`).join('')}</ul>` : ''}${!f || (!f.note && !f.reason && !f.comments.length) ? '<p>Ohhana asked for changes before this template is listed.</p>' : ''}${asked.address ? '<button type="button" data-dialog="address-feedback">Address feedback</button>' : ''}</section>`;
 }
-function gallery(t: Template, detail?: Detail) {
-  const strip = (shots: { url: string; alt: string }[]) =>
-    `<div class="manage-shots" tabindex="0" role="region" aria-label="Screenshots of ${e(t.title)}; scroll to see more">${shots.map((shot) => `<img src="${e(shot.url)}" alt="${e(shot.alt)}" />`).join('')}</div>`;
-  // A live template shows the same public files as its template page, at once.
-  const live = (t.screenshots ?? []).filter((shot) => PUBLIC_THUMB.test(shot.url));
-  if (live.length) return strip(live);
-  if (!detail)
-    return '<div class="manage-shots manage-shots-empty"><p class="micro">Loading screenshots…</p></div>';
-  // Not live yet: private, short-lived links from our own origin; never lazy, or they expire before they load.
-  const shots = detail.screenshots.filter((shot) => /^(https:\/\/|\/)[^\s"'<>]*$/.test(shot.url));
-  return shots.length
-    ? strip(shots)
-    : '<div class="manage-shots manage-shots-empty"><p class="micro">No screenshots in this version.</p></div>';
+type Shot = { url: string; alt: string };
+/** Images a page may load: the public thumbnail, or a private link from our own origin. */
+const safeShots = (shots: Shot[] | undefined, loose = false) =>
+  (shots ?? []).filter(
+    (shot) =>
+      PUBLIC_THUMB.test(shot.url) ||
+      PRIVATE_IMAGE.test(shot.url) ||
+      (loose && /^(https:\/\/|\/)[^\s"'<>]*$/.test(shot.url)),
+  );
+/** Whether these can be shown again later without asking for fresh links. */
+export const lasting = (shots: Shot[]) =>
+  shots.length > 0 && shots.every((s) => PUBLIC_THUMB.test(s.url));
+/** A version's own screenshots, as the list data gave them. */
+export const versionShots = (t: Template, version: string | undefined) =>
+  safeShots(t.versions.find((v) => v.version === version)?.screenshots);
+const versionState = (t: Template, v: Version) =>
+  v.version === t.current_version && v.status === 'published'
+    ? 'Live'
+    : sentBack(t, v)
+      ? 'Needs revision'
+      : (VERSION_STATUS[v.status] ?? v.status.replaceAll('_', ' '));
+/**
+ * The screenshots of one version, named so it is clear whose they are. `fresh` are
+ * links just fetched for it; without them the version's own list data is used, then
+ * (for the version that describes the template) the template's.
+ */
+export function gallery(t: Template, version: string | undefined, fresh?: Shot[] | null): string {
+  const v = t.versions.find((x) => x.version === version);
+  const caption = v
+    ? `<p class="micro manage-shots-caption">Screenshots of v${e(v.version)} · ${e(versionState(t, v))}</p>`
+    : '';
+  const own = fresh === undefined ? versionShots(t, version) : safeShots(fresh ?? [], true);
+  const shots =
+    own.length || fresh !== undefined || version !== describedVersion(t)
+      ? own
+      : safeShots(t.screenshots);
+  if (shots.length)
+    // Never lazy: a private link expires before a lazy image asks for it.
+    return `${caption}<div class="manage-shots" tabindex="0" role="region" aria-label="Screenshots of ${e(t.title)}${v ? ` v${e(v.version)}` : ''}; scroll to see more">${shots.map((shot) => `<img src="${e(shot.url)}" alt="${e(shot.alt)}" />`).join('')}</div>`;
+  return `${caption}<div class="manage-shots manage-shots-empty"><p class="micro">${fresh === undefined && !v?.screenshots ? 'Loading screenshots…' : 'No screenshots in this version.'}</p></div>`;
 }
 
 /**
@@ -237,6 +299,9 @@ function gallery(t: Template, detail?: Detail) {
 export function manageTemplate(t: Template, detail?: Detail): string {
   const note = standing(t)?.[1];
   const link = shareLink(t);
+  const shownVersion = describedVersion(t);
+  // The list data already has this version's images, or the template's public ones.
+  const hasOwn = versionShots(t, shownVersion).length > 0 || safeShots(t.screenshots).length > 0;
   const manifest = detail?.manifest ?? undefined;
   const tagline = manifest?.tagline || t.tagline;
   const description = manifest?.description ?? t.description;
@@ -245,12 +310,12 @@ export function manageTemplate(t: Template, detail?: Detail): string {
   const shown = manifest ? briefParts(manifest, true).map(([title]) => title) : [];
   const missing = manifest ? missingBrief(manifest).filter((title) => !shown.includes(title)) : [];
   const dialogs = [
-    ...(open(t)
+    ...(canStartVersion(t)
       ? [
           dialog(
             'new-version',
             'Create a new version',
-            'Muse rebuilds the template from your Space as a new draft version. Nothing changes for people using it until you publish that version.',
+            'Muse rebuilds the template from your Space as a new draft version. Nothing changes for people using it until Ohhana approves that version.',
             `${MUSE} help me create a new version of my template ${reference(t)}.`,
           ),
         ]
@@ -265,17 +330,17 @@ export function manageTemplate(t: Template, detail?: Detail): string {
           ),
         ]
       : []),
-    ...t.versions.flatMap((v, j) => (publishable(t, v) ? [publishDialog(t, v, j)] : [])),
+    ...t.versions.flatMap((v, j) => (submittable(t, v) ? [submitDialog(t, v, j)] : [])),
   ].join('');
-  return `<article class="manage"><a class="back-link" href="/account">← Your submissions</a>
+  return `<article class="manage"><a class="back-link" href="/account">← Your submitted templates</a>
     <header class="manage-heading"><div class="title-line"><h1>${e(t.title)}</h1>${pills(t)}</div>${tagline ? `<p class="manage-tagline">${e(tagline)}</p>` : ''}${note ? `<p class="visibility-note">${e(note)}</p>` : ''}${t.locked ? '<p class="visibility-note">Uploads locked after two rejections. Contact support to appeal.</p>' : ''}</header>
     ${feedback(t)}
-    <section class="manage-gallery" aria-label="Screenshots">${gallery(t, detail)}</section>
+    <section class="manage-gallery" id="manage-gallery" aria-label="Screenshots" aria-live="polite" data-keep="gallery">${gallery(t, shownVersion, hasOwn || !detail ? undefined : detail.screenshots)}</section>
     <div class="manage-layout"><div class="manage-main">
     <section class="detail-section"><h2>Description</h2>${description ? `<p>${e(description)}</p>` : '<p class="micro">No description yet.</p>'}</section>
     <section class="detail-section about"><h2>How it helps</h2>${detail ? about || '<p class="micro">Nothing written yet.</p>' : '<p class="micro">Loading…</p>'}${detail && missing.length && open(t) ? `<p class="micro about-missing">Not written yet: ${e(missing.join(', '))}. Ask Muse to add ${missing.length === 1 ? 'it' : 'them'} in a new version.</p>` : ''}</section>
-    <section class="detail-section"><div class="section-title"><h2>Versions</h2>${open(t) ? '<button type="button" class="secondary" data-dialog="new-version">New version</button>' : ''}</div>${versions(t, detail)}</section>
-    </div><aside class="manage-aside"><section><h2>Share link</h2>${link ? `<div class="share-link"><a id="share-url" href="${e(link)}">${e(link.replace(/^https:\/\//, ''))}</a><button type="button" id="copy-share" class="secondary" data-link="${e(link)}">Copy link</button></div><p class="micro" id="share-status" role="status" aria-live="polite">Anyone with the link can use this template.</p>` : `<p class="micro">${t.visibility === 'taken_down' ? 'The link no longer works.' : standing(t) === IN_REVIEW ? 'No link yet. You get one once Ohhana approves it.' : 'No link yet. Publish a version to get one.'}</p>`}</section>
+    <section class="detail-section"><h2>Versions</h2>${canStartVersion(t) ? '<button type="button" class="new-version" data-dialog="new-version"><span aria-hidden="true">+</span> New version</button>' : ''}${versions(t, detail)}</section>
+    </div><aside class="manage-aside"><section><h2>Share link</h2>${link ? `<div class="share-link"><a id="share-url" href="${e(link)}">${e(link.replace(/^https:\/\//, ''))}</a><button type="button" class="secondary" data-link="${e(link)}">Copy link</button></div><p class="micro" id="share-status" role="status" aria-live="polite">Anyone with the link can use this template.</p>` : `<p class="micro">${t.visibility === 'taken_down' ? 'The link no longer works.' : standing(t) === IN_REVIEW ? 'No link yet. You get one once Ohhana approves it.' : 'No link yet. You get one once Ohhana approves a version.'}</p>`}</section>
     <section><h2>Activity</h2><dl class="manage-stats"><div><dt>Downloads</dt><dd>${t.downloads === null ? 'Not recorded yet' : t.downloads.toLocaleString('en-US')}</dd></div><div><dt>Uses</dt><dd>${t.installs.toLocaleString('en-US')}</dd></div><div><dt>Live version</dt><dd>${t.current_version && link ? `v${e(t.current_version)}` : 'None'}</dd></div>${date(t.updated_at) ? `<div><dt>Updated</dt><dd>${date(t.updated_at)}</dd></div>` : ''}</dl></section>
     </aside></div>${dialogs}</article>`;
 }

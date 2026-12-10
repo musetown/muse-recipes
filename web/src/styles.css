@@ -2701,3 +2701,103 @@ body {
     padding: 22px 18px;
   }
 }
+
+/* Starting a version is an "add" row above the list; each version's own next step sits in its row. */
+.manage .new-version {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin: 12px 0 4px;
+  border: 1px dashed #c9c9c9;
+  border-radius: 8px;
+  background: transparent;
+  color: #444;
+  font-size: 14px;
+  font-weight: 500;
+}
+.manage .new-version:hover {
+  border-color: var(--ink);
+  background: #fafafa;
+  color: var(--ink);
+}
+.manage .version-actions button {
+  white-space: nowrap;
+}
+.manage .text-button {
+  justify-self: start;
+  min-height: 0;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #595959;
+  font-size: 13px;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.manage .text-button:hover {
+  background: none;
+  color: var(--ink);
+}
+
+.manage-shots-caption {
+  margin: 0 0 8px;
+}
+/* A version's own images beside it; pressing them shows that version above. */
+.manage .version-row {
+  gap: 14px;
+}
+.manage .version-row .version-info {
+  flex: 1 1 auto;
+}
+.manage .version-shots {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  min-height: 0;
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+  color: #595959;
+  font-size: 12px;
+  font-weight: 400;
+}
+.manage .version-shots:hover,
+.manage .version-shots[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--surface);
+}
+.manage .version-shots img {
+  display: block;
+  width: 30px;
+  height: 52px;
+  border-radius: 4px;
+  object-fit: cover;
+  object-position: top;
+}
+.version-shots-more,
+.version-shots-none {
+  padding: 0 6px;
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .manage .version-row {
+    flex-wrap: wrap;
+  }
+  .manage .version-row .version-info {
+    flex-basis: calc(100% - 140px);
+  }
+  .manage .version-actions {
+    flex-basis: 100%;
+  }
+  .manage .version-actions:empty {
+    display: none;
+  }
+}
