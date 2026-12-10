@@ -24,7 +24,7 @@ export class DynamoCatalogStore implements CatalogStore {
     ) => Promise<{ manifest: Version['manifest']; masterPrompt: string }>,
   ) {}
 
-  async published(): Promise<Metadata[]> {
+  async published(partition: 'published' | 'unlisted' = 'published'): Promise<Metadata[]> {
     const items: Metadata[] = [];
     let cursor: Record<string, unknown> | undefined;
     do {
@@ -33,7 +33,7 @@ export class DynamoCatalogStore implements CatalogStore {
           TableName: this.table,
           IndexName: 'GSI1',
           KeyConditionExpression: 'GSI1PK = :published',
-          ExpressionAttributeValues: { ':published': 'STATUS#published' },
+          ExpressionAttributeValues: { ':published': `STATUS#${partition}` },
           Limit: 100,
           ExclusiveStartKey: cursor,
         }),

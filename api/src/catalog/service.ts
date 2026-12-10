@@ -1,6 +1,14 @@
 import { createHash } from 'node:crypto';
 import { creatorId } from '../product/service';
-import { CatalogError, type CatalogStore, type Metadata } from './model';
+import {
+  CatalogError,
+  isListed,
+  isLive,
+  shareUrl,
+  visibility,
+  type CatalogStore,
+  type Metadata,
+} from './model';
 
 export { CatalogError } from './model';
 export type { CatalogStore } from './model';
@@ -104,7 +112,7 @@ export function listOptions(input: unknown): ListOptions {
 }
 function matches(m: Metadata, opts: ListOptions) {
   return (
-    m.status === 'published' &&
+    isListed(m) &&
     (!opts.category || m.category === opts.category) &&
     (!opts.tags || opts.tags.every((tag) => m.tags.includes(tag))) &&
     (!opts.query ||
@@ -123,9 +131,30 @@ export class Catalog {
       const batch = await Promise.all(
         indexed.slice(i, i + 20).map((r) => this.store.metadata(r.slug)),
       );
-      for (const row of batch) if (row?.status === 'published') rows.push(row);
+      for (const row of batch) if (row && isListed(row)) rows.push(row);
     }
     return rows;
+  }
+  /** Admin only: every live template, listed or unlisted, so either can be taken down. */
+  async liveTemplates() {
+    const indexed = [
+      ...(await this.store.published()),
+      ...(await this.store.published('unlisted')),
+    ];
+    const rows = await Promise.all(indexed.map((r) => this.store.metadata(r.slug)));
+    return {
+      templates: rows
+        .filter((m): m is Metadata => !!m && isLive(m))
+        .sort((a, b) => a.title.localeCompare(b.title) || a.slug.localeCompare(b.slug))
+        .map((m) => ({
+          slug: m.slug,
+          title: m.title,
+          version: m.currentVersion,
+          visibility: visibility(m),
+          share_url: shareUrl(m.slug),
+        })),
+      next_cursor: null,
+    };
   }
   private mean(rows: Metadata[]) {
     const n = rows.reduce((sum, row) => sum + row.ratingCount, 0);
@@ -211,6 +240,8 @@ export class Catalog {
       version: record.version,
       latest_version: m.currentVersion,
       status: m.status,
+      // Unlisted templates open by direct link only; never index or list them.
+      listed: isListed(m),
       master_prompt: record.masterPrompt,
       spec: manifest.spec,
       slots: manifest.slots,

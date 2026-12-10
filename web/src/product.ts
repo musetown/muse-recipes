@@ -20,7 +20,19 @@ interface Review {
   version: string;
   title: string;
   status: string;
+  /** listing: live by link, decide listing. update: listed template's new version. held: flagged. */
+  kind?: 'listing' | 'update' | 'held';
+  share_url?: string | null;
 }
+const QUEUE_LABELS: Record<string, string> = {
+  listing: 'Pending listing review · live by link',
+  update: 'Update to a listed template · not live until approved',
+  held: 'Held by the safety scan · not live until approved',
+};
+const queueLabel = (r: Review) =>
+  r.status === 'publishing'
+    ? 'Approval needs finishing'
+    : (QUEUE_LABELS[r.kind ?? ''] ?? 'Awaiting review');
 interface Inspection {
   slug: string;
   version: string;
@@ -195,9 +207,12 @@ async function submissionsPage() {
   templates.forEach((t, i) =>
     t.versions.forEach((v, j) => {
       act(`submit-${i}-${j}`, async () => {
-        await api('/api/my/templates/submit', { template_id: t.slug, version: v.version });
+        const result = await api<{ message?: string }>('/api/my/templates/submit', {
+          template_id: t.slug,
+          version: v.version,
+        });
         await start();
-        say('Sent for review.');
+        say(result.message ?? 'Submitted.');
       });
       act(`inspect-${i}-${j}`, async () => {
         const detail = await api<Inspection>(`/api/my/templates/${t.slug}/${v.version}`);
@@ -242,7 +257,7 @@ async function adminReports() {
   const { reports } = await api<{ reports: ReportEntry[] }>('/api/admin/reports');
   const section = document.createElement('section');
   section.className = 'detail-section';
-  section.innerHTML = `<h2>Reports</h2>${reports.length ? reports.map((r, i) => `<article class="template-row"><h3>${r.template_id ? `<a href="/recipe/${encodeURIComponent(r.template_id)}">${e(r.template_id)}</a>` : 'Account or service issue'}</h3><p>${e(r.message)}</p><label for="report-response-${i}">Response to reporter</label><textarea id="report-response-${i}" maxlength="2000" rows="3"></textarea><p class="micro">Use Published Templates below to unpublish content when needed.</p>${button('Resolve report', `resolve-report-${i}`, true)}</article>`).join('') : '<p>No open reports.</p>'}`;
+  section.innerHTML = `<h2>Reports</h2>${reports.length ? reports.map((r, i) => `<article class="template-row"><h3>${r.template_id ? `<a href="/recipe/${encodeURIComponent(r.template_id)}">${e(r.template_id)}</a>` : 'Account or service issue'}</h3><p>${e(r.message)}</p><label for="report-response-${i}">Response to reporter</label><textarea id="report-response-${i}" maxlength="2000" rows="3"></textarea><p class="micro">Use Live Templates below to take content down, listed or unlisted.</p>${button('Resolve report', `resolve-report-${i}`, true)}</article>`).join('') : '<p>No open reports.</p>'}`;
   content!.append(section);
   reports.forEach((r, i) =>
     act(`resolve-report-${i}`, async () => {
@@ -275,7 +290,7 @@ async function reviewPage() {
     checklist: string[];
     rating_flags?: { slug: string; title: string; rating_count: number }[];
   }>(reviewApi);
-  content!.innerHTML = `<div class="section-title"><h2>Review queue</h2><span class="micro">${queue.items.length} pending</span></div><p class="micro">Submitted templates are private to their creator and reviewers.</p><div class="review-list">${queue.items.length ? queue.items.map((r, i) => `<article class="review-row"><div><h3>${e(r.title)}</h3><p class="micro">v${e(r.version)} · ${e(r.status === 'publishing' ? 'Approval needs finishing' : 'Awaiting review')}</p></div>${button('Review template →', `review-${i}`, true)}</article>`).join('') : '<div class="empty-account"><p>No submissions awaiting review.</p></div>'}</div>`;
+  content!.innerHTML = `<div class="section-title"><h2>Review queue</h2><span class="micro">${queue.items.length} pending</span></div><p class="micro">New templates are live by link as soon as they are submitted. Your decision is whether to list them on ohhana.ai. Updates to listed templates and flagged submissions are not live until approved. Reject takes the template down.</p><div class="review-list">${queue.items.length ? queue.items.map((r, i) => `<article class="review-row"><div><h3>${e(r.title)}</h3><p class="micro">v${e(r.version)} · ${e(queueLabel(r))}${r.share_url ? ` · <a href="${e(r.share_url)}">Open link</a>` : ''}</p></div>${button('Review template →', `review-${i}`, true)}</article>`).join('') : '<div class="empty-account"><p>No submissions awaiting review.</p></div>'}</div>`;
   if (queue.rating_flags?.length)
     content!.insertAdjacentHTML(
       'beforeend',
@@ -284,7 +299,7 @@ async function reviewPage() {
   queue.items.forEach((r, i) =>
     act(`review-${i}`, async () => {
       const detail = await api<Inspection>(`${reviewApi}/${r.slug}/${r.version}`);
-      showInspection(detail, true);
+      showInspection(detail, true, r.kind);
     }),
   );
   if (root!.dataset.product === 'admin') {
@@ -297,6 +312,7 @@ async function publishedTemplates() {
     slug: string;
     title: string;
     version: string;
+    visibility?: string;
   }
   const templates: Published[] = [];
   let cursor: string | null = null;
@@ -308,26 +324,26 @@ async function publishedTemplates() {
     templates.push(...page.templates);
     cursor = page.next_cursor;
     if (cursor && (seen.has(cursor) || templates.length >= 2000))
-      throw new Error('Could not load all published templates.');
+      throw new Error('Could not load all live templates.');
     if (cursor) seen.add(cursor);
   } while (cursor);
   const section = document.createElement('section');
   section.className = 'detail-section';
-  section.innerHTML = `<h2>Published Templates</h2>${templates.length ? templates.map((t, i) => `<article class="template-row"><h3><a href="/recipe/${encodeURIComponent(t.slug)}">${e(t.title)}</a></h3><p class="micro">v${e(t.version)}</p><details><summary>Takedown</summary><label for="takedown-reason-${i}">Reason for unpublishing</label><textarea id="takedown-reason-${i}" maxlength="2000" rows="3"></textarea><p class="micro">Removes the template from the catalog and stops new downloads. The creator will see this reason.</p>${button('Unpublish template', `takedown-${i}`, true)}</details></article>`).join('') : '<p>No published templates.</p>'}`;
+  section.innerHTML = `<h2>Live Templates</h2><p class="micro">Listed and unlisted templates. Both open by link.</p>${templates.length ? templates.map((t, i) => `<article class="template-row"><h3><a href="/recipe/${encodeURIComponent(t.slug)}">${e(t.title)}</a></h3><p class="micro">v${e(t.version)}${t.visibility ? ` · ${e(t.visibility === 'listed' ? 'Listed' : 'Unlisted')}` : ''}</p><details><summary>Take down</summary><label for="takedown-reason-${i}">Reason for taking down</label><textarea id="takedown-reason-${i}" maxlength="2000" rows="3"></textarea><p class="micro">The link stops working, it leaves the catalog and new installs stop. The creator will see this reason.</p>${button('Take down template', `takedown-${i}`, true)}</details></article>`).join('') : '<p>No live templates.</p>'}`;
   content!.append(section);
   templates.forEach((t, i) =>
     act(`takedown-${i}`, async () => {
       const reason = (
         document.getElementById(`takedown-reason-${i}`) as HTMLTextAreaElement
       ).value.trim();
-      if (!reason) throw new Error('Enter a reason for unpublishing.');
+      if (!reason) throw new Error('Enter a reason for taking it down.');
       await api('/api/admin/takedown', { template_id: t.slug, reason });
       await reviewPage();
-      say('Template unpublished. The reason is available to the creator in Submissions.');
+      say('Template taken down. The reason is available to the creator in Submissions.');
     }),
   );
 }
-function showInspection(detail: Inspection, reviewing: boolean) {
+function showInspection(detail: Inspection, reviewing: boolean, kind?: Review['kind']) {
   const panel = document.createElement('section');
   panel.className = 'inspection';
   document.querySelector('.inspection')?.remove();
@@ -348,7 +364,7 @@ function showInspection(detail: Inspection, reviewing: boolean) {
           )
           .join(
             '',
-          )}${detail.validation.findings.some((f) => f.rule === 'INJECTION') ? '<label class="check-row"><input type="checkbox" name="clear_injection" />I reviewed and cleared the prompt-injection flags</label>' : ''}</fieldset><label for="review-note">Review note</label><textarea id="review-note" rows="3" maxlength="2000"></textarea><label for="reject-reason">Reason, if rejecting</label><select id="reject-reason"><option value="">Choose a reason</option value="spam">Spam</option><option value="abuse">Abuse</option><option value="out_of_scope">Out of scope</option></select><div class="actions">${button('Approve & publish', 'approve')}${button('Request changes', 'request-changes', true)}${button('Reject', 'reject', true)}</div></div>`
+          )}${detail.validation.findings.some((f) => f.rule === 'INJECTION') ? '<label class="check-row"><input type="checkbox" name="clear_injection" />I reviewed and cleared the prompt-injection flags</label>' : ''}</fieldset><label for="review-note">Review note</label><textarea id="review-note" rows="3" maxlength="2000"></textarea><label for="reject-reason">Reason, if rejecting</label><select id="reject-reason"><option value="">Choose a reason</option><option value="spam">Spam</option><option value="abuse">Abuse</option><option value="out_of_scope">Out of scope</option></select><div class="actions">${button(kind === 'update' ? 'Approve update' : 'List on website', 'approve')}${button('Request changes', 'request-changes', true)}${button('Reject & take down', 'reject', true)}</div></div>`
       : ''
   }`;
   content!.append(panel);
@@ -418,8 +434,12 @@ function showInspection(detail: Inspection, reviewing: boolean) {
       await reviewPage();
       say(
         decision === 'approve'
-          ? 'Published. The template is now available in the marketplace.'
-          : 'Feedback sent. The template is back in the creator’s drafts.',
+          ? 'Listed. The template now appears on ohhana.ai.'
+          : decision === 'reject'
+            ? 'Rejected. The template is taken down and the creator can see the reason.'
+            : kind === 'listing'
+              ? 'Feedback sent. The template stays live by link and unlisted.'
+              : 'Feedback sent. The version is back in the creator’s drafts.',
       );
     });
   panel.scrollIntoView({

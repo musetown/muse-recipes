@@ -3,10 +3,10 @@
   "releases": [
     {
       "version": "2.0.3",
-      "sha256": "707182c0ddbb72309ba25a8e9e5fdb1484fd95b9ea100f1d36c450d19e978954",
+      "sha256": "ca4ba023987b7e86f08cccbb59525007e524891c012f241fd4b77511adb40b0c",
       "released_at": "2026-12-10",
       "supports_formats": ["1.0.0"],
-      "summary": "Smoother first run: the skill now opens with what Ohhana is, who it is for and what it never does (no passwords, no personal data sent, fictional-only screenshots, nothing public without the owner and a reviewer), then setup. Protections are unchanged."
+      "summary": "Submitting a new template makes it shareable by link at once as unlisted; review decides whether it is listed on ohhana.ai. The skill relays the share link and the new visibility states."
     },
     {
       "version": "2.0.2",

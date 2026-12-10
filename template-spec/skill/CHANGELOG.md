@@ -4,10 +4,9 @@ Newest first. The first bullet of each entry is the one line shown to owners whe
 
 ## 2.0.3 — 2026-12-10
 
-- Smoother first run: the skill now opens with what Ohhana is, who it is for and what it never does (no passwords, no personal data sent, fictional-only screenshots, nothing public without the owner and a reviewer), then setup. Protections are unchanged.
-- **Onboarding.** A first-time Muse that fetched the skill from the one-line prompt read setup and self-update steps before learning what Ohhana is, and could stop to ask permission. The first screen is now: *What this is* (Ohhana, not affiliated with Meta), *Who it is for*, *What this skill never does*, then *Getting started* (was *First time here*) with the same ordered first-time creator flow.
-- Same substance, plainer framing: the ordered flow explains why its order matters; "Keep this skill current" checks at each use and at most daily where Muse offers scheduled checks; a newer version that weakens protections is not used. Validation, privacy checklist, fictional-data screenshots, review and the safety read are unchanged.
-- `https://ohhana.ai/mcp` is described as it now behaves: a plain GET returns a short note pointing to this skill; the MCP server itself uses POST.
+- Submitting a new template makes it shareable by link at once as unlisted; review decides whether it is listed on ohhana.ai. The skill relays the share link and the new visibility states.
+- Creator step 12: relay the submit `message` and `share_url` ("Your submission is in review. It will be highlighted on ohhana.ai once approved. You can start sharing it now: <link> — anyone with the link can use it."). Updates to listed templates and safety-flagged submissions stay in review and are not live until approved.
+- Creator step 13: template `visibility` (`draft`, `unlisted`, `changes_requested`, `listed`, `taken_down`, `deprecated`) alongside version `status`. Changes requested on a live version: fix as a new version. Reject takes the template down; the two-rejection lock is gone.
 
 ## 2.0.2 — 2026-12-10
 

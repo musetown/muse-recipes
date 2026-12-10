@@ -60,10 +60,7 @@ export async function productRoute(
     return service.report(principal, input);
   if (admin && path === '/api/reports/resolve' && method === 'POST')
     return service.resolveReport(principal, input);
-  if (admin && path === '/api/templates' && method === 'GET') {
-    const cursor = new URLSearchParams(event.rawQueryString).get('cursor');
-    return deps.catalog.list({ limit: 50, ...(cursor ? { cursor } : {}) });
-  }
+  if (admin && path === '/api/templates' && method === 'GET') return deps.catalog.liveTemplates();
   if (admin && path === '/api/takedown' && method === 'POST')
     return service.takedown(principal, input);
   if (path.startsWith('/api/engagement/') || path === '/api/my/installs')
