@@ -13,4 +13,13 @@ describe('legal pages', () => {
       'You can delete your account in <a href="/account">Your Account</a>.',
     );
   });
+
+  it('state one community license in plain words, and that Ohhana decides disputes', () => {
+    const terms = legalPage('/terms');
+    expect(terms).toContain('id="licence"');
+    expect(terms).toContain('free for anyone to use, adapt, and share their own version of');
+    expect(terms).toContain('CC BY 4.0');
+    expect(terms).not.toContain('CC0');
+    expect(terms).toContain("Ohhana's decision is final.");
+  });
 });

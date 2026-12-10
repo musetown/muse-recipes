@@ -45,7 +45,7 @@
 | D3 | **SemVer for template versions** (`MAJOR.MINOR.PATCH`), separate from template-format version. | Users, platform, and Muse already understand SemVer; date versions sort badly and say nothing about breaking change. |
 | D4 | **User data and slot values live outside the template**, in the user's own Space/install record. A template update never contains, touches, or overwrites user data. | A template is a recipe, not a backup. Mixing user data in is how an update wipes someone's log. |
 | D5 | **"Pixel-perfect" is a measured fidelity score, never a guarantee.** | No prompt guarantees a pixel-identical rebuild across Muse versions. The spec defines the measurement instead. |
-| D6 | Default licence **CC BY 4.0**; author may choose CC0. No "all rights reserved" at launch. | Free marketplace; attribution-only keeps templates remixable and reviewable. |
+| D6 | One community licence for every template: **CC BY 4.0** (free to use and remix, credit the creator). Never a creator choice (Yash, 2026-12-10); the manifest field is optional and fixed. | Free marketplace; attribution-only keeps templates remixable and reviewable. |
 | D7 | A template is a **scaffold + build instructions + design language/UI, not a fixed copy**. Slot count and slot contents are decided per template by its author and, at install time, by the installing user — the format fixes no number of slots. | Yash, Dec 7. A fixed-copy template can only clone one app; a scaffold can be re-skinned for any Space and any owner. Recipe #1's 4 slots are one recipe's example. |
 
 ### 1.2 File format
@@ -174,7 +174,7 @@ Slots: `YOUR_GYM_AND_MACHINES` (long_text, required, example "Cybex Eagle machin
 - Major-version migration UX: author-supplied `migration` block in the manifest at publish time, or user's Muse guesses at update time? Recommendation: author-supplied block in format v1.1; v1 leaves it to the migration card + re-ask.
 - Demo videos: bundled (counts toward 25 MB cap) or platform-hosted with URL reference? Bundled is the v1 decision; revisit if the cap proves too small for video-heavy templates.
 - Screenshot device: is 1170 px wide sufficient as canonical width, or require a specific device size? Check against how Muse renders the 480 px shell on desktop vs phone.
-- Licence default: CC BY 4.0 right, or allow "all rights reserved" for premium templates later? CC BY/CC0 only at launch; revisit if paid templates are introduced.
+- Licence: decided 2026-12-10, one community licence (CC BY 4.0) for every template, no creator choice. Revisit only if paid templates are introduced.
 - Slot type: is `override_map` the right shape, or a `list` of `{date, change}` objects? Map is simpler for v1; list is more expressive if overrides gain fields.
 - Verification who: author self-verify only, or platform runs an independent fresh-paste verification at review time? Recommendation: both — author score to publish, platform score shown as "independently verified" when the review run passes.
 - Format evolution: when format v1.1 ships, do v1.0 bundles keep working as-is, or must authors re-publish? Recommendation: v1.0 bundles keep working; new fields optional until a v2.0 format break.

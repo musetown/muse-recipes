@@ -7,6 +7,7 @@
  * which are the same for every template.
  */
 import {
+  COMMUNITY_LICENSE,
   CRITICAL_CATEGORIES,
   PUBLISH_BAR,
   type Ambiguity,
@@ -467,7 +468,10 @@ export function renderRecipe(manifest: Manifest, prompt: string): string {
         ...spec.collections.map((c) => [c.title, `${c.items.length} × ${c.item_noun}`]),
         ['Starts empty', spec.app.starts_empty ? 'Yes' : 'No'],
         ['Needs Muse', `${manifest.compatibility.muse_min_version} or newer`],
-        ['Licence', manifest.license],
+        [
+          'Licence',
+          `Free to use and remix, with credit (${manifest.license ?? COMMUNITY_LICENSE})`,
+        ],
         ['Author', author],
         ['Fidelity', fidelityClaim(manifest)],
       ],
@@ -626,7 +630,7 @@ export function renderRecipe(manifest: Manifest, prompt: string): string {
 
   block(['---']);
   block([
-    `${manifest.name} · \`${manifest.id}\` · v${manifest.version} · ${manifest.license} · by ${manifest.author.display_name}`,
+    `${manifest.name} · \`${manifest.id}\` · v${manifest.version} · ${manifest.license ?? COMMUNITY_LICENSE} · by ${manifest.author.display_name}`,
     '',
     'Paste the prompt → your app, your data.',
   ]);

@@ -411,14 +411,17 @@ main,
   background: #f6f6f6;
 }
 .gallery figure {
-  flex: 0 0 100%;
+  flex: 0 0 auto;
+  max-width: 100%;
   min-width: 0;
   margin: 0;
   scroll-snap-align: start;
 }
+/* Screenshots keep their own aspect ratio at one height, so phone captures sit side by side without dead margins. */
 .gallery img {
-  width: 100%;
-  height: 420px;
+  width: auto;
+  max-width: 100%;
+  height: 560px;
   object-fit: contain;
   display: block;
 }
@@ -894,7 +897,7 @@ pre {
     max-width: 290px;
   }
   .gallery img {
-    height: 280px;
+    height: 440px;
   }
   .detail-heading {
     align-items: stretch;

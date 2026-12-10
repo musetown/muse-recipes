@@ -78,8 +78,11 @@ export const LIMITS = {
   demos: 15 * MB,
   screenshotsMin: 6,
   screenshotsMax: 12,
-  screenshotMinWidth: 800,
-  screenshotMinHeight: 600,
+  /** Default capture is a phone, 390×844 CSS px at 2× (780×1688); desktop 800×600 still passes. */
+  screenshotMinShortSide: 600,
+  screenshotMinLongSide: 800,
+  /** Screenshots in one set share an aspect ratio within this tolerance. */
+  screenshotAspectTolerance: 0.02,
   coverWidth: 1200,
   coverHeight: 630,
 } as const;
@@ -701,10 +704,13 @@ function checkAssets(dir: string, m: Manifest, f: Findings): Set<string> {
       f.error('L13', `${asset.path} must be ${LIMITS.coverWidth}×${LIMITS.coverHeight}`);
     }
     if (what === 'screenshot') {
-      if (info.width < LIMITS.screenshotMinWidth || info.height < LIMITS.screenshotMinHeight) {
+      if (
+        Math.min(info.width, info.height) < LIMITS.screenshotMinShortSide ||
+        Math.max(info.width, info.height) < LIMITS.screenshotMinLongSide
+      ) {
         f.error(
           'L13',
-          `${asset.path} is ${info.width}×${info.height}; a screenshot is at least ${LIMITS.screenshotMinWidth}×${LIMITS.screenshotMinHeight}`,
+          `${asset.path} is ${info.width}×${info.height}; a screenshot's short side is at least ${LIMITS.screenshotMinShortSide} px and its long side at least ${LIMITS.screenshotMinLongSide} px`,
         );
       }
       if (looksBlank(bytes, info)) {
@@ -736,6 +742,16 @@ function checkAssets(dir: string, m: Manifest, f: Findings): Set<string> {
     }
     image(shot, 'screenshot');
   });
+  const ratios = m.assets.screenshots
+    .filter((shot) => shot.width && shot.height)
+    .map((shot) => ({ path: shot.path, ratio: shot.width! / shot.height! }));
+  const first = ratios[0];
+  for (const shot of ratios.slice(1))
+    if (first && Math.abs(shot.ratio / first.ratio - 1) > LIMITS.screenshotAspectTolerance)
+      f.warning(
+        'L13',
+        `${shot.path} has a different aspect ratio from ${first.path}; capture every screenshot at the same viewport (default 390×844 at 2×), cropped to the app shell`,
+      );
   for (const demo of m.assets.demos ?? []) {
     const bytes = load(demo.path, demo.sha256, 'demo');
     if (bytes === undefined) continue;

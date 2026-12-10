@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Catalog } from '../../api/src/catalog/service';
-import type { Manifest } from '@muse-recipes/template-spec/types';
+import { COMMUNITY_LICENSE, type Manifest } from '@muse-recipes/template-spec/types';
 
 export type Recipe = Awaited<ReturnType<Catalog['get']>>;
 export const sorts = ['popular', 'rating', 'newest', 'updated'] as const;
@@ -56,7 +56,7 @@ export function fixture(): Snapshot {
           template_format_version: m.template_format_version,
           ambiguities: m.ambiguities ?? [],
           verification: m.verification,
-          license: m.license,
+          license: m.license ?? COMMUNITY_LICENSE,
         },
       },
     ],
