@@ -22,7 +22,15 @@ describe('static public pages', () => {
         'property="og:site_name" content="Ohhana - Muse Spaces built by the community"',
       );
       expect(html).not.toContain('Muse Recipes');
-      expect(html).toContain('Community driven project, not affiliated with Meta.');
+      expect(html).toContain('Not affiliated with Meta.');
+      const footer = html.slice(html.indexOf('<footer'));
+      expect(footer).not.toMatch(/community driven|Connect Muse|Report an issue/i);
+      expect([...footer.matchAll(/href="([^"]+)"/g)].map((match) => match[1])).toEqual([
+        '/privacy',
+        '/terms',
+        '/status',
+      ]);
+      expect(html).not.toContain('href="/report');
       expect(html).toContain('name="robots" content="noindex"');
       expect(html).toContain('property="og:image" content="https://ohhana.ai/brand/og-image.png"');
       expect(html).not.toMatch(/<style\b|\sstyle="|\son\w+="/);
@@ -91,7 +99,7 @@ describe('static public pages', () => {
     for (const slot of r.slots) {
       for (const text of [slot.label, slot.prompt_question]) expect(html).toContain(escape(text));
     }
-    expect(html).toContain('Report this template');
+    expect(html).not.toContain('Report this template');
   });
   it('escapes recipe content, prompt attributes and unsafe image URLs', () => {
     const data = structuredClone(snapshot);
@@ -189,7 +197,7 @@ describe('M4B community marketplace', () => {
 
 describe('not-found page', () => {
   it('claims no address of its own: no canonical, no og:url, noindex', () => {
-    for (const path of ['/404', '/recipe/does-not-exist']) {
+    for (const path of ['/404', '/report', '/recipe/does-not-exist']) {
       const html = renderPage(path, snapshot);
       expect(html).toContain('Page not found.');
       expect(html).not.toMatch(/rel="canonical"|property="og:url"/);
