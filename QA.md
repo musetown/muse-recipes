@@ -1,14 +1,14 @@
 # Ohhana launch QA — 2026-12-09/10
 
-Branch `claude/ohhana-launch-qa`, from `main` at `b867eec`. Live checks ran against https://muse-recipes.com on the night of Dec 9 PT, read-only apart from the one write noted under OAuth.
+Branch `claude/ohhana-launch-qa`, from `main` at `b867eec`. The first live checks ran against https://muse-recipes.com on the night of Dec 9 PT, read-only apart from the one write noted under OAuth. **Final re-check on 2026-12-10 against https://ohhana.ai, `main` at `a8a79a6` (deploy 48542383824, success):** each row below shows its status as of that check.
 
 Severity: **P0** blocks launch · **P1** fix before or right after launch · **P2** polish.
 
-## Fixed in this PR
+## Fixed
 
 | # | Sev | Finding | Fix |
 | - | --- | ------- | --- |
-| F1 | P1 | `/mcp` 401 responses carry no `WWW-Authenticate` header. The Lambda Function URL renames it to `x-amzn-Remapped-www-authenticate` (verified live: `whoami` without a token returns 401 with only the remapped header). MCP 2025-06-18 clients find the OAuth resource metadata from that header. Clients that don't fall back to `/.well-known/oauth-protected-resource` cannot start sign-in. | Live GitHub verification after PR #16 confirmed that the viewer-response function does not run on origin 401s ([AWS restriction](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-function-restrictions-all.html)). Replace it with the MCP-only response-header policy: add the public OAuth metadata challenge when the origin omits the standard header, preserving any native challenge. The deployment smoke now verifies the live 401 and header, plus hosted/MCP skill integrity. **Correction takes effect after its infra deploy.** |
+| F1 | P1 | `/mcp` 401 responses carry no `WWW-Authenticate` header. The Lambda Function URL renames it to `x-amzn-Remapped-www-authenticate` (verified live: `whoami` without a token returns 401 with only the remapped header). MCP 2025-06-18 clients find the OAuth resource metadata from that header. Clients that don't fall back to `/.well-known/oauth-protected-resource` cannot start sign-in. | **Fixed — PR #23**, deploy 48535532448. The PR #15 viewer-response function never ran on origin 401s ([AWS restriction](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-function-restrictions-all.html)); PR #23 replaced it with an MCP-only response-headers policy that adds the public OAuth metadata challenge when the origin leaves it out. Verified by the deploy smoke run from GitHub (`scripts/skill-smoke.ts` asserts the standard `WWW-Authenticate` on the `whoami` 401 contains `https://ohhana.ai/.well-known/oauth-protected-resource/mcp`): PASS in 48535532448 and again in 48540776955. This sandbox's proxy blocks POSTs to ohhana.ai, so it can't read the header directly. |
 | F2 | — | Recipe #1 screenshot gate | See "Recipe #1" below: 6 screenshots captured from the real Space and added to the bundle. |
 
 ## Live audit (muse-recipes.com)
@@ -17,11 +17,11 @@ Severity: **P0** blocks launch · **P1** fix before or right after launch · **P
 | ---- | ------ |
 | Home `/`, `/browse` | 200. Empty catalog shown honestly (0 templates). Search box present. |
 | Template detail `/recipe/<missing>` | **Fixed** (PR #24, deployed by PR #25, run 48540776955). Was: 404 with the API's raw JSON body. Now: the site's HTML not-found page ("Page not found.", links to home and `/start`, `noindex`), status 404, `text/html`, `no-store`. The same applies to missing `/creator/…` and `/@handle`. `/api/templates/<slug>` keeps its JSON 404 for API/MCP clients. Verified live 2026-12-10. |
-| Unknown paths (`/nope`, `/a/b/missing`, `/contribute`, `/robots.txt`, `/sitemap.xml`) | **Fixed** (PR #24 plus PR #25, run 48540776955). Was: S3 `NoSuchKey` XML. Now: CloudFront tries the site bucket first and falls back to the API on a 404 (an origin group), and the API's `$default` and `/{username}` routes serve the HTML not-found page with a 404. No distribution-wide error page, so the `/api/*` JSON 404s are unchanged. Verified live 2026-12-10: `/nope`, `/a/b/missing` and `/recipe/does-not-exist` return 404 `text/html` (HEAD too); `/`, `/browse`, `/start`, `/privacy`, `/terms`, `/skill` and `/api/templates` return 200; `/api/unknown` returns 404 JSON. PR #24's first deploy (48538944865) failed and rolled back on an API Gateway route conflict (`ANY /{proxy+}` vs `ANY /{username}`); PR #25 switched to `$default`. Still open (P2): the copy may say "contribute" while the route is `/upload`; `/contribute` is now a proper 404 page. |
-| `/start`, `/account`, `/upload`, `/review`, `/status` | 200 (static shells). Sign-in flow not exercised end-to-end: needs a real Google account in a browser. |
-| `/submissions`, `/admin`, `/privacy`, `/terms` | Not on live or `main`. They are in the M4D brief (Addenda 5, 7, 8), in progress on `codex/m4d-appllama-design`. **P0 for launch if Yash wants them on day one.** |
+| Unknown paths (`/nope`, `/a/b/missing`, `/contribute`, `/robots.txt`, `/sitemap.xml`) | **Fixed** (PR #24 plus PR #25, run 48540776955). Was: S3 `NoSuchKey` XML. Now: CloudFront tries the site bucket first and falls back to the API on a 404 (an origin group), and the API's `$default` and `/{username}` routes serve the HTML not-found page with a 404. No distribution-wide error page, so the `/api/*` JSON 404s are unchanged. Verified live 2026-12-10: `/nope`, `/a/b/missing` and `/recipe/does-not-exist` return 404 `text/html` (HEAD too); `/`, `/browse`, `/start`, `/privacy`, `/terms`, `/skill` and `/api/templates` return 200; `/api/unknown` returns 404 JSON. PR #24's first deploy (48538944865) failed and rolled back on an API Gateway route conflict (`ANY /{proxy+}` vs `ANY /{username}`); PR #25 switched to `$default`. The "contribute" vs `/upload` P2 is closed; see the copy audit. |
+| `/start`, `/account`, `/upload`, `/review`, `/status` | 200 on ohhana.ai (2026-12-10). Sign-in flow not exercised end-to-end: needs a real Google account in a browser. |
+| `/submissions`, `/admin`, `/privacy`, `/terms`, `/report` | **Fixed.** All 200 on ohhana.ai (2026-12-10), with the Ohhana title and footer. Signed-in behaviour not exercised (needs Google sign-in). |
 | OAuth metadata | `/.well-known/oauth-authorization-server` and `/.well-known/oauth-protected-resource[/mcp]` 200 with S256 PKCE, public clients, 4 scopes. `/api/auth/login` → 302 to Google with the prod client id. `/api/auth/authorize` with an unknown client → 302 to `/connect.html?error=unknown_client` (correct). Dynamic client registration works (201). The probe registered one public test client, "QA probe" (`mrc_q8AuKFXQXX7S461ShcxiPg`, redirect `http://127.0.0.1:33418/callback`, never used). **Deleted 2026-12-10**: conditional DynamoDB delete on `OAUTHCLIENT#mrc_q8AuKFXQXX7S461ShcxiPg` / `CLIENT` in `muse-recipes-prod`, matched on entity, name and redirect URI. Verified gone: a consistent read returns no item, and live `/api/auth/authorize` with that client id now redirects to `?error=unknown_client`. |
-| MCP | `initialize` OK (protocol 2025-06-18, server 0.6.0). `tools/list` returns 11 tools: `list_templates`, `get_template`, `whoami`, `check_for_updates`, `rate_template`, `my_installs`, `use_template`, `upload_template`, `update_template`, `submit_template`, `my_templates`. `list_templates` works anonymously (empty). GET → 405. Unauthenticated calls → 401 (see F1). Server name and the `initialize` instructions still say "muse-recipes" (rebrand item C4). |
+| MCP | `initialize` OK (protocol 2025-06-18, server 0.6.0). `tools/list` returns 11 tools: `list_templates`, `get_template`, `whoami`, `check_for_updates`, `rate_template`, `my_installs`, `use_template`, `upload_template`, `update_template`, `submit_template`, `my_templates`. `list_templates` works anonymously (empty). GET → 405. Unauthenticated calls → 401 (see F1). Server name: see C8 (now `ohhana` in code and deployed). |
 | `/api/account` (account page data) | 401 when signed out, as expected. (`/api/me` 404s, but nothing calls it.) |
 | Ratings, upload/review end-to-end | Not exercised live: needs a signed-in Google session and a template that is published. Covered by mocked tests in `api/` and `mcp/` (CI). |
 
@@ -49,9 +49,9 @@ Why this can't be done from here, checked again on 2026-12-10:
 
 **Exact steps for whoever has Muse (Yash, about 30–45 min per round):**
 
-1. **Wait for the final prompt.** PR #16 (`codex/ohhana-skill-quality`) changes `templates/apartment-gym-workout/prompt.txt`. Any change to the spec, slots or reference assets invalidates a run. Run the test on `main` after #16 (and this PR) merge, then `npx tsx template-spec/cli/src/main.ts build templates/apartment-gym-workout`.
+1. **Use the final prompt.** PR #16 (skill v2) and PR #21 (screenshot alt text) both changed `templates/apartment-gym-workout/prompt.txt` and are merged. Paste the prompt from current `main`. Any later change to the spec, slots or reference assets invalidates a run. The step-by-step kit for the two runs (answered and zero-answer) is `~/workspace/muse-recipes/briefs/RECIPE1-FRESH-BUILD-KIT.md`.
 2. **Fresh Muse:** open Muse, start a **new Space** in a new conversation with no memory or context of the workout Space. Don't use the account's existing `apartment-gym-workout` conversation.
-3. Paste the full contents of `templates/apartment-gym-workout/prompt.txt` (about 23 KB) as the first and only message. When it asks the 4 slot questions, give disposable answers that are not the owner's real gym or schedule. For example: gym "Generic hotel gym: leg press, chest press, lat pulldown, seated row, dumbbells, mat"; studio days "None"; podcast: skip; overrides: none.
+3. Paste the full contents of `templates/apartment-gym-workout/prompt.txt` as the first and only message. The template has 5 slots, and the interview asks only the ones with no default. Give fictional answers, never the owner's real gym or schedule; the kit has the exact answers for Run A, and Run B replies only "go".
 4. Let it build. Count how many follow-up messages it needs: ideally 0. Note the Muse app version.
 5. **Exercise it**:
    - First launch is empty, with no owner records.
@@ -80,23 +80,23 @@ Consequence for launch: the catalog launches empty unless that test is run and s
 
 Required: title "Ohhana - Muse Spaces built by the community"; footer "Community driven project, not affiliated with Meta."; no marketing filler.
 
-The rebrand is being implemented on `codex/m4d-appllama-design` (uncommitted, touching nearly every `web/`, `mcp/` and `api/` copy file). I did not edit those files here, so the two branches don't conflict. Findings for that branch, checked against live `main`:
+The rebrand shipped through M4D (#13) and later PRs. Status of each finding, re-checked live on ohhana.ai on 2026-12-10 (`main` `a8a79a6`):
 
-| # | Sev | Where | Live text | Should be |
-| - | --- | ----- | --------- | --------- |
-| C1 | P0 | `<title>`, `og:site_name`, `og:title`, wordmark, every page | "Muse Recipes" | "Ohhana - Muse Spaces built by the community" (title/OG); wordmark "Ohhana" |
-| C2 | P0 | Footer, every page | "Muse Recipes · Made by the community." | "Community driven project, not affiliated with Meta." (+ small "Muse is a trademark of Meta.") |
-| C3 | P1 | Home hero | "Spaces worth sharing" / "Your next great Space starts here." / "Discover templates… Find one you love. Make it yours." | One plain line, e.g. "Find Space templates built by the community." |
-| C4 | P1 | Home share block, empty states | "Made a Space you love?", "Paste into Muse. Take it from there.", "The collection starts with us", "Your Space could be someone's starting point…", "Be one of the first to contribute", "Yours could be the first." | Cut. Keep the prompt + Copy button; empty state: "No published templates yet." |
-| C5 | P1 | Share prompt | "…as a template on muse-recipes.com" | "…as a template on ohhana.ai" (only once the domain migration is live, otherwise the prompt points at a dead host) |
-| C6 | P1 | Browse | "Made by the community" / "Find your next Space." | "Browse templates" |
-| C7 | P1 | Meta description | "Find Muse Space templates made by the community. Make one yours, or share your own." | "Muse Space templates built by the community." |
-| C8 | P2 | MCP `serverInfo.name`, `instructions` | "muse-recipes" | "ohhana" (keep tool names stable) |
-| C9 | P2 | Recipe #1 manifest `author.display_name`, cover alt, tagline "One prompt. Your own copy of the app." | "Muse Recipes" / tagline | "Ohhana"; the tagline is fine but marketing-leaning |
-| C10 | P2 | Footer "Takedowns" mailto | `takedown@muse-recipes.com` | `takedown@ohhana.ai` after the domain migration |
+| # | Sev | Where | Was (muse-recipes.com, Dec 9) | Status (ohhana.ai, Dec 10) |
+| - | --- | ----- | ----------------------------- | -------------------------- |
+| C1 | P0 | `<title>`, `og:site_name`, `og:title`, wordmark | "Muse Recipes" | **Fixed.** All 11 pages checked (`/`, `/browse`, `/start`, `/upload`, `/submissions`, `/admin`, `/privacy`, `/terms`, `/account`, `/review`, `/status`): title and `og:site_name` are "Ohhana - Muse Spaces built by the community"; wordmark `alt="Ohhana"`; no "Muse Recipes" anywhere. |
+| C2 | P0 | Footer | "Muse Recipes · Made by the community." | **Fixed.** Every page: "Community driven project, not affiliated with Meta." plus "Muse is a trademark of Meta." |
+| C3 | P1 | Home hero | "Spaces worth sharing" / "Your next great Space starts here." / … | **Fixed.** "Find Space templates for Muse" / "Muse Spaces built by the community". |
+| C4 | P1 | Home share block, empty states | "Made a Space you love?", "The collection starts with us", … | **Fixed.** Share block: "Ask your Muse to create a template for a Space you love and share it with the community." + prompt + Copy prompt; empty state "No published templates yet." None of the old phrases appear on any page. |
+| C5 | P1 | Share prompt | "…on muse-recipes.com" | **Fixed.** "Share my best Muse Space as a template on ohhana.ai" (domain live). |
+| C6 | P1 | Browse | "Made by the community" / "Find your next Space." | **Fixed.** "Browse Templates". |
+| C7 | P1 | Meta description | "Find Muse Space templates made by the community. Make one yours, or share your own." | **Fixed.** "Ohhana - Muse Spaces built by the community" (`/`, `/browse`, `/start`). |
+| C8 | P2 | MCP `serverInfo`, `instructions` | `name: "muse-recipes"` | **Fixed in code and deployed:** `serverInfo { name: "ohhana", title: "Ohhana", version: "2.0.0" }` with plain functional instructions (`mcp/src/handler.ts`, deployed in 48542383824). Not read live here, because the sandbox proxy blocks POSTs to ohhana.ai; the deploy smoke's MCP initialize passed. |
+| C9 | P2 | Recipe #1 manifest | `author.display_name` "Muse Recipes"; tagline "One prompt. Your own copy of the app." | **Partly fixed.** Author is "Ohhana". **Still open (P2):** the tagline and cover alt ("…one prompt, your own copy of the app.") are marketing-leaning. Changing them regenerates `prompt.txt`, so do it before the fresh-build run, not after. |
+| C10 | P2 | Takedown contact | `mailto:takedown@muse-recipes.com` | **Fixed (replaced).** No mailto or `@muse-recipes.com` address remains on any page. Takedowns and issues go through `/report` (200), and the policy pages say no separate email address is used. |
+| — | P2 | "Contribute" vs `/upload` | `/contribute` linked as a concept, route is `/upload` | **Fixed.** No `/contribute` links; nav "Contribute" → `/upload`; `/contribute` gets the HTML 404 page (codexrecipes sweep, `main` `a8a79a6`). |
 
 ## Not done / needs a person
 
-- Infra deploy for F1 (conductor; no prod deploy from this session).
-- Fresh-build test for Recipe #1 (needs a fresh Muse).
+- **Fresh-build test for Recipe #1 (open; needs a fresh Muse — Yash).** Recipe #1 stays a draft and unpublished until a real run scores ≥ 80 with no critical failure.
 - Signed-in flows (account, submissions, ratings, upload, review): need a real Google sign-in in a browser.
