@@ -26,7 +26,7 @@ export function getSkill(input: unknown = {}) {
         (entry) =>
           compareVersions(entry.version, release.version) <= 0 &&
           (args.since_version === undefined ||
-            compareVersions(entry.version, String(args.since_version)) > 0),
+            compareVersions(entry.version, args.since_version as string) > 0),
       )
       .map(({ version, released_at, summary }) => ({ version, released_at, summary })),
   };
@@ -61,7 +61,11 @@ export function skillHttp(
     throw new CatalogError(404, 'not_found', 'Skill endpoint not found.');
   const release = getSkill(pinned ? { version: pinned[1] } : {});
   const { content } = release;
-  const metadata = Object.fromEntries(Object.entries(release).filter(([key]) => !['content', 'unchanged', 'changelog_since'].includes(key)));
+  const metadata = Object.fromEntries(
+    Object.entries(release).filter(
+      ([key]) => !['content', 'unchanged', 'changelog_since'].includes(key),
+    ),
+  );
   const json = path === '/skill/version.json';
   const changelog = path === '/skill/changelog';
   const payload = json ? JSON.stringify(metadata) : changelog ? skillChangelog() : content;

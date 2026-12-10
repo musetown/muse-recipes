@@ -95,8 +95,14 @@ describe('API middleware', () => {
 });
 
 describe('MCP tool policy', () => {
-  it('allows only the two declared public tools anonymously', async () => {
-    for (const tool of ['list_templates', 'get_template']) {
+  it('allows declared public read and update-check tools anonymously', async () => {
+    for (const tool of [
+      'list_templates',
+      'get_template',
+      'get_skill',
+      'check_skill_updates',
+      'check_for_updates',
+    ]) {
       await expect(authorizeMcpTool(guard(), tool)).resolves.toBeUndefined();
     }
     await expect(authorizeMcpTool(guard(), 'unknown_tool')).rejects.toMatchObject({ status: 403 });
@@ -106,7 +112,7 @@ describe('MCP tool policy', () => {
     ['update_template', 'recipes:create'],
     ['rate_template', 'recipes:rate'],
     ['use_template', 'recipes:install'],
-    ['check_for_updates', 'recipes:install'],
+    ['claim_username', 'recipes:create'],
     ['whoami', 'recipes:read'],
     ['my_templates', 'recipes:read'],
     ['my_installs', 'recipes:read'],

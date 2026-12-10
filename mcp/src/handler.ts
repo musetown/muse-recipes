@@ -264,12 +264,12 @@ export function createMcpHandler(deps: Deps) {
               const engagement = new Engagement(deps.products, deps.catalog);
               value =
                 tool === 'rate_template'
-                  ? await engagement.rate(principal!, args)
+                  ? await engagement.rate(principal, args)
                   : tool === 'use_template'
                     ? principal
                       ? await engagement.use(principal, args)
                       : await engagement.useAnonymous(args)
-                    : await engagement.myInstalls(principal!, args);
+                    : await engagement.myInstalls(principal, args);
               break;
             }
             case 'upload_template':
@@ -319,7 +319,8 @@ export function createMcpHandler(deps: Deps) {
           structuredContent: { error: error.code, findings: error.findings },
         });
       if (error instanceof CatalogError) {
-        if (error.status === 400 && tool !== 'claim_username') return failure(400, -32602, error.message);
+        if (error.status === 400 && tool !== 'claim_username')
+          return failure(400, -32602, error.message);
         if (error.status === 401)
           return failure(401, -32001, 'invalid_token', {
             'www-authenticate': wwwAuthenticate(deps.issuer, 'mcp', new AuthError('invalid_token')),

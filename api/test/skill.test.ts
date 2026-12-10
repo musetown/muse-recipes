@@ -27,7 +27,7 @@ describe('versioned Ohhana skill distribution', () => {
     const pinned = skillHttp(`/skill/v/${latest.version}/SKILL.md`, 'GET');
     expect(pinned.body).toBe(latest.content);
     expect(pinned.headers['cache-control']).toContain('immutable');
-    const metadata = JSON.parse(skillHttp('/skill/version.json', 'GET').body);
+    const metadata: unknown = JSON.parse(skillHttp('/skill/version.json', 'GET').body);
     expect(metadata).toMatchObject({
       version: latest.version,
       sha256: latest.sha256,

@@ -23,12 +23,12 @@ export async function productRoute(
         path === '/api/account/username'
           ? 'recipes:create'
           : path === '/api/engagement/rate'
-          ? 'recipes:rate'
-          : path === '/api/engagement/use' || path === '/api/engagement/updates'
-            ? 'recipes:install'
-            : method === 'GET' || path.startsWith('/api/account')
-              ? 'recipes:read'
-              : 'recipes:create',
+            ? 'recipes:rate'
+            : path === '/api/engagement/use' || path === '/api/engagement/updates'
+              ? 'recipes:install'
+              : method === 'GET' || path.startsWith('/api/account')
+                ? 'recipes:read'
+                : 'recipes:create',
       role: reviewer ? 'reviewer' : 'user',
     },
   );

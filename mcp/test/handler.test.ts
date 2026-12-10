@@ -325,8 +325,12 @@ describe('public skill and template updates over MCP', () => {
     });
     const resource = await f.handler(request('resources/read', { uri: 'ohhana://skill' }), context);
     expect(resource.statusCode).toBe(200);
-    expect(JSON.parse(resource.body!).result.contents[0].text).toBe(
-      JSON.parse(skill.body!).result.structuredContent.content,
+    expect(
+      (JSON.parse(resource.body!) as { result: { contents: { text: string }[] } }).result
+        .contents[0]!.text,
+    ).toBe(
+      (JSON.parse(skill.body!) as { result: { structuredContent: { content: string } } }).result
+        .structuredContent.content,
     );
     const updates = await f.handler(
       request('tools/call', { name: 'check_skill_updates', arguments: { version: '1.0.0' } }),

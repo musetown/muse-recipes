@@ -570,7 +570,7 @@ export class Products {
       m = (await this.store.get<Template>(row.PK, 'METADATA'))!;
       if (m.currentVersion && delta(version, m.currentVersion) <= 0)
         return fail(409, 'version_order', 'A newer version was published while this approval ran.');
-      const manifest = report.manifest!;
+      const manifest = report.manifest;
       const next = { ...row, status: 'published', publishedAt: at };
       omitIndex(next, 'GSI3');
       await this.store.commit(
