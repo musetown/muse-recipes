@@ -9,14 +9,14 @@ Muse Recipe · fitness
 A date-aware workout app for an apartment gym: three strength days, a long gym-to-home session and a mat routine, with a guided player, a rest timer and form guides. You tell Muse your gym, your class days and your podcast, and it builds your own copy, starting empty.
 
 1. **Copy the prompt** — one block, everything included.
-2. **Paste it into Muse** — it asks you about the 4 slots, then builds your own copy.
+2. **Paste it into Muse** — it asks you about the 5 slots, then builds your own copy.
 3. **Make it yours** — your answers fill the slots. No one else’s data comes along.
 
 |  |  |
 | --- | --- |
 | Version | 1.0.1 |
 | Template format | 1.0.0 |
-| Slots | 4 |
+| Slots | 5 |
 | Views | 6 |
 | Sessions | 5 × session |
 | Exercise library | 16 × exercise |
@@ -39,9 +39,9 @@ A workout app for a small gym plus a mat at home. It reads today's date, shows t
 This is a template: a scaffold, build instructions and a design language. It is not a fixed copy of anyone else’s app. The slots below are mine to fill in; everything else stays as specified.
 
 ASK ME FIRST
-Before you build anything, ask me about the 4 customization slots and the 1 open choice below, in one compact table: label, question, default or example, required or optional. Ask for everything in that one pass. Where a slot below already shows my answer in place of its placeholder, do not ask again. If I skip a slot, use its default. If I skip a required slot that has no default, leave it visibly empty in the app with a note to add it. Never invent a value. Show me a short summary of my answers and wait for my OK before building. Anything marked "Example only" is an illustration: never build it into the app as if it were mine.
+Before you build anything, ask me about the 5 customization slots below, in one compact table: label, question, default or example, required or optional. Ask for everything in that one pass. Where a slot below already shows my answer in place of its placeholder, do not ask again. If I skip a slot, use its default. If I skip a required slot that has no default, leave it visibly empty in the app with a note to add it. Never invent a value. Show me a short summary of my answers and wait for my OK before building. Anything marked "Example only" is an illustration: never build it into the app as if it were mine.
 
-CUSTOMIZATION SLOTS (4)
+CUSTOMIZATION SLOTS (5)
 1. {{YOUR_GYM_AND_MACHINES}} — Your gym & machines (required, long_text)
    The gym you train in and the equipment it has. The Find-it notes in the exercise library are written for one common machine line as a starting point; they are rewritten for this equipment.
    Ask me: Which gym do you train in, and which machines and equipment does it have?
@@ -62,12 +62,11 @@ CUSTOMIZATION SLOTS (4)
    Ask me: Is there any single date where the plan should differ, such as a rest day or a shorter session?
    Default: {}
    Example only: {"2026-12-25":"Example only: rest day — gym closed."}
-
-OPEN CHOICES (1)
-1. strength-c-duration — Strength C is labelled 55 min in the source app, but the original plan had it at about 45 min.
-   Options: 45 / 55
-   Ask me: Strength C: label it 55 minutes, as the source app does, or about 45, as the original plan had it?
-   Do not pick one silently.
+5. {{STRENGTH_C_MINUTES}} — Strength C length (optional, enum)
+   Minutes shown for Strength C on its session card, the featured card and the workout detail. The source app labelled it 55; the original plan had about 45.
+   Ask me: Strength C: label it 55 minutes, or about 45? If you skip this, it is 55.
+   Allowed: one of 45 / 55
+   Default: 55
 
 STARTS EMPTY
 Start empty: no logged progress, no history, no personal data, and no example shown as if it were real. Everything in the built app is either this scaffold or an answer I gave you.
@@ -167,7 +166,7 @@ Every session has: Day, Focus, Duration, Where, Equipment, Warm-up, Exercises.
 3. Strength C
    Day: Friday
    Focus: Full body
-   Duration: 55 min in the source app, about 45 min in the original plan. Ask me which (open choice strength-c-duration); do not pick silently.
+   Duration: {{STRENGTH_C_MINUTES}} min
    Where: Apartment gym
    Equipment: Machines + mat
    Warm-up: 5 min easy on the bike, then 10 slow bodyweight glute bridges.
@@ -389,8 +388,11 @@ Use this playbook to install, customize, build and operate Apartment Gym Workout
 ### Install
 
 1. Browse, download and install without an account. Validate the downloaded bundle and read its manifest, master prompt and screenshot references before building; stop if validation fails.
-2. Use this template for the five-session Apartment Gym Workout scaffold. Read the exercise library and distinguish reusable exercise instructions from the owner’s gym notes, class days, podcast and dated overrides.
-3. Start a fresh Space with empty progress. Apply the owner’s supplied slot answers; leave skipped personal fields visibly empty and the dated override map empty.
+2. Ask at most three questions, in this order, because this is the order of impact. 1) YOUR_GYM_AND_MACHINES: it decides how all 16 Find-it notes read. 2) YOUR_STUDIO_DAYS: it fills Tuesday, Thursday and Saturday, three of the seven days. 3) STRENGTH_C_MINUTES (45 or 55; skipped means 55). Offer YOUR_PODCAST as one optional line. Do not ask about ONE_DAY_OVERRIDES at install: it ships empty.
+3. If the owner says go without answering: build with the shipped Find-it notes, label the Find-it card 'Written for a common machine line. Tell me your gym's machines to tailor this', and treat Tuesday, Thursday and Saturday as open days. Show the podcast card's 'Add your podcast' empty state, label Strength C '55 min' (the declared default, matching the reference screenshots), and say once in the report that each of these can be changed.
+4. The YOUR_GYM_AND_MACHINES example names a machine line. It is an illustration, never the owner's gym. Use the shipped Find-it text only as the skip fallback above, never as a claim about where the owner trains.
+5. When the owner names their equipment, rewrite only the find_it field of each library item for that equipment. Keep every exercise, prescription, setup step and key cue. If their gym lacks a machine, keep the exercise in its session and point Find-it at the nearest equivalent station ('No glute kickback machine here: use the cable stack with an ankle strap'). Never remove an exercise from a session or swap it for another one. List every substitution (exercise, missing machine, station used) in the install report and in the install record.
+6. Write the install record before the first screenshot comparison. It holds slot answers, the strength-c-duration choice, and every Find-it rewrite as a slot-derived change (target library item id), so an update can tell owner-derived text from template text.
 
 ### Customize: owner questions and slot defaults
 
@@ -402,17 +404,18 @@ Ask only unanswered customization questions in one compact pass. If the owner sk
 | {{YOUR_STUDIO_DAYS}} | Do you take any studio classes or train elsewhere on set days? Which class on which weekday? | None — gym and home only. | long_text; optional |
 | {{YOUR_PODCAST}} | What do you want to listen to while you train? Give the show, the episode and a link, or skip it. | None; leave visibly empty. | text; optional |
 | {{ONE_DAY_OVERRIDES}} | Is there any single date where the plan should differ, such as a rest day or a shorter session? | {} | override_map; optional |
-
-- Open choice strength-c-duration: Strength C: label it 55 minutes, as the source app does, or about 45, as the original plan had it? Options: 45 / 55. No default is declared: ask the owner; do not silently decide.
+| {{STRENGTH_C_MINUTES}} | Strength C: label it 55 minutes, or about 45? If you skip this, it is 55. | 55 | enum; optional; one of 45 / 55 |
 
 ### Build in this order
 
-1. Build the centered 480px mobile-first shell, declared typefaces and light/dark design tokens; add Home, Workouts and Tips navigation in that order.
-2. Populate the five session definitions and sixteen exercise definitions, preserving stable IDs and every prescription, Find-it note, four setup steps and demo slot.
-3. Build workout details and form guides, then connect each row’s play and info controls to its exercise.
-4. Implement the date-derived weekly plan and date-specific overrides before wiring the Home featured card and Start, Resume and Completed states.
-5. Build the player’s warm-up and exercise steps, set checks, rep steppers, rest timer, session timer, jump list and Done screen.
-6. Add per-date localStorage persistence, date-only exercise reorder and the declared 14-day pruning rule. Verify refresh resumes saved progress before checking screenshot fidelity.
+1. Tokens and shell first: the 480 px centred shell, Archivo for text, IBM Plex Mono for every date, number, timer and counter, and the light and dark palettes following the device setting. Check: switch the device theme and confirm both palettes and both faces load (no system-font fallback) before building any screen.
+2. Bottom tab bar Home / Workouts / Tips, in that order, with icon and label, fixed. Check: three tabs render and the bar is hidden on a stub player route.
+3. Collections exactly as declared, keeping the ids: 5 sessions, 16 library exercises, each with sets × reps, tempo, rest, weight, key cue, Find-it, 4 setup steps and a demo slot. Check: count them, then run content-complete before building any view that reads them.
+4. Date logic as a pure function from the device's local calendar date (never a UTC ISO slice) to the day's plan: override map first, then Monday A / Wednesday B / Friday C, then studio days, then Sunday rest, else an open day. Check: evaluate it for all seven weekdays and for one override date before wiring Home.
+5. Home: the date line in mono above 'Train', the dark featured card (dark in light mode too) with its three states (Start here / In progress / Done) and the no-start-button variant for class, open and rest days, the podcast card, and the 'Your week' cards. Check: force each featured state and compare with 01-home.png.
+6. Workouts, workout detail, exercise detail and Tips, all from the collections, never hand-written per screen. Check: 02, 03, 05 and 06 screenshots; the safety line appears on every workout detail.
+7. Player last, because it depends on everything above: counter, segmented progress, set circles, rep stepper starting at the first number of the range, rest timer that starts on the set check itself with Skip rest, session timer with pause, jump list, Back/Next/Finish, and the Done screen. Check: 04-player.png and the rest-timer, start-anywhere and done-stats checks.
+8. Persistence: one localStorage record per local date holding checked sets, reps, current step, timer start or elapsed values, and that date's exercise order. Prune records older than 14 days, never today's. Check: refresh mid-session, then run reorder-one-day and resume-after-refresh, then remove all test records so the Space starts empty.
 
 ### Verify against the checklist and screenshots
 
@@ -441,37 +444,48 @@ Record the tested Muse version, date, failed checks and fidelity score. The publ
 
 ### Use and operate the Space
 
-1. Use Home to start or resume today’s session; open Workouts to inspect any of the five sessions and start at a chosen exercise.
-2. Check a completed set to start that exercise’s rest timer; use Skip rest to dismiss it. Pause or resume the session timer without resetting elapsed time.
-3. Open the form guide for the prescription, Find-it notes, setup steps and key cue. Missing demo media remains a visible demo slot.
-4. Reorder exercises with the detail arrows for the current date only. Finish the last step to inspect Done statistics, review the session or return Home.
-5. Ask Muse to change personal slots or a dated override when needed. A dated change affects only its date and does not rewrite the weekly program.
+1. Daily use is Home: Start or Resume today's session, or read the day's class or rest plan. Workouts opens any session for any day; Tips holds the five session cues and the per-exercise cues.
+2. 'Move or skip today', 'gym closed on <date>', 'shorter session on <date>': add or edit an entry in ONE_DAY_OVERRIDES for that date only. Never edit the weekly program for a one-off.
+3. 'I changed gyms' or 'my gym has new machines': update YOUR_GYM_AND_MACHINES and rewrite the Find-it notes again by the install rule. Keep the owner's own Find-it edits unless they ask to reset them.
+4. 'I take a class on Thursday now': update YOUR_STUDIO_DAYS. The strength days Monday, Wednesday and Friday stay put. Moving a strength day is a personalisation: confirm it, make it, and record it.
+5. 'Change my sets, reps or weight for an exercise', 'rename a session', 'swap an exercise': these are personalisations. Make them in the scaffold copy and record each in the install record with the item id.
+6. 'Show my history' or 'track my progress': this Space is a program, not a log. Progress exists per date only and is pruned after 14 days. Explain that, and offer to add history as a recorded personalisation. Do not add it unasked.
 
 ### Update and merge while preserving owner data
 
 1. Register the successful install locally with template ID/version, installed base manifest, owner slot answers and customizations. Check for template updates on each use and daily when scheduling is available; if scheduling is unavailable, report that limitation and check on the next use.
 2. Before applying an update, validate it and snapshot the current Space and owner data. Compare the installed base, incoming template and current customized Space: apply template changes only where the owner has not changed the same content. Preserve owner answers, personal data and local edits; keep conflicts unchanged and ask the owner to resolve them.
-3. Preserve the owner’s four slot answers, dated overrides and current localStorage records, including checked sets, reps, current exercise, elapsed time and today’s order.
-4. Merge session and exercise scaffold changes by stable IDs. If an incoming change removes or renames an exercise used by saved progress, retain that progress and resolve the mapping before applying it.
-5. Keep owner-modified weekly arrangements and design changes when they conflict with incoming scaffold changes. After a merge, test the weekday plan, one-day override, reorder isolation, refresh resume and timer behavior.
-6. After merging, rerun this template’s checklist and screenshot comparisons. On failure, restore the snapshot and pin the last working template version. On success, record the new base/version and tell the owner what changed in one line.
+3. Identity is by id: session ids (strength-a, strength-b, strength-c, gym-to-home, home-mat) and library ids. The localStorage record is keyed by local date and refers to exercises by library id. An update that renames or removes a library id needs a migration rule for saved progress; without one, ask the owner before applying it.
+4. Find-it notes are slot-derived after install. When an update changes a library item's find_it, take the new template text only for items never rewritten. For rewritten items, rewrite the new text again from the owner's YOUR_GYM_AND_MACHINES answer. Never overwrite them with the shipped machine-line text.
+5. Owners commonly personalise sets × reps and weight, session names and the strength weekdays. Keep their value for each recorded personalisation even when the template changed the same field, and mention the template's new value in the one-line summary. Strength C minutes is a slot answer: re-apply it, never reset it to the default.
+6. A new exercise added to a session goes into the session order, but a date that already has a saved reorder keeps its stored order for that date. A removed exercise stays in any in-progress session for today and disappears from tomorrow.
+7. After merging: rerun today-is-right for all seven weekdays, reorder-one-day, resume-after-refresh, rest-timer and visual-match in both themes. On any failure, restore the snapshot and keep the installed version.
+8. After merging, rerun this template’s checklist and screenshot comparisons. On failure, restore the snapshot and pin the last working template version. On success, record the new base/version and tell the owner what changed in one line.
 
 ### Troubleshoot common failures
 
 | Symptom | Action |
 | --- | --- |
-| Home shows the wrong session for today. | Check the current date and weekday, then the exact-date override map before the weekly program. Remove no owner override without their instruction. |
-| Progress disappears after a refresh. | Check browser storage availability, the per-date record key and save/restore of checked sets, reps, current exercise and elapsed time. Preserve the record while repairing resume logic. |
-| Rest does not start or continues for a no-rest exercise. | Check the exercise rest prescription and the set-check handler; no-rest exercises must start no countdown and Skip rest must dismiss an active countdown. |
-| An exercise reorder affects another day. | Restore the session definition’s original order and store the owner’s reordered exercise IDs only in that date’s progress record. |
-| A screenshot comparison or demo is unavailable. | Report missing screenshot evidence as blocked and obtain the declared reference before claiming a visual match. Keep an unavailable demo visibly empty; do not invent media. |
+| Home shows tomorrow's or yesterday's session late at night or early in the morning. | The date is being read in UTC (toISOString). Derive the weekday and the storage key from the local calendar date, then recheck today-is-right across midnight. |
+| The session timer jumps, resets or keeps counting wrongly after a refresh. | A ticking counter was stored. Store the start time and the accumulated paused time, recompute elapsed on load, and recheck resume-after-refresh including a paused timer. |
+| Numbers and the date line render in the same face as the text, or a system font appears. | IBM Plex Mono or Archivo did not load. Load both faces, apply mono to every date, timer, counter and stepper value, and compare 01-home.png and 04-player.png. |
+| The featured card turns light in light mode, or the accent looks pink on light backgrounds. | The featured card uses the surface token. Use featured-card #161A16 in both themes. #FF5470 is a dark-mode highlight only; light mode uses #C8102E. |
+| The rep stepper shows 0, or breaks on 'Hold 30s', '2x8, slow' or 'per leg' prescriptions. | Parse the first number after the sets count. For holds, the stepper value is seconds. Keep the prescription text exactly as written in the library, and recheck rest for 'None' (no countdown). |
+| Find-it notes still name a machine line the owner's gym doesn't have, or an exercise vanished after the gym answer. | Rewrite find_it from YOUR_GYM_AND_MACHINES by the install rule, restore any removed exercise to its session, and list the substitutions for the owner. |
+| The example override date or a made-up podcast episode shows in the Space. | Examples were installed as data. Clear ONE_DAY_OVERRIDES to the owner's real entries only, show 'Add your podcast' when no podcast was given, and recheck starts-empty. |
+| Reordering today's session changes the order on a later Monday, or clearing old progress removed today's. | Store the reordered ids in today's date record only and read the session's declared order otherwise. Prune only records whose date is more than 14 days before today. |
+| A screenshot comparison or demo is unavailable. | Report the comparison as blocked rather than matched. Keep the 'Watch the movement' demo slot visibly empty, and never generate or fetch substitute media. |
 
 ### What not to change
 
-1. Do not import the source owner’s logged workouts, personal gym notes, podcast or dated plans; examples must never appear as real owner data.
-2. Do not replace the date-derived plan with a hardcoded today card, or let a one-day override or exercise reorder alter another date.
-3. Do not remove the complete exercise setup instructions, change stable session/exercise IDs without a migration, or reset saved progress during an update.
-4. Keep the declared navigation order, shell width, design tokens and player flow unless the installing owner explicitly customizes them.
+1. The featured card is computed from the date, every day. Never make it a picker, a 'choose your workout' prompt, or a hardcoded session.
+2. Class, open and rest days show the plan with no start button. Do not add a start button, a streak warning or a 'do a workout anyway' nudge to them.
+3. The rest timer starts on the set check itself. Do not add a separate 'start rest' tap, a confirmation, or a modal over the player.
+4. The rep stepper starts at the first number of the prescribed range. Do not start it at 0 or at the top of the range.
+5. This is a program, not a log. Do not add history, charts, streaks, badges, totals across days, onboarding, sign-in or a settings screen.
+6. Keep one red accent (#C8102E light, #DC143C fill and #FF5470 highlight in dark), the dark featured card in both themes, IBM Plex Mono for every number and date, and calm lists with hairline borders: no gradients, no heavy dividers, no second accent colour.
+7. Keep all four setup steps, the key cue and the Find-it note on every exercise, and the line 'Stop any exercise that causes sharp or joint pain.' on every workout detail. Do not shorten or merge them.
+8. A one-day override or a reorder changes that date only. Do not let either write back into the weekly program or another date.
 
 <!-- template-skill:end -->
 ````
@@ -487,8 +501,11 @@ Use this playbook to install, customize, build and operate Apartment Gym Workout
 ### Install
 
 1. Browse, download and install without an account. Validate the downloaded bundle and read its manifest, master prompt and screenshot references before building; stop if validation fails.
-2. Use this template for the five-session Apartment Gym Workout scaffold. Read the exercise library and distinguish reusable exercise instructions from the owner’s gym notes, class days, podcast and dated overrides.
-3. Start a fresh Space with empty progress. Apply the owner’s supplied slot answers; leave skipped personal fields visibly empty and the dated override map empty.
+2. Ask at most three questions, in this order, because this is the order of impact. 1) YOUR_GYM_AND_MACHINES: it decides how all 16 Find-it notes read. 2) YOUR_STUDIO_DAYS: it fills Tuesday, Thursday and Saturday, three of the seven days. 3) STRENGTH_C_MINUTES (45 or 55; skipped means 55). Offer YOUR_PODCAST as one optional line. Do not ask about ONE_DAY_OVERRIDES at install: it ships empty.
+3. If the owner says go without answering: build with the shipped Find-it notes, label the Find-it card 'Written for a common machine line. Tell me your gym's machines to tailor this', and treat Tuesday, Thursday and Saturday as open days. Show the podcast card's 'Add your podcast' empty state, label Strength C '55 min' (the declared default, matching the reference screenshots), and say once in the report that each of these can be changed.
+4. The YOUR_GYM_AND_MACHINES example names a machine line. It is an illustration, never the owner's gym. Use the shipped Find-it text only as the skip fallback above, never as a claim about where the owner trains.
+5. When the owner names their equipment, rewrite only the find_it field of each library item for that equipment. Keep every exercise, prescription, setup step and key cue. If their gym lacks a machine, keep the exercise in its session and point Find-it at the nearest equivalent station ('No glute kickback machine here: use the cable stack with an ankle strap'). Never remove an exercise from a session or swap it for another one. List every substitution (exercise, missing machine, station used) in the install report and in the install record.
+6. Write the install record before the first screenshot comparison. It holds slot answers, the strength-c-duration choice, and every Find-it rewrite as a slot-derived change (target library item id), so an update can tell owner-derived text from template text.
 
 ### Customize: owner questions and slot defaults
 
@@ -500,17 +517,18 @@ Ask only unanswered customization questions in one compact pass. If the owner sk
 | {{YOUR_STUDIO_DAYS}} | Do you take any studio classes or train elsewhere on set days? Which class on which weekday? | None — gym and home only. | long_text; optional |
 | {{YOUR_PODCAST}} | What do you want to listen to while you train? Give the show, the episode and a link, or skip it. | None; leave visibly empty. | text; optional |
 | {{ONE_DAY_OVERRIDES}} | Is there any single date where the plan should differ, such as a rest day or a shorter session? | {} | override_map; optional |
-
-- Open choice strength-c-duration: Strength C: label it 55 minutes, as the source app does, or about 45, as the original plan had it? Options: 45 / 55. No default is declared: ask the owner; do not silently decide.
+| {{STRENGTH_C_MINUTES}} | Strength C: label it 55 minutes, or about 45? If you skip this, it is 55. | 55 | enum; optional; one of 45 / 55 |
 
 ### Build in this order
 
-1. Build the centered 480px mobile-first shell, declared typefaces and light/dark design tokens; add Home, Workouts and Tips navigation in that order.
-2. Populate the five session definitions and sixteen exercise definitions, preserving stable IDs and every prescription, Find-it note, four setup steps and demo slot.
-3. Build workout details and form guides, then connect each row’s play and info controls to its exercise.
-4. Implement the date-derived weekly plan and date-specific overrides before wiring the Home featured card and Start, Resume and Completed states.
-5. Build the player’s warm-up and exercise steps, set checks, rep steppers, rest timer, session timer, jump list and Done screen.
-6. Add per-date localStorage persistence, date-only exercise reorder and the declared 14-day pruning rule. Verify refresh resumes saved progress before checking screenshot fidelity.
+1. Tokens and shell first: the 480 px centred shell, Archivo for text, IBM Plex Mono for every date, number, timer and counter, and the light and dark palettes following the device setting. Check: switch the device theme and confirm both palettes and both faces load (no system-font fallback) before building any screen.
+2. Bottom tab bar Home / Workouts / Tips, in that order, with icon and label, fixed. Check: three tabs render and the bar is hidden on a stub player route.
+3. Collections exactly as declared, keeping the ids: 5 sessions, 16 library exercises, each with sets × reps, tempo, rest, weight, key cue, Find-it, 4 setup steps and a demo slot. Check: count them, then run content-complete before building any view that reads them.
+4. Date logic as a pure function from the device's local calendar date (never a UTC ISO slice) to the day's plan: override map first, then Monday A / Wednesday B / Friday C, then studio days, then Sunday rest, else an open day. Check: evaluate it for all seven weekdays and for one override date before wiring Home.
+5. Home: the date line in mono above 'Train', the dark featured card (dark in light mode too) with its three states (Start here / In progress / Done) and the no-start-button variant for class, open and rest days, the podcast card, and the 'Your week' cards. Check: force each featured state and compare with 01-home.png.
+6. Workouts, workout detail, exercise detail and Tips, all from the collections, never hand-written per screen. Check: 02, 03, 05 and 06 screenshots; the safety line appears on every workout detail.
+7. Player last, because it depends on everything above: counter, segmented progress, set circles, rep stepper starting at the first number of the range, rest timer that starts on the set check itself with Skip rest, session timer with pause, jump list, Back/Next/Finish, and the Done screen. Check: 04-player.png and the rest-timer, start-anywhere and done-stats checks.
+8. Persistence: one localStorage record per local date holding checked sets, reps, current step, timer start or elapsed values, and that date's exercise order. Prune records older than 14 days, never today's. Check: refresh mid-session, then run reorder-one-day and resume-after-refresh, then remove all test records so the Space starts empty.
 
 ### Verify against the checklist and screenshots
 
@@ -539,37 +557,48 @@ Record the tested Muse version, date, failed checks and fidelity score. The publ
 
 ### Use and operate the Space
 
-1. Use Home to start or resume today’s session; open Workouts to inspect any of the five sessions and start at a chosen exercise.
-2. Check a completed set to start that exercise’s rest timer; use Skip rest to dismiss it. Pause or resume the session timer without resetting elapsed time.
-3. Open the form guide for the prescription, Find-it notes, setup steps and key cue. Missing demo media remains a visible demo slot.
-4. Reorder exercises with the detail arrows for the current date only. Finish the last step to inspect Done statistics, review the session or return Home.
-5. Ask Muse to change personal slots or a dated override when needed. A dated change affects only its date and does not rewrite the weekly program.
+1. Daily use is Home: Start or Resume today's session, or read the day's class or rest plan. Workouts opens any session for any day; Tips holds the five session cues and the per-exercise cues.
+2. 'Move or skip today', 'gym closed on <date>', 'shorter session on <date>': add or edit an entry in ONE_DAY_OVERRIDES for that date only. Never edit the weekly program for a one-off.
+3. 'I changed gyms' or 'my gym has new machines': update YOUR_GYM_AND_MACHINES and rewrite the Find-it notes again by the install rule. Keep the owner's own Find-it edits unless they ask to reset them.
+4. 'I take a class on Thursday now': update YOUR_STUDIO_DAYS. The strength days Monday, Wednesday and Friday stay put. Moving a strength day is a personalisation: confirm it, make it, and record it.
+5. 'Change my sets, reps or weight for an exercise', 'rename a session', 'swap an exercise': these are personalisations. Make them in the scaffold copy and record each in the install record with the item id.
+6. 'Show my history' or 'track my progress': this Space is a program, not a log. Progress exists per date only and is pruned after 14 days. Explain that, and offer to add history as a recorded personalisation. Do not add it unasked.
 
 ### Update and merge while preserving owner data
 
 1. Register the successful install locally with template ID/version, installed base manifest, owner slot answers and customizations. Check for template updates on each use and daily when scheduling is available; if scheduling is unavailable, report that limitation and check on the next use.
 2. Before applying an update, validate it and snapshot the current Space and owner data. Compare the installed base, incoming template and current customized Space: apply template changes only where the owner has not changed the same content. Preserve owner answers, personal data and local edits; keep conflicts unchanged and ask the owner to resolve them.
-3. Preserve the owner’s four slot answers, dated overrides and current localStorage records, including checked sets, reps, current exercise, elapsed time and today’s order.
-4. Merge session and exercise scaffold changes by stable IDs. If an incoming change removes or renames an exercise used by saved progress, retain that progress and resolve the mapping before applying it.
-5. Keep owner-modified weekly arrangements and design changes when they conflict with incoming scaffold changes. After a merge, test the weekday plan, one-day override, reorder isolation, refresh resume and timer behavior.
-6. After merging, rerun this template’s checklist and screenshot comparisons. On failure, restore the snapshot and pin the last working template version. On success, record the new base/version and tell the owner what changed in one line.
+3. Identity is by id: session ids (strength-a, strength-b, strength-c, gym-to-home, home-mat) and library ids. The localStorage record is keyed by local date and refers to exercises by library id. An update that renames or removes a library id needs a migration rule for saved progress; without one, ask the owner before applying it.
+4. Find-it notes are slot-derived after install. When an update changes a library item's find_it, take the new template text only for items never rewritten. For rewritten items, rewrite the new text again from the owner's YOUR_GYM_AND_MACHINES answer. Never overwrite them with the shipped machine-line text.
+5. Owners commonly personalise sets × reps and weight, session names and the strength weekdays. Keep their value for each recorded personalisation even when the template changed the same field, and mention the template's new value in the one-line summary. Strength C minutes is a slot answer: re-apply it, never reset it to the default.
+6. A new exercise added to a session goes into the session order, but a date that already has a saved reorder keeps its stored order for that date. A removed exercise stays in any in-progress session for today and disappears from tomorrow.
+7. After merging: rerun today-is-right for all seven weekdays, reorder-one-day, resume-after-refresh, rest-timer and visual-match in both themes. On any failure, restore the snapshot and keep the installed version.
+8. After merging, rerun this template’s checklist and screenshot comparisons. On failure, restore the snapshot and pin the last working template version. On success, record the new base/version and tell the owner what changed in one line.
 
 ### Troubleshoot common failures
 
 | Symptom | Action |
 | --- | --- |
-| Home shows the wrong session for today. | Check the current date and weekday, then the exact-date override map before the weekly program. Remove no owner override without their instruction. |
-| Progress disappears after a refresh. | Check browser storage availability, the per-date record key and save/restore of checked sets, reps, current exercise and elapsed time. Preserve the record while repairing resume logic. |
-| Rest does not start or continues for a no-rest exercise. | Check the exercise rest prescription and the set-check handler; no-rest exercises must start no countdown and Skip rest must dismiss an active countdown. |
-| An exercise reorder affects another day. | Restore the session definition’s original order and store the owner’s reordered exercise IDs only in that date’s progress record. |
-| A screenshot comparison or demo is unavailable. | Report missing screenshot evidence as blocked and obtain the declared reference before claiming a visual match. Keep an unavailable demo visibly empty; do not invent media. |
+| Home shows tomorrow's or yesterday's session late at night or early in the morning. | The date is being read in UTC (toISOString). Derive the weekday and the storage key from the local calendar date, then recheck today-is-right across midnight. |
+| The session timer jumps, resets or keeps counting wrongly after a refresh. | A ticking counter was stored. Store the start time and the accumulated paused time, recompute elapsed on load, and recheck resume-after-refresh including a paused timer. |
+| Numbers and the date line render in the same face as the text, or a system font appears. | IBM Plex Mono or Archivo did not load. Load both faces, apply mono to every date, timer, counter and stepper value, and compare 01-home.png and 04-player.png. |
+| The featured card turns light in light mode, or the accent looks pink on light backgrounds. | The featured card uses the surface token. Use featured-card #161A16 in both themes. #FF5470 is a dark-mode highlight only; light mode uses #C8102E. |
+| The rep stepper shows 0, or breaks on 'Hold 30s', '2x8, slow' or 'per leg' prescriptions. | Parse the first number after the sets count. For holds, the stepper value is seconds. Keep the prescription text exactly as written in the library, and recheck rest for 'None' (no countdown). |
+| Find-it notes still name a machine line the owner's gym doesn't have, or an exercise vanished after the gym answer. | Rewrite find_it from YOUR_GYM_AND_MACHINES by the install rule, restore any removed exercise to its session, and list the substitutions for the owner. |
+| The example override date or a made-up podcast episode shows in the Space. | Examples were installed as data. Clear ONE_DAY_OVERRIDES to the owner's real entries only, show 'Add your podcast' when no podcast was given, and recheck starts-empty. |
+| Reordering today's session changes the order on a later Monday, or clearing old progress removed today's. | Store the reordered ids in today's date record only and read the session's declared order otherwise. Prune only records whose date is more than 14 days before today. |
+| A screenshot comparison or demo is unavailable. | Report the comparison as blocked rather than matched. Keep the 'Watch the movement' demo slot visibly empty, and never generate or fetch substitute media. |
 
 ### What not to change
 
-1. Do not import the source owner’s logged workouts, personal gym notes, podcast or dated plans; examples must never appear as real owner data.
-2. Do not replace the date-derived plan with a hardcoded today card, or let a one-day override or exercise reorder alter another date.
-3. Do not remove the complete exercise setup instructions, change stable session/exercise IDs without a migration, or reset saved progress during an update.
-4. Keep the declared navigation order, shell width, design tokens and player flow unless the installing owner explicitly customizes them.
+1. The featured card is computed from the date, every day. Never make it a picker, a 'choose your workout' prompt, or a hardcoded session.
+2. Class, open and rest days show the plan with no start button. Do not add a start button, a streak warning or a 'do a workout anyway' nudge to them.
+3. The rest timer starts on the set check itself. Do not add a separate 'start rest' tap, a confirmation, or a modal over the player.
+4. The rep stepper starts at the first number of the prescribed range. Do not start it at 0 or at the top of the range.
+5. This is a program, not a log. Do not add history, charts, streaks, badges, totals across days, onboarding, sign-in or a settings screen.
+6. Keep one red accent (#C8102E light, #DC143C fill and #FF5470 highlight in dark), the dark featured card in both themes, IBM Plex Mono for every number and date, and calm lists with hairline borders: no gradients, no heavy dividers, no second accent colour.
+7. Keep all four setup steps, the key cue and the Find-it note on every exercise, and the line 'Stop any exercise that causes sharp or joint pain.' on every workout detail. Do not shorten or merge them.
+8. A one-day override or a reorder changes that date only. Do not let either write back into the weekly program or another date.
 
 <!-- template-skill:end -->
 
@@ -693,41 +722,36 @@ Three strength days in the gym, one long gym-to-home session, and a mat routine 
 
 Every session has: Day, Focus, Duration, Where, Equipment, Warm-up, Exercises.
 
-| session | Day | Focus | Where | Equipment |
-| --- | --- | --- | --- | --- |
-| Strength A | Monday | Lower body — glutes and hamstrings | Apartment gym | Machines + dumbbells |
-| Strength B | Wednesday | Upper body | Apartment gym | Machines |
-| Strength C | Friday | Full body | Apartment gym | Machines + mat |
-| Gym to Home | Any day | Legs in the gym, then mat work at home | Gym, then home | Machines + dumbbells + mat |
-| Home Mat Routine | Any day | Stretches, dead bugs and posture work | At home | Mat only |
+| session | Day | Focus | Duration | Where | Equipment |
+| --- | --- | --- | --- | --- | --- |
+| Strength A | Monday | Lower body — glutes and hamstrings | About 40 min | Apartment gym | Machines + dumbbells |
+| Strength B | Wednesday | Upper body | About 45 min | Apartment gym | Machines |
+| Strength C | Friday | Full body | {{STRENGTH_C_MINUTES}} min | Apartment gym | Machines + mat |
+| Gym to Home | Any day | Legs in the gym, then mat work at home | About 70 min | Gym, then home | Machines + dumbbells + mat |
+| Home Mat Routine | Any day | Stretches, dead bugs and posture work | About 30 min | At home | Mat only |
 
 #### 1. Strength A
 
-- **Duration:** About 40 min
 - **Warm-up:** 5 min easy on the bike, then 10 slow bodyweight glute bridges.
 - **Exercises:** Leg Press; Glute Kickback; Hip Abduction; Seated Leg Curl; Dumbbell Romanian Deadlift; Wall Slide; Dead Bug
 
 #### 2. Strength B
 
-- **Duration:** About 45 min
 - **Warm-up:** 5 min easy on the bike, then 10 slow bodyweight glute bridges.
 - **Exercises:** Row; Lat Pulldown; Chest Press; Overhead Press; Back Extension
 
 #### 3. Strength C
 
-- **Duration:** 55 min in the source app, about 45 min in the original plan. Ask me which (open choice strength-c-duration); do not pick silently.
 - **Warm-up:** 5 min easy on the bike, then 10 slow bodyweight glute bridges.
 - **Exercises:** Leg Press; Row; Chest Press; Seated Leg Curl; Back Extension; Dead Bug
 
 #### 4. Gym to Home
 
-- **Duration:** About 70 min
 - **Warm-up:** 5 min easy on the bike, then 10 slow bodyweight glute bridges.
 - **Exercises:** [Part 1 · Gym — legs] Leg Press; Glute Kickback; Hip Abduction; Seated Leg Curl; Dumbbell Romanian Deadlift; [Part 2 · At home — mat] Cat-Cow; Figure-4 (2x45 sec per side); Hip Flexor Stretch (2x45 sec per side); Glute Bridge; Wall Slide; Dead Bug
 
 #### 5. Home Mat Routine
 
-- **Duration:** About 30 min
 - **Warm-up:** None. The player starts at exercise one.
 - **Exercises:** Cat-Cow; Figure-4; Hip Flexor Stretch; Glute Bridge; Wall Slide; Dead Bug
 
@@ -942,7 +966,7 @@ Every exercise has: Sets × reps, Tempo, Rest, Weight, Key cue, Find it, Setup s
 ## 06 Make it yours
 
 <!-- slots:start -->
-Slots: 4. Muse asks you about each one before it builds. Everything else stays as specified.
+Slots: 5. Muse asks you about each one before it builds. Everything else stays as specified.
 
 ### Slot 1 · Your gym & machines
 
@@ -983,6 +1007,16 @@ A map of date to plan, for a shorter, swapped or skipped session on a single dat
 - **Muse asks:** Is there any single date where the plan should differ, such as a rest day or a shorter session?
 - **Default:** {}
 - **Example only: {"2026-12-25":"Example only: rest day — gym closed."}**
+
+### Slot 5 · Strength C length
+
+`{{STRENGTH_C_MINUTES}}` · enum · optional
+
+Minutes shown for Strength C on its session card, the featured card and the workout detail. The source app labelled it 55; the original plan had about 45.
+
+- **Muse asks:** Strength C: label it 55 minutes, or about 45? If you skip this, it is 55.
+- **Allowed:** one of 45 / 55
+- **Default:** 55
 <!-- slots:end -->
 
 ## 07 Ambiguities in the source
@@ -992,7 +1026,7 @@ Where the source Space was unclear or contradicted itself, the template records 
 > **⚠ Ambiguity — `strength-c-duration`.** Strength C is labelled 55 min in the source app, but the original plan had it at about 45 min.
 >
 > Options: 45 / 55.
-> Your choice at install: Muse asks you — “Strength C: label it 55 minutes, as the source app does, or about 45, as the original plan had it?” It does not pick for you.
+> Your choice at install, through the slot `{{STRENGTH_C_MINUTES}}`.
 
 ## 08 Verification checklist
 
