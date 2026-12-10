@@ -1,4 +1,3 @@
-import sharp from 'sharp';
 import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
 import type { Files } from '@muse-recipes/template-spec/archive';
 export const MODEL = 'claude-sonnet-5-5';
@@ -46,18 +45,13 @@ export function sonnetModerator(
           if (/\.(json|txt|md)$/i.test(name))
             return { name, text: Buffer.from(bytes).toString('utf8') };
           if (/\.(png|jpe?g|webp)$/i.test(name)) {
-            const meta = await sharp(bytes).metadata();
-            return {
-              name,
-              width: meta.width,
-              height: meta.height,
-              metadata: {
-                exif: meta.exif?.toString('latin1'),
-                xmp: meta.xmp?.toString('utf8'),
-                iptc: meta.iptc?.toString('latin1'),
-                comments: meta.comments,
-              },
-            };
+            // No sharp here: only the thumbnail Lambda ships its native binary,
+            // and a static import crashed every product-Lambda request (prod
+            // 500s, 2026-12-10). Printable strings from the header carry the
+            // EXIF/XMP/IPTC text moderation needs to see.
+            const head = Buffer.from(bytes.subarray(0, 65536)).toString('latin1');
+            const strings = head.match(/[ -~]{4,}/g) ?? [];
+            return { name, bytes: bytes.length, metadata_strings: strings.slice(0, 200) };
           }
           return { name, bytes: bytes.length };
         }),
