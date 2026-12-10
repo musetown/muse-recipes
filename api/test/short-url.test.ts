@@ -9,7 +9,7 @@ import { cleanup } from '../../template-spec/cli/test/fixture';
 import { createApiHandler } from '../src/handlers/templates';
 import { backfillShortIds } from '../src/catalog/backfill-short-ids';
 import { newShortId, SHORT_ID, shortKey } from '../src/catalog/short-id';
-import { bundle, database, issuer, world } from './support/products';
+import { bundle, checks, database, issuer, world } from './support/products';
 import { fixture } from './support/catalog';
 afterAll(cleanup);
 const context = { awsRequestId: 'short-url-test' } as Context;
@@ -32,7 +32,15 @@ describe('permanent template short URLs', () => {
       template_id: 'pocket-budget',
       version: '1.1.0',
     });
-    expect(result.share_url).toBe(`${issuer}/s/${String(m.shortId)}`);
+    expect(result.share_url).toBeNull();
+    await w.products.review(w.principal('reviewer'), {
+      template_id: 'pocket-budget',
+      version: '1.1.0',
+      decision: 'approve',
+      checklist: checks,
+    });
+    // Preserve coverage of legacy unlisted short links after explicit human acceptance.
+    w.put({ ...w.get(m.PK, 'METADATA')!, listing: 'pending', GSI1PK: 'STATUS#unlisted' });
     const api = createApiHandler({
       ...w,
       issuer,
@@ -63,7 +71,7 @@ describe('permanent template short URLs', () => {
     );
     expect(w.get('TEMPLATE#pocket-budget', 'METADATA')?.shortId).toBe(m.shortId);
     expect((await w.products.myTemplates(w.principal('creator'))).templates[0]?.share_url).toBe(
-      result.share_url,
+      `${issuer}/s/${String(m.shortId)}`,
     );
   });
 

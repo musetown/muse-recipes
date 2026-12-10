@@ -151,6 +151,7 @@ export class MuseRecipesProdStack extends Stack {
           actions: ['ssm:GetParameter'],
           resources: [
             `arn:${this.partition}:ssm:${this.region}:${this.account}:parameter${PARAMETERS.signingKey}`,
+            `arn:${this.partition}:ssm:${this.region}:${this.account}:parameter/ohhana/prod/anthropic-api-key`,
           ],
         }),
       );
