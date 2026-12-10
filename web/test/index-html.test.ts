@@ -187,7 +187,7 @@ describe('M4B community marketplace', () => {
 describe('Create, not Contribute', () => {
   it('names the section Create everywhere and serves it at /create, with /upload kept as the same page', () => {
     const create = renderPage('/create', snapshot);
-    const upload = renderPage('/create', snapshot);
+    const upload = renderPage('/upload', snapshot);
     for (const path of [...routes(snapshot), '/account', '/submissions'])
       expect(renderPage(path, snapshot).replace(/<[^>]*>/g, ' ')).not.toMatch(/contribut/i);
     for (const html of [create, upload]) {
