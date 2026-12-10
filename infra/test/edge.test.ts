@@ -300,7 +300,7 @@ describe('Edge', () => {
             StackName: 'MuseRecipesProdCert',
             Region: 'us-east-1',
             OutputName: String(record.Name).endsWith('ohhana.ai.')
-              ? expect.stringContaining('OhhanaHostedZoneId')
+              ? (expect.stringContaining('OhhanaHostedZoneId') as unknown)
               : 'PublishOutputRefHostedZoneId964D0677',
           }) as unknown,
         });
