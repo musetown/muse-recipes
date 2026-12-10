@@ -121,6 +121,25 @@ export class Alarms extends Construct {
       comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
     });
 
+    const harvestMetrics = props.functions.map(
+      (fn, i) =>
+        new logs.MetricFilter(this, `Harvest${i}`, {
+          logGroup: fn.logGroup,
+          filterPattern: logs.FilterPattern.stringValue('$.message.event', '=', 'harvest_detected'),
+          metricNamespace: 'MuseRecipes/Prod',
+          metricName: 'HarvestDetected',
+          metricValue: '1',
+        }),
+    );
+    this.alarm('HarvestDetected', {
+      alarmName: `${ALARM_NAME_PREFIX}harvest-detected`,
+      alarmDescription:
+        'Distinct-template probing or high bundle volume exceeded an hourly limit. Investigate hashed actor and pattern in application logs.',
+      metric: harvestMetrics[0]!.metric({ statistic: 'Sum', period: FIVE_MINUTES }),
+      threshold: 1,
+      comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+    });
+
     // 3. Lambda throttles: any throttled invocation of any of our functions.
     // Per function, because the account-wide metric would count VibeSplit's.
     this.alarm('LambdaThrottles', {

@@ -1,3 +1,4 @@
+import { discoveryView } from '../catalog/preview';
 import type { Engagement } from './engagement';
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { renderPage } from '../../../web/site/render';
@@ -17,7 +18,7 @@ export function notFoundPage(assets: string) {
 
 export async function recipePage(catalog: Catalog, path: string, assets: string) {
   const slug = path.replace(/^\/recipe\//, '').replace(/\/$/, '');
-  const recipe = await catalog.get({ slug });
+  const recipe = await catalog.preview({ slug });
   return renderPage(
     `/recipe/${slug}`,
     {
@@ -39,7 +40,7 @@ export async function marketplacePage(catalog: Catalog, path: string, assets: st
       const batch = await Promise.all(
         page.templates.slice(i, i + 8).map(async (row) => {
           try {
-            return await catalog.get({ slug: row.slug });
+            return await catalog.preview({ slug: row.slug });
           } catch (error) {
             if (
               error instanceof Error &&
@@ -79,7 +80,7 @@ export async function creatorPage(engagement: Engagement, path: string, assets: 
       source: 'api',
       creator,
       entries: templates.map((recipe, i) => ({
-        recipe,
+        recipe: discoveryView(recipe),
         ranks: { popular: i, rating: i, newest: i, updated: i },
       })),
     },

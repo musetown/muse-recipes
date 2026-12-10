@@ -76,43 +76,32 @@ describe('static public pages', () => {
     expect(html).toContain(`data-prompt="${escape(exact)}">${escape(exact)}</pre>`);
     expect(html).toContain('data-copy="prompt"');
   });
-  it('renders all fixture slots, spec content and verification checks without JavaScript', () => {
+  it('shows discovery questions and a connection prompt without build content', () => {
     const r = snapshot.entries[0]!.recipe;
     const html = renderPage(`/recipe/${r.slug}`, snapshot);
-    expect(html).toContain(
-      `data-prompt="${escape(readFileSync(new URL('../../templates/apartment-gym-workout/prompt.txt', import.meta.url), 'utf8'))}"`,
+    const prompt = readFileSync(
+      new URL('../../templates/apartment-gym-workout/prompt.txt', import.meta.url),
+      'utf8',
     );
+    expect(html).not.toContain(escape(prompt));
+    expect(html).not.toContain('numbered-spec');
+    expect(html).toContain(`call get_template for ${r.slug}`);
+    expect(html).toContain('Sign in with Google');
     for (const slot of r.slots) {
-      for (const text of [slot.label, slot.placeholder, slot.prompt_question, slot.description])
-        expect(html).toContain(escape(text));
+      for (const text of [slot.label, slot.prompt_question]) expect(html).toContain(escape(text));
     }
-    for (const view of r.spec.views)
-      for (const text of [view.title, view.description, ...view.elements])
-        expect(html).toContain(escape(text));
-    for (const collection of r.spec.collections)
-      for (const item of collection.items) expect(html).toContain(escape(item.name));
-    for (const behaviour of r.spec.behaviour)
-      for (const rule of behaviour.rules) expect(html).toContain(escape(rule));
-    for (const check of r.spec.checklist) expect(html).toContain(escape(check.check));
-    expect(html).toContain('Fresh-paste test pending');
-    expect(html).not.toContain('Fidelity 0');
-    expect(html).toContain('0 installs');
-    expect(html).toContain('No written reviews yet');
-    expect(html).toContain('Downloads not recorded yet');
     expect(html).toContain('Report this template');
   });
   it('escapes recipe content, prompt attributes and unsafe image URLs', () => {
     const data = structuredClone(snapshot);
     const r = data.entries[0]!.recipe;
     r.title = '<script>alert("bad")</script>';
-    r.master_prompt = '" onmouseover="bad()\n<&';
     r.screenshots = [
       { url: 'javascript:bad()', alt: 'bad', caption: 'bad', width: null, height: null },
     ];
     const html = renderPage(`/recipe/${r.slug}`, data);
     expect(html).not.toContain(r.title);
     expect(html).toContain(escape(r.title));
-    expect(html).toContain(escape(r.master_prompt));
     expect(html).not.toContain('src="javascript:');
   });
   it('uses real screenshot metadata only when supplied and respects the rating threshold', () => {

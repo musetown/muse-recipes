@@ -121,6 +121,8 @@ describe('Edge', () => {
     it('routes MCP, API, OAuth metadata, assets and the site', () => {
       expect(config.CacheBehaviors.map((b) => b.PathPattern)).toEqual([
         '/mcp',
+        '/delivery/*',
+        '/assets/templates/*/assets/screenshots/thumbs/*-400.webp',
         '/api/*',
         '/',
         '/browse',
@@ -137,6 +139,15 @@ describe('Edge', () => {
       expect(config.DefaultCacheBehavior).not.toHaveProperty('PathPattern');
       expect(new Set(behaviours.map((b) => b.TargetOriginId)).size).toBe(4);
     });
+  });
+
+  it('sends original asset paths and signed delivery to uncached code, never S3', () => {
+    for (const path of ['/assets/*', '/delivery/*']) {
+      const b = behaviour(path);
+      expect(b.CachePolicyId).toBe(CACHING_DISABLED);
+      expect(originOf(b).DomainName).toEqual(originOf(behaviour('/mcp')).DomainName);
+      expect(b.OriginRequestPolicyId).toBe(ALL_VIEWER_EXCEPT_HOST_HEADER);
+    }
   });
 
   describe('/mcp', () => {
@@ -185,7 +196,7 @@ describe('Edge', () => {
   });
 
   describe.each([
-    ['/assets/*', 'muse-recipes-assets-prod'],
+    ['/assets/templates/*/assets/screenshots/thumbs/*-400.webp', 'muse-recipes-assets-prod'],
     [undefined, 'muse-recipes-site-prod'],
   ])('%s', (pattern, bucketName) => {
     const b = behaviour(pattern);

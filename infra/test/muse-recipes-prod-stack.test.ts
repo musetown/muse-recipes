@@ -42,8 +42,8 @@ describe('MuseRecipesProdStack', () => {
       'AWS::CloudFront::ResponseHeadersPolicy': 3,
       'AWS::Route53::RecordSet': 8,
       // Alarms
-      'AWS::CloudWatch::Alarm': 5,
-      'AWS::Logs::MetricFilter': 1,
+      'AWS::CloudWatch::Alarm': 6,
+      'AWS::Logs::MetricFilter': 6,
       'AWS::SNS::Topic': 1,
       'AWS::SNS::TopicPolicy': 1,
     });

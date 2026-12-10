@@ -3,6 +3,7 @@ import {
   GetCommand,
   QueryCommand,
   UpdateCommand,
+  TransactWriteCommand,
   type DynamoDBDocumentClient,
 } from '@aws-sdk/lib-dynamodb';
 import { recipeSeed } from '../../seed/recipe';
@@ -29,7 +30,7 @@ export async function fixture() {
           (item) => item.GSI1PK === command.input.ExpressionAttributeValues?.[':published'],
         ),
       });
-    if (command instanceof UpdateCommand) {
+    if (command instanceof UpdateCommand || command instanceof TransactWriteCommand) {
       if (denied)
         return Promise.reject(
           Object.assign(new Error('throttled'), { name: 'ConditionalCheckFailedException' }),

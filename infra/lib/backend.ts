@@ -48,7 +48,7 @@ export class Backend extends Construct {
     this.mcpFunction = nodeFunction(this, 'Mcp', {
       functionName: 'muse-recipes-prod-mcp',
       description: 'MCP 2025-06-18 catalog and private contribution tools',
-      entry: 'mcp/src/handler.ts',
+      entry: 'mcp/src/entry.ts',
       productResources: true,
       reservedConcurrentExecutions: props.mcpReservedConcurrency,
     });
@@ -90,7 +90,7 @@ export class Backend extends Construct {
     this.mcpUrl = this.mcpFunction.addFunctionUrl({
       authType: lambda.FunctionUrlAuthType.NONE,
       // Streamable HTTP permits one JSON response; M3 needs no SSE stream.
-      invokeMode: lambda.InvokeMode.BUFFERED,
+      invokeMode: lambda.InvokeMode.RESPONSE_STREAM,
     });
   }
 }

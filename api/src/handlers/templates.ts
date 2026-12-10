@@ -1,3 +1,6 @@
+import { discoveryView } from '../catalog/preview';
+import { Delivery } from '../product/delivery';
+import { runtimeSigningKey } from '@muse-recipes/auth/runtime';
 import { skillHttp } from '../skill';
 import { Engagement } from '../product/engagement';
 import {
@@ -17,11 +20,12 @@ import { runtimeGuard } from '@muse-recipes/auth/runtime';
 import type { Guard } from '@muse-recipes/auth/guard';
 import { Catalog, CatalogError } from '../catalog/service';
 import { runtimeCatalog } from '../catalog/runtime';
-import { RateLimitError, throttle } from '../catalog/rate-limit';
+import { RateLimitError, throttle, harvest, harvestUpdates } from '../catalog/rate-limit';
 import { errorClass, json } from '../lib/response';
 
 interface Deps {
   catalog: Catalog;
+  delivery?: Delivery;
   products?: Products;
   pageAssets?: () => Promise<string>;
   guard: () => Guard;
@@ -54,6 +58,23 @@ export function createApiHandler(deps: Deps) {
       throw error;
     }
   };
+  const installer = async (event: APIGatewayProxyEventV2) => {
+    if (
+      !event.headers.authorization &&
+      !event.headers.Authorization &&
+      !event.cookies?.length &&
+      !event.headers.cookie
+    ) {
+      await throttle(deps.catalog.store, event.requestContext.http.sourceIp, undefined);
+      throw new AuthError('missing_token');
+    }
+    return authorizeApi(
+      deps.guard(),
+      deps.issuer,
+      { method: event.requestContext.http.method, headers: event.headers, cookies: event.cookies },
+      { scope: 'recipes:install', role: 'user' },
+    );
+  };
   const handle = async (event: APIGatewayProxyEventV2, context: Context) => {
     let status = 500;
     let errorName: string | undefined;
@@ -75,7 +96,6 @@ export function createApiHandler(deps: Deps) {
             ...json((status = 405), context.awsRequestId, { error: 'method_not_allowed' }),
             headers: { allow: 'POST' } as Record<string, string>,
           };
-        await throttle(deps.catalog.store, event.requestContext.http.sourceIp, undefined, true);
         const raw = event.isBase64Encoded
           ? Buffer.from(event.body ?? '', 'base64').toString('utf8')
           : (event.body ?? '{}');
@@ -87,11 +107,39 @@ export function createApiHandler(deps: Deps) {
         } catch {
           throw new CatalogError(400, 'invalid_json', 'Send a JSON object.');
         }
+        const principal =
+          path === '/api/public/use' ? await installer(event) : await publicPrincipal(event);
+        await throttle(
+          deps.catalog.store,
+          event.requestContext.http.sourceIp,
+          principal?.sub,
+          true,
+        );
+        if (path === '/api/public/use')
+          await harvest(
+            deps.catalog.store,
+            event.requestContext.http.sourceIp,
+            principal!.sub,
+            { slug: (input as Record<string, unknown>)?.slug },
+            undefined,
+            deps.log,
+          );
+        else
+          await harvestUpdates(
+            deps.catalog.store,
+            event.requestContext.http.sourceIp,
+            principal?.sub,
+            input,
+          );
         const value =
           path === '/api/public/use'
-            ? await new Engagement(deps.products, deps.catalog).useAnonymous(input)
+            ? await new Engagement(deps.products, deps.catalog).use(principal!, input)
             : await deps.catalog.updates(input);
-        return json((status = 200), context.awsRequestId, value);
+        return json(
+          (status = 200),
+          context.awsRequestId,
+          principal && deps.delivery ? await deps.delivery.protect(principal, value) : value,
+        );
       }
       if (
         (path.startsWith('/recipe/') ||
@@ -101,7 +149,17 @@ export function createApiHandler(deps: Deps) {
         deps.pageAssets &&
         ['GET', 'HEAD'].includes(event.requestContext.http.method)
       ) {
-        await throttle(deps.catalog.store, event.requestContext.http.sourceIp, undefined);
+        const principal = await publicPrincipal(event);
+        await throttle(deps.catalog.store, event.requestContext.http.sourceIp, principal?.sub);
+        if (path.startsWith('/recipe/'))
+          await harvest(
+            deps.catalog.store,
+            event.requestContext.http.sourceIp,
+            principal?.sub,
+            { slug: path.slice(8).replace(/\/$/, '') },
+            undefined,
+            deps.log,
+          );
         const assets = await deps.pageAssets();
         let body: string;
         try {
@@ -116,8 +174,18 @@ export function createApiHandler(deps: Deps) {
         } catch (error) {
           // A browser asked for a page: a missing or removed template or creator
           // gets the site's not-found page, not the API's JSON error.
-          if (error instanceof CatalogError && [404, 410].includes(error.status))
+          if (error instanceof CatalogError && [404, 410].includes(error.status)) {
+            if (error.status === 404 && path.startsWith('/recipe/'))
+              await harvest(
+                deps.catalog.store,
+                event.requestContext.http.sourceIp,
+                principal?.sub,
+                { missing: true },
+                undefined,
+                deps.log,
+              );
             return htmlPage((status = error.status), notFoundPage(assets));
+          }
           throw error;
         }
         return htmlPage((status = 200), body);
@@ -147,24 +215,37 @@ export function createApiHandler(deps: Deps) {
       const bundle = /^\/api\/templates\/([^/]+)\/download$/.exec(path);
       const creator = /^\/api\/creators\/([^/]+)$/.exec(path);
       if ((bundle || creator) && deps.products && event.requestContext.http.method === 'GET') {
-        const principal = await publicPrincipal(event);
+        const principal = bundle ? await installer(event) : await publicPrincipal(event);
         await throttle(deps.catalog.store, event.requestContext.http.sourceIp, principal?.sub);
         const engagement = new Engagement(deps.products, deps.catalog);
-        if (creator)
-          return json((status = 200), context.awsRequestId, await engagement.creator(creator[1]!));
+        if (creator) {
+          const profile = await engagement.creator(creator[1]!);
+          return json((status = 200), context.awsRequestId, {
+            ...profile,
+            templates: profile.templates.map(discoveryView),
+          });
+        }
         const query = new URLSearchParams(event.rawQueryString);
         if ([...query.keys()].some((k) => k !== 'version') || query.getAll('version').length > 1)
           throw new CatalogError(400, 'invalid_arguments', 'Invalid query.');
-        const location = await engagement.bundle(
+        await harvest(
+          deps.catalog.store,
+          event.requestContext.http.sourceIp,
+          principal!.sub,
+          { slug: bundle![1] },
+          undefined,
+          deps.log,
+        );
+        if (!deps.delivery) throw new Error('Delivery service missing');
+        const location = await deps.delivery.bundle(
+          principal!,
           bundle![1]!,
           query.get('version') ?? undefined,
-          event.requestContext.http.sourceIp,
-          principal?.sub,
         );
         status = 302;
         return { statusCode: 302, headers: { location, 'cache-control': 'no-store' }, body: '' };
       }
-      const detail = /^\/api\/templates\/([^/]+)$/.exec(path);
+      const detail = /^\/api\/templates\/([^/]+)(\/preview)?$/.exec(path);
       if (path !== '/api/templates' && !detail)
         return json((status = 404), context.awsRequestId, { error: 'not_found' });
       if (event.requestContext.http.method !== 'GET')
@@ -172,7 +253,8 @@ export function createApiHandler(deps: Deps) {
           ...json((status = 405), context.awsRequestId, { error: 'method_not_allowed' }),
           headers: { ...json(405, context.awsRequestId, {}).headers, allow: 'GET' },
         };
-      const principal = await publicPrincipal(event);
+      const principal =
+        detail && !detail[2] ? await installer(event) : await publicPrincipal(event);
       await throttle(deps.catalog.store, event.requestContext.http.sourceIp, principal?.sub);
       const query = new URLSearchParams(event.rawQueryString);
       // Repeated scalar arguments are ambiguous; tags are the only multi-value filter.
@@ -181,13 +263,21 @@ export function createApiHandler(deps: Deps) {
           throw new CatalogError(400, 'invalid_arguments', 'Duplicate query parameter.');
       let result;
       if (detail) {
+        await harvest(
+          deps.catalog.store,
+          event.requestContext.http.sourceIp,
+          principal?.sub,
+          { slug: detail[1] },
+          undefined,
+          deps.log,
+        );
         if ([...query.keys()].some((key) => key !== 'version'))
           throw new CatalogError(400, 'invalid_arguments', 'Unknown query parameter.');
-        result = await deps.catalog.get({
+        result = await deps.catalog[detail[2] ? 'preview' : 'get']({
           slug: detail[1],
           ...(query.has('version') ? { version: query.get('version') } : {}),
         });
-        if (deps.products)
+        if (deps.products && !detail[2])
           await new Engagement(deps.products, deps.catalog).download(
             result.slug,
             event.requestContext.http.sourceIp,
@@ -199,9 +289,46 @@ export function createApiHandler(deps: Deps) {
         if (query.has('tags')) args.tags = query.getAll('tags');
         result = await deps.catalog.list(args);
       }
-      return json((status = 200), context.awsRequestId, result);
+      return json(
+        (status = 200),
+        context.awsRequestId,
+        principal && deps.delivery && !detail?.[2]
+          ? await deps.delivery.protect(principal, result)
+          : result,
+      );
     } catch (error) {
+      if (
+        error instanceof CatalogError &&
+        error.status === 404 &&
+        /^\/api\/templates\//.test(event.rawPath)
+      ) {
+        try {
+          await harvest(
+            deps.catalog.store,
+            event.requestContext.http.sourceIp,
+            undefined,
+            { missing: true },
+            undefined,
+            deps.log,
+          );
+        } catch (limited) {
+          error = limited;
+        }
+      }
       if (error instanceof AuthError) {
+        if (
+          error.status === 401 &&
+          event.rawPath.endsWith('/download') &&
+          event.headers.accept?.includes('text/html')
+        )
+          return {
+            statusCode: (status = 302),
+            headers: {
+              location: `/api/auth/login?return_to=${encodeURIComponent(event.rawPath + (event.rawQueryString ? '?' + event.rawQueryString : ''))}`,
+              'cache-control': 'no-store',
+            },
+            body: '',
+          };
         const response = json((status = error.status), context.awsRequestId, { error: error.code });
         return {
           ...response,
@@ -250,6 +377,12 @@ export function createApiHandler(deps: Deps) {
 export const handler = (event: APIGatewayProxyEventV2, context: Context) =>
   createApiHandler({
     catalog: runtimeCatalog(),
+    delivery: new Delivery(
+      runtimeCatalog(),
+      runtimeProducts(),
+      runtimeSigningKey,
+      process.env.AUTH_ISSUER ?? 'https://ohhana.ai',
+    ),
     pageAssets,
     products: runtimeProducts(),
     guard: runtimeGuard,

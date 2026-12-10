@@ -24,11 +24,11 @@ describe('M7 launch boundaries', () => {
       ),
     ).not.toThrow();
   });
-  it('has exactly six alarms and includes thumbnails in project-only throttle coverage', () => {
+  it('has exactly seven alarms and includes thumbnails in project-only throttle coverage', () => {
     expect(
       Object.keys(resourcesOf(main, 'AWS::CloudWatch::Alarm')).length +
         Object.keys(resourcesOf(global, 'AWS::CloudWatch::Alarm')).length,
-    ).toBe(6);
+    ).toBe(7);
     const functions = resourcesOf(main, 'AWS::Lambda::Function');
     const [id, worker] = Object.entries(functions).find(
       ([, f]) => f.Properties.FunctionName === 'muse-recipes-prod-thumbnails',

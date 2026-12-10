@@ -1,4 +1,5 @@
-import { throttle } from '../catalog/rate-limit';
+import type { Delivery } from './delivery';
+import { harvest, harvestUpdates, throttle } from '../catalog/rate-limit';
 import { Engagement } from './engagement';
 import type { Catalog } from '../catalog/service';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
@@ -9,7 +10,13 @@ import { CatalogError } from '../catalog/model';
 import { object, slugOf, versionOf } from '../catalog/service';
 export async function productRoute(
   event: APIGatewayProxyEventV2,
-  deps: { guard: () => Guard; issuer: string; products: Products; catalog: Catalog },
+  deps: {
+    guard: () => Guard;
+    issuer: string;
+    products: Products;
+    catalog: Catalog;
+    delivery?: Delivery;
+  },
 ) {
   const admin = event.rawPath.startsWith('/api/admin/');
   if (
@@ -72,8 +79,22 @@ export async function productRoute(
     );
   if (path === '/api/engagement/rate' && method === 'POST')
     return engagement.rate(principal, input);
-  if (path === '/api/engagement/use' && method === 'POST') return engagement.use(principal, input);
-  if (path === '/api/engagement/updates' && method === 'POST') return deps.catalog.updates(input);
+  if (path === '/api/engagement/use' && method === 'POST') {
+    await harvest(deps.catalog.store, event.requestContext.http.sourceIp, principal.sub, {
+      slug: input.slug,
+    });
+    const value = await engagement.use(principal, input);
+    return deps.delivery ? deps.delivery.protect(principal, value) : value;
+  }
+  if (path === '/api/engagement/updates' && method === 'POST') {
+    await harvestUpdates(
+      deps.catalog.store,
+      event.requestContext.http.sourceIp,
+      principal.sub,
+      input,
+    );
+    return deps.catalog.updates(input);
+  }
   if (path === '/api/my/installs' && method === 'GET') return engagement.myInstalls(principal);
   const rating = /^\/api\/engagement\/rating\/([^/]+)$/.exec(path);
   if (rating && method === 'GET') return engagement.ratingState(principal, slugOf(rating[1]));

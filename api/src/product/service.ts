@@ -61,7 +61,7 @@ const awaitingListing = (m: Metadata, row: VersionRow) =>
 /** Updates to listed templates, and flagged submissions, are reviewed before they go live. */
 const awaitingApproval = (row: VersionRow) => ['in_review', 'publishing'].includes(row.status);
 const SHARE_NOW = (url: string) =>
-  `Your submission is in review. It will be highlighted on ohhana.ai once approved. You can start sharing it now: ${url} — anyone with the link can use it.`;
+  `Your submission is in review. It will be highlighted on ohhana.ai once approved. You can start sharing it now: ${url} — anyone with the link can view it; using it needs a free Google sign-in.`;
 export const REVIEW_CHECKS = [
   'coherent',
   'starts_empty',
@@ -952,6 +952,19 @@ export class Products {
                   },
                 ]
               : []),
+          ]);
+        } else if (item.PK.startsWith('ANON_INSTALL#') && item.ownerSub === sub) {
+          await this.store.commit([
+            {
+              before: item,
+              after: {
+                PK: item.PK,
+                SK: item.SK,
+                version: item.version,
+                completed: item.completed,
+                retired: true,
+              },
+            },
           ]);
         } else if (item.SK.startsWith('REVIEW#')) {
           const next: Row = { ...item, reviewer: 'Former reviewer' };

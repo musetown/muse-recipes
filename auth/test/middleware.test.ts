@@ -98,7 +98,6 @@ describe('MCP tool policy', () => {
   it('allows declared public read and update-check tools anonymously', async () => {
     for (const tool of [
       'list_templates',
-      'get_template',
       'get_skill',
       'check_skill_updates',
       'check_for_updates',
@@ -112,6 +111,7 @@ describe('MCP tool policy', () => {
     ['update_template', 'recipes:create'],
     ['rate_template', 'recipes:rate'],
     ['use_template', 'recipes:install'],
+    ['get_template', 'recipes:install'],
     ['claim_username', 'recipes:create'],
     ['whoami', 'recipes:read'],
     ['my_templates', 'recipes:read'],

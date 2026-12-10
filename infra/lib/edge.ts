@@ -139,6 +139,10 @@ export class Edge extends Construct {
       `${props.httpApi.apiId}.execute-api.${region}.${urlSuffix}`,
     );
 
+    const mcpOrigin = new origins.FunctionUrlOrigin(props.mcpUrl, {
+      readTimeout: Duration.seconds(60),
+    });
+
     this.distribution = new cloudfront.Distribution(this, 'Distribution', {
       comment: DOMAIN_NAME,
       domainNames: [DOMAIN_NAME, ...REDIRECT_DOMAIN_NAMES],
@@ -165,10 +169,14 @@ export class Edge extends Construct {
           ...passThrough,
           // 60 s is the most CloudFront waits without a quota increase; the
           // Lambda itself gives up at 30 s (DESIGN.md §3.8).
-          origin: new origins.FunctionUrlOrigin(props.mcpUrl, {
-            readTimeout: Duration.seconds(60),
-          }),
+          origin: mcpOrigin,
           responseHeadersPolicy: mcpHeaders,
+        },
+        '/delivery/*': { ...passThrough, origin: mcpOrigin },
+        '/assets/templates/*/assets/screenshots/thumbs/*-400.webp': {
+          ...cached,
+          origin: bucketOrigin(props.assetsBucket),
+          responseHeadersPolicy: lockedHeaders,
         },
         '/api/*': { ...passThrough, origin: apiOrigin },
         '/': { ...passThrough, origin: apiOrigin, responseHeadersPolicy: siteHeaders },
@@ -185,8 +193,8 @@ export class Edge extends Construct {
         // /.well-known/ stays the site's.
         [WELL_KNOWN_PATH_PATTERN]: { ...passThrough, origin: apiOrigin },
         [`/${PUBLISHED_ASSETS_PREFIX}/*`]: {
-          ...cached,
-          origin: bucketOrigin(props.assetsBucket),
+          ...passThrough,
+          origin: mcpOrigin,
           responseHeadersPolicy: lockedHeaders,
         },
       },
@@ -220,7 +228,11 @@ export class Edge extends Construct {
         ...onlyThisDistribution,
         sid: 'CloudFrontReadPublishedAssets',
         actions: ['s3:GetObject'],
-        resources: [props.assetsBucket.arnForObjects(`${PUBLISHED_ASSETS_PREFIX}/*`)],
+        resources: [
+          props.assetsBucket.arnForObjects(
+            `${PUBLISHED_ASSETS_PREFIX}/templates/*/assets/screenshots/thumbs/*-400.webp`,
+          ),
+        ],
       }),
     );
 

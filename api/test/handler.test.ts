@@ -64,7 +64,7 @@ describe('API read handler', () => {
     const { handler } = await setup();
     for (const [path, method] of [
       ['/api/unknown', 'GET'],
-      ['/api/templates/missing-template', 'GET'],
+      ['/api/templates/missing-template/preview', 'GET'],
       ['/nope', 'POST'],
     ] as const) {
       const response = await handler(request(path, '', method), context);
@@ -85,11 +85,11 @@ describe('API read handler', () => {
   it('supports detail and pinned versions; validates unknown/repeated query parameters', async () => {
     const { handler } = await setup();
     expect(
-      (await handler(request('/api/templates/apartment-gym-workout', 'version=1.0.1'), context))
+      (await handler(request('/api/templates/apartment-gym-workout/preview', 'version=1.0.1'), context))
         .statusCode,
     ).toBe(200);
     expect(
-      (await handler(request('/api/templates/apartment-gym-workout', 'version=9.0.0'), context))
+      (await handler(request('/api/templates/apartment-gym-workout/preview', 'version=9.0.0'), context))
         .statusCode,
     ).toBe(404);
     expect((await handler(request('/api/templates', 'limit=1&limit=2'), context)).statusCode).toBe(

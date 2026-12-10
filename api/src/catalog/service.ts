@@ -1,3 +1,5 @@
+import { discoveryView } from './preview';
+import { thumbnailKeys } from '../thumbnail/keys';
 import { createHash } from 'node:crypto';
 import { COMMUNITY_LICENSE } from '@muse-recipes/template-spec/types';
 import { creatorId } from '../product/service';
@@ -248,13 +250,29 @@ export class Catalog {
       slots: manifest.slots,
       screenshots: manifest.assets.screenshots
         .filter((asset) => asset.sha256 !== null)
-        .map((asset) => ({
-          url: `/${record.assetPrefix ?? `assets/templates/${slug}/${record.version}`}/${asset.path}`,
-          alt: asset.alt,
-          caption: asset.caption,
-          width: asset.width,
-          height: asset.height,
-        })),
+        .map(
+          (
+            asset,
+          ): {
+            url: string;
+            alt: string;
+            caption: string;
+            width: number | null;
+            height: number | null;
+            thumbnail_url?: string;
+          } => ({
+            url: `/${record.assetPrefix ?? `assets/templates/${slug}/${record.version}`}/${asset.path}`,
+            thumbnail_url: thumbnailKeys(
+              `${record.assetPrefix ?? `assets/templates/${slug}/${record.version}`}/${asset.path}`,
+            )[0]?.key
+              ? `/${thumbnailKeys(`${record.assetPrefix ?? `assets/templates/${slug}/${record.version}`}/${asset.path}`)[0]!.key}`
+              : undefined,
+            alt: asset.alt,
+            caption: asset.caption,
+            width: asset.width,
+            height: asset.height,
+          }),
+        ),
       changelog: manifest.changelog,
       compatibility: manifest.compatibility,
       template_format_version: manifest.template_format_version,
@@ -262,6 +280,10 @@ export class Catalog {
       verification: manifest.verification,
       license: manifest.license ?? COMMUNITY_LICENSE,
     };
+  }
+
+  async preview(input: unknown) {
+    return discoveryView(await this.get(input));
   }
 
   async whoami(sub: string) {

@@ -104,7 +104,9 @@ export class MuseRecipesProdStack extends Stack {
       fn.addToRolePolicy(
         new iam.PolicyStatement({
           actions: ['s3:GetObject'],
-          resources: [storage.assetsBucket.arnForObjects('private/retained/*')],
+          resources: ['private/retained/*', 'assets/templates/*'].map((prefix) =>
+            storage.assetsBucket.arnForObjects(prefix),
+          ),
         }),
       );
       fn.addEnvironment(ENV.tableName, database.table.tableName);
