@@ -1,5 +1,6 @@
 /**
- * Source of the CloudFront Function that sends `www` to the apex with a 301,
+ * Source of the CloudFront Function that sends `www` and legacy hosts to the apex with a 301
+ * (308 for methods other than GET and HEAD, so POST bodies survive),
  * keeping the path and query string (DESIGN.md §3.4). On the apex, page URLs resolve to static index files.
  * API, MCP, assets and unknown hosts pass through untouched.
  *
@@ -40,9 +41,13 @@ export function wwwRedirectFunctionCode(options: {
   }
   var query = pairs.length > 0 ? '?' + pairs.join('&') : '';
 
+  // 301 lets clients turn a POST into a GET and drop the body, which breaks
+  // MCP and OAuth calls still sent to an old host. Non-GET/HEAD gets 308,
+  // which keeps the method and body.
+  var keep = request.method === 'GET' || request.method === 'HEAD';
   return {
-    statusCode: 301,
-    statusDescription: 'Moved Permanently',
+    statusCode: keep ? 301 : 308,
+    statusDescription: keep ? 'Moved Permanently' : 'Permanent Redirect',
     headers: {
       location: { value: ${JSON.stringify(`https://${options.apex}`)} + request.uri + query }
     }

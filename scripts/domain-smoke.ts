@@ -26,6 +26,18 @@ async function main() {
       assert.equal(actual.href, expected.href);
       console.log(`PASS redirect ${host}${path}`);
     }
+    // MCP and OAuth clients POST: the redirect must keep the method (308).
+    // The edge answers before any origin, so nothing is written.
+    const post = await fetch(`https://${host}/mcp`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+      signal: AbortSignal.timeout(15000),
+    });
+    assert.equal(post.status, 308, `${host}/mcp POST: expected 308`);
+    assert.equal(post.headers.get('location'), `${origin}/mcp`);
+    console.log(`PASS redirect ${host}/mcp POST 308`);
   }
   for (const path of [
     '/start',
