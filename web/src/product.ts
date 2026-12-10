@@ -258,16 +258,6 @@ async function managePage(account: Account, slug: string) {
       for (const copy of box.querySelectorAll<HTMLButtonElement>('[data-copy]'))
         copy.addEventListener('click', () => void copyPrompt(copy));
     }
-    t.versions.forEach((v, j) => {
-      act(`inspect-${j}`, async () => {
-        showInspection(
-          v.version === detail?.version
-            ? detail
-            : await api<Inspection>(`/api/my/templates/${t.slug}/${v.version}`),
-          false,
-        );
-      });
-    });
   };
   render();
   const version = describedVersion(t);
