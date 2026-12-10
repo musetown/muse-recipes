@@ -197,6 +197,17 @@ describe('M4B community marketplace', () => {
   });
 });
 
+describe('not-found page', () => {
+  it('claims no address of its own: no canonical, no og:url, noindex', () => {
+    for (const path of ['/404', '/recipe/does-not-exist']) {
+      const html = renderPage(path, snapshot);
+      expect(html).toContain('Page not found.');
+      expect(html).not.toMatch(/rel="canonical"|property="og:url"/);
+      expect(html).toContain('<meta name="robots" content="noindex" />');
+    }
+  });
+});
+
 describe('Create, not Contribute', () => {
   it('names the section Create everywhere and serves it at /create, with /upload kept as the same page', () => {
     const create = renderPage('/create', snapshot);

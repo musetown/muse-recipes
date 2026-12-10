@@ -19,8 +19,9 @@ describe('site build', () => {
 });
 
 describe('site deploy plan', () => {
-  it('is three AWS CLI commands: hashed files, the rest, then the invalidation', () => {
+  it('is four AWS CLI commands: hashed files, the rest, pages, then the invalidation', () => {
     expect(commands.map((command) => command.slice(0, 3).join(' '))).toEqual([
+      'aws s3 sync',
       'aws s3 sync',
       'aws s3 sync',
       'aws cloudfront create-invalidation',
@@ -37,12 +38,20 @@ describe('site deploy plan', () => {
   it('uploads everything else to be revalidated, and removes what the build dropped', () => {
     expect(shellLine(commands[1] ?? [])).toBe(
       'aws s3 sync --region us-west-1 --no-progress /repo/web/dist ' +
-        "s3://muse-recipes-site-prod --exclude 'static/*' --cache-control no-cache --delete",
+        "s3://muse-recipes-site-prod --exclude 'static/*' --exclude '*.html' --cache-control no-cache --delete",
+    );
+  });
+
+  it('uploads pages as UTF-8 HTML to be revalidated, and removes pages the build dropped', () => {
+    expect(shellLine(commands[2] ?? [])).toBe(
+      'aws s3 sync --region us-west-1 --no-progress /repo/web/dist ' +
+        "s3://muse-recipes-site-prod --exclude '*' --include '*.html' --exclude 'static/*' " +
+        "--content-type 'text/html; charset=utf-8' --cache-control no-cache --delete",
     );
   });
 
   it('invalidates the whole distribution', () => {
-    expect(shellLine(commands[2] ?? [])).toBe(
+    expect(shellLine(commands[3] ?? [])).toBe(
       "aws cloudfront create-invalidation --distribution-id E123EXAMPLE --paths '/*'",
     );
   });
