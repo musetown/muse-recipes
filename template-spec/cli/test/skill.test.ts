@@ -69,6 +69,38 @@ describe('embedded skill examples', () => {
     });
   });
 
+  it('guides the creator as a conversation and keeps internals out of what they hear', () => {
+    const section = (title: string) => {
+      const start = skill.indexOf(`### ${title}\n`);
+      expect(start, title).toBeGreaterThan(-1);
+      return skill.slice(start, skill.indexOf('\n### ', start + 4));
+    };
+    const guide = section('Guide the creator: a conversation, not a silent pipeline');
+    for (const rule of [
+      'Never silently guess a choice that belongs to the owner.',
+      'one question at a time',
+      'your recommendation',
+      'Batch sensibly.',
+      'Silence is not a yes.',
+      'Things I need you to decide',
+      'Always say what would raise it',
+      'Before the rebuild test it is an estimate, and you say so',
+      'privacy always wins',
+    ])
+      expect(guide, rule).toContain(rule);
+    // What the owner is shown as an example uses none of the words they must never hear.
+    const shown = guide
+      .split('\n')
+      .filter((line) => line.startsWith('>'))
+      .join('\n');
+    expect(shown).not.toMatch(
+      /checksum|sha|manifest|schema|slot|placeholder|validator|lint|CLI|bundle|\.oh|fidelity|grade|MCP|_template|L\d\d/i,
+    );
+    // The plain-words section no longer forbids the one number the owner follows.
+    expect(section('Talk to the owner in plain words')).toContain('**similarity**');
+    expect(skill).not.toContain('Never a score.');
+  });
+
   it('uses declared, type-valid answers and the actual version in the installer example', () => {
     const manifest = baseManifest();
     const install = calls.find(

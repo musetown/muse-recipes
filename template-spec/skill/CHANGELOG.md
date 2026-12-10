@@ -2,6 +2,15 @@
 
 Newest first. The first bullet of each entry is the one line shown to owners when their skill updates.
 
+## 2.0.13 — 2026-12-10
+
+- Making a template is now a guided conversation: your Muse asks you each choice that is yours, with a suggestion, keeps a short list of what still needs deciding, and shows how similar the template is to your Space.
+- **A helper, not a silent pipeline.** New section *Guide the creator*. It lists the choices that are the owner's (what goes in and what is left out, what people can change and the questions they are asked, anything unclear in the Space, name and description, icon and cover, the pictures, media, credit, when to send) and the ones that are Muse's. Muse never silently guesses an owner's choice.
+- **How it asks.** Plain questions, one at a time, each with a recommendation and the options, so "go with that" is enough. Questions are gathered into rounds of about five at natural points instead of interrupting constantly, and "use your suggestions for all of these" is always offered. Silence is not a yes; nothing is sent for review with a decision open.
+- **A visible list.** Muse keeps a "Things I need you to decide" list with a count and what is done, and shows it whenever it changes.
+- **Progress and similarity.** Muse says which of six plain stages it is on, and gives one number: how similar a copy built from the template will be to the owner's Space. It is an estimate until the rebuild test and measured after it, always with the one to three things that would raise it. Leaving something out is the owner's call; nothing personal is ever added to raise the number.
+- Steps 5, 7, 8, 10 and the publish checklist follow this: sorting, name and description, icon, media and test results are proposed and asked, not decided silently. Privacy, picture, review-first and fresh-build rules are unchanged.
+
 ## 2.0.12 — 2026-12-10
 
 - Your Muse now tests your template by itself: it rebuilds your Space fresh, checks it and tells you how it went, with nothing for you to set up. New templates also get their own icon.
