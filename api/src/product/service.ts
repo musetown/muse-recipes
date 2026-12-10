@@ -760,68 +760,6 @@ export class Products {
     );
     return { template_id: m.id, status: 'removed' };
   }
-  async exportAccount(p: Principal) {
-    const profile = await this.active(p.sub);
-    const owned = await this.myTemplates(p);
-    const templates = [];
-    for (const template of owned.templates) {
-      const versions = [];
-      for (const item of await this.store.query(`TEMPLATE#${template.slug}`)) {
-        if (!item.SK.startsWith('VERSION#')) continue;
-        const payload =
-          typeof item.payloadKey === 'string'
-            ? (JSON.parse((await this.assets.read(item.payloadKey)).toString('utf8')) as unknown)
-            : { manifest: item.manifest, masterPrompt: item.masterPrompt };
-        versions.push({ version: item.version, status: item.status, content: payload });
-      }
-      templates.push({ ...template, versions });
-    }
-    const ratings = (await this.store.query(`ACTOR#${p.sub}`, 'GSI2'))
-      .filter((row) => row.SK.startsWith('RATING#'))
-      .map((row) => ({
-        template_id: row.PK.replace('TEMPLATE#', 'recipe:'),
-        stars: row.stars,
-        version: row.ratedVersion,
-        created_at: row.createdAt,
-        updated_at: row.updatedAt,
-      }));
-    const installs = (await this.store.query(`USER#${p.sub}`))
-      .filter((row) => row.SK.startsWith('INSTALL#'))
-      .map((row) => ({
-        template_id: row.SK.replace('INSTALL#', 'recipe:'),
-        version: row.version,
-        pinned_version: row.pinnedVersion,
-        installed_at: row.installedAt,
-        slot_values: row.slotValues ?? {},
-        archived_slot_values: expireInstallState(row, this.now().toISOString()).archivedSlotValues,
-        completed_at: row.completedAt ?? null,
-        updated_at: row.updatedAt ?? null,
-        previous_version: row.previousVersion ?? null,
-        rollback_until: row.rollbackUntil ?? null,
-      }));
-    return {
-      generated_at: this.now().toISOString(),
-      profile: {
-        id: p.sub,
-        public_creator_id: creatorId(p.sub),
-        username: profile.username ?? null,
-        name: profile.name,
-        email: profile.email,
-        picture: profile.picture ?? null,
-        created_at: profile.createdAt,
-      },
-      templates,
-      ratings,
-      installs,
-      reports: (await this.reports(p)).reports,
-    };
-  }
-  async exportDownload(p: Principal) {
-    const bytes = Buffer.from(JSON.stringify(await this.exportAccount(p), null, 2));
-    const key = `private/accounts/${creatorId(p.sub)}/exports/${unique()}.json`;
-    await this.assets.write(key, bytes, 'application/json');
-    return { download_url: await this.assets.download(key), expires_in: 900 };
-  }
   async deleteAccount(p: Principal) {
     await this.active(p.sub);
     const at = this.now(),

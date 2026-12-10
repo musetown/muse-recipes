@@ -161,7 +161,6 @@ describe('M5 private writes, review and account lifecycle', () => {
       expect.objectContaining({ id, status: 'resolved', response: 'Reviewed and resolved.' }),
     ]);
     expect(own[0]).not.toHaveProperty('reporter_id');
-    expect((await w.products.exportAccount(w.principal('creator'))).reports).toEqual(own);
     expect(w.get('USER#creator', `REPORT#${id}`)?.resolvedBy).toBe('reviewer');
     await w.products.deleteAccount(w.principal('creator'));
     w.advance(31);
@@ -557,7 +556,7 @@ describe('M5 private writes, review and account lifecycle', () => {
     expect((await w.catalog.list({})).templates).toHaveLength(1);
     expect([...w.items.values()].filter((r) => r.SK.startsWith('REVIEW#'))).toHaveLength(1);
   }, 15000);
-  it('exports all owned content without session secrets; deactivates now and purges after 30 days, retaining used templates anonymously', async () => {
+  it('has no account export; deactivates now and purges after 30 days, retaining used templates anonymously', async () => {
     const w = await world();
     await submit(w);
     await w.products.review(w.principal('reviewer'), decision);
@@ -572,12 +571,8 @@ describe('M5 private writes, review and account lifecycle', () => {
       GSI2SK: 'rating',
     });
     w.put({ PK: 'USER#creator', SK: 'INSTALL#pocket-budget', version: '1.1.0' });
-    const exported = await w.products.exportAccount(w.principal('creator'));
-    expect(exported.templates[0]!.versions).toHaveLength(1);
-    expect(exported.ratings).toHaveLength(1);
-    expect(exported.installs).toHaveLength(1);
-    expect(JSON.stringify(exported)).not.toContain('test-hash');
-    expect(JSON.stringify(exported)).not.toContain('test-proof');
+    // Account data export was removed; its route no longer exists.
+    expect((await api(w, '/api/account/export')).statusCode).toBe(404);
     expect((await api(w, '/api/account/delete', { confirm: 'no' })).statusCode).toBe(400);
     expect((await api(w, '/api/account/delete', { confirm: 'DELETE' })).statusCode).toBe(200);
     expect((await api(w, '/api/account')).statusCode).toBe(401);
