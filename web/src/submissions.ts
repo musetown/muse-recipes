@@ -253,7 +253,7 @@ export function manageTemplate(t: Template, detail?: Detail): string {
           dialog(
             'address-feedback',
             'Address feedback',
-            'Muse reads Ohhana’s feedback on this template, makes the changes with you, and prepares a new version to publish.',
+            'Muse reads Ohhana’s feedback on this template, makes the changes with you, and prepares the fix to publish.',
             `${MUSE} help me address the review feedback on my template ${reference(t)}.`,
           ),
         ]
