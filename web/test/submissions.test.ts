@@ -163,6 +163,9 @@ describe('manage template page', () => {
     // The reviewer's point, in their words; not the file and line it was attached to.
     expect(asked).toContain('<li>&lt;img src=x&gt;</li>');
     expect(asked).not.toContain('prompt.txt');
+    expect(asked).toContain(
+      '<button type="button" id="download-0" class="secondary">Download template file</button>',
+    );
     // Creators never see how a template is packaged or checked.
     expect(asked).not.toMatch(/bundle|manifest|checksum|slot|\.oh\b/i);
     expect(asked).toContain(

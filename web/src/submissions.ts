@@ -192,7 +192,7 @@ function versions(t: Template, detail?: Detail) {
         : asked?.address && asked.feedback?.version === v.version && v.status === 'draft'
           ? 'Needs revision'
           : (VERSION_STATUS[v.status] ?? v.status.replaceAll('_', ' '));
-      return `<div class="version-row"><div class="version-info"><span class="version-name"><strong>v${e(v.version)}</strong><span class="pill${live ? ' pill-live' : ''}">${e(state)}</span></span><span class="micro">${date(v.submitted_at) ? `Submitted ${date(v.submitted_at)}` : 'Not submitted'}</span>${notes.get(v.version) ? `<span class="version-note">${e(notes.get(v.version))}</span>` : ''}</div><div class="version-actions">${publishable(t, v) ? `<button type="button" data-dialog="publish-${j}">Publish</button>` : ''}</div></div>`;
+      return `<div class="version-row"><div class="version-info"><span class="version-name"><strong>v${e(v.version)}</strong><span class="pill${live ? ' pill-live' : ''}">${e(state)}</span></span><span class="micro">${date(v.submitted_at) ? `Submitted ${date(v.submitted_at)}` : 'Not submitted'}</span>${notes.get(v.version) ? `<span class="version-note">${e(notes.get(v.version))}</span>` : ''}</div><div class="version-actions">${publishable(t, v) ? `<button type="button" data-dialog="publish-${j}">Publish</button>` : ''}<button type="button" id="download-${j}" class="secondary">Download template file</button></div></div>`;
     })
     .join('');
 }
