@@ -145,7 +145,9 @@ describe('M4B community marketplace', () => {
       expect(html).not.toMatch(/<form|<select|data-category=/);
       expect(html).toContain(`/recipe/${snapshot.entries[0]!.recipe.slug}`);
     }
-    expect(home).toContain('Find Space templates for Muse, built by the community.');
+    expect(home).toContain(
+      '<h1>Find Space templates for Muse <span class="h1-line">Built by the community.</span></h1>',
+    );
     expect(home).toContain('<a class="button secondary" href="/browse">Browse more templates</a>');
     expect(home).toContain('<a class="button" href="/create">Get started</a>');
     expect(home.indexOf('Browse more templates')).toBeLessThan(home.indexOf('Get started'));
@@ -228,7 +230,9 @@ describe('creation and honest discovery', () => {
     expect(html).not.toMatch(
       /class="recipe-card"|class="showcase-track"|data-marquee|Browse more templates|Apartment Gym|\d+ downloads/,
     );
-    expect(html).toContain('Find Space templates for Muse, built by the community.');
+    expect(html).toContain(
+      '<h1>Find Space templates for Muse <span class="h1-line">Built by the community.</span></h1>',
+    );
     expect(html).toContain('href="/create">Get started</a>');
   });
   it('moves the showcase only when there are enough real templates, never padding or repeating in markup', () => {
