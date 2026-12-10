@@ -1,10 +1,12 @@
 const resetTimers = new WeakMap<HTMLButtonElement, ReturnType<typeof setTimeout>>();
+const plainLabels = new WeakMap<HTMLButtonElement, string | null>();
 const COPIED_MS = 1800;
 
-function setLabel(button: HTMLButtonElement, text: string) {
-  const label = button.querySelector?.('[data-copy-label]');
-  if (label) label.textContent = text;
-  else button.textContent = text;
+/** The prompt component swaps labels by data-state; a plain button gets new text. */
+function setLabel(button: HTMLButtonElement, text: string | null) {
+  if (button.querySelector?.('[data-copy-states]')) return;
+  if (!plainLabels.has(button)) plainLabels.set(button, button.textContent);
+  button.textContent = text ?? plainLabels.get(button) ?? '';
 }
 
 /** Attribute storage preserves leading/trailing newlines, even in HTML <pre>. */
@@ -31,7 +33,7 @@ export async function copyPrompt(
       button,
       setTimeout(() => {
         delete button.dataset.state;
-        setLabel(button, 'Copy');
+        setLabel(button, null);
       }, COPIED_MS),
     );
   } catch {

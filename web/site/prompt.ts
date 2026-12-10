@@ -15,11 +15,18 @@ const attr = (value: string): string =>
       ]!,
   );
 
-const copyIcon = `<svg class="prompt-icon prompt-icon-copy" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><rect x="5.25" y="5.25" width="8" height="8" rx="1.75"/><path d="M10.75 3.25v-.5a1.5 1.5 0 0 0-1.5-1.5h-5a2 2 0 0 0-2 2v5a1.5 1.5 0 0 0 1.5 1.5h.5"/></svg>`;
-const checkIcon = `<svg class="prompt-icon prompt-icon-check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="m3.25 8.5 3 3 6.5-7"/></svg>`;
+// Both glyphs are drawn centred on the 16 px box (ink spans 2..14) so they sit
+// on the label's optical centre.
+const copyIcon = `<svg class="prompt-icon prompt-icon-copy" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><rect x="6" y="6" width="8" height="8" rx="1.75"/><path d="M10 4v-.25A1.75 1.75 0 0 0 8.25 2h-4.5A1.75 1.75 0 0 0 2 3.75v4.5A1.75 1.75 0 0 0 3.75 10H4"/></svg>`;
+const checkIcon = `<svg class="prompt-icon prompt-icon-check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="m3 8.25 3.25 3.25L13 4.5"/></svg>`;
 
+/**
+ * Both labels are always in the button, stacked in one grid cell, and the
+ * inactive one is hidden with visibility: the button is sized by the longer
+ * word, so swapping to "Copied" never moves anything.
+ */
 function copyButton(id: string): string {
-  return `<button type="button" class="prompt-copy" data-copy="${id}" data-copy-status="${id}-status">${copyIcon}${checkIcon}<span class="prompt-copy-label" data-copy-label>Copy</span><span class="sr-only"> prompt</span></button>`;
+  return `<button type="button" class="prompt-copy" data-copy="${id}" data-copy-status="${id}-status">${copyIcon}${checkIcon}<span class="prompt-copy-labels" data-copy-states><span class="prompt-copy-idle">Copy</span><span class="prompt-copy-done">Copied</span></span><span class="sr-only"> prompt</span></button>`;
 }
 
 export interface PromptOptions {

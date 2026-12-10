@@ -17,7 +17,7 @@ function documentWith(text: string) {
     getSelection: () => selection,
     createRange: () => range,
   } as unknown as Document;
-  const label = { textContent: 'Copy' };
+  const label = { textContent: 'CopyCopied' };
   const button = {
     dataset: { copy: 'prompt' } as Record<string, string>,
     textContent: 'Copy prompt',
@@ -42,14 +42,15 @@ describe('copy button', () => {
       const { root, button, status, label } = documentWith(text);
       await copyPrompt(button, root);
       expect(writeText).toHaveBeenCalledExactlyOnceWith(text);
-      expect(label.textContent).toBe('Copied');
+      // Labels swap by state (CSS); the markup never changes, so the size cannot.
       expect(button.dataset.state).toBe('copied');
+      expect(label.textContent).toBe('CopyCopied');
       expect(status.textContent).toContain('Prompt copied');
       expect(status.dataset.tone).toBeUndefined();
       // The label returns on its own: no lingering state, no toast.
       vi.advanceTimersByTime(2000);
-      expect(label.textContent).toBe('Copy');
       expect(button.dataset.state).toBeUndefined();
+      expect(label.textContent).toBe('CopyCopied');
       vi.useRealTimers();
     });
   }
@@ -59,11 +60,22 @@ describe('copy button', () => {
     });
     const { root, button, status, range, prompt, label } = documentWith('prompt');
     await copyPrompt(button, root);
-    expect(label.textContent).toBe('Copy');
+    expect(label.textContent).toBe('CopyCopied');
     expect(button.dataset.state).toBeUndefined();
     expect(status.textContent).toContain('copy it manually');
     expect(status.dataset.tone).toBe('error');
     expect(range.selectNodeContents).toHaveBeenCalledWith(prompt);
     expect(prompt.focus).toHaveBeenCalled();
+  });
+  it('falls back to swapping the text of a plain copy button', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
+    const { root, button } = documentWith('prompt');
+    (button as unknown as { querySelector: () => null }).querySelector = () => null;
+    await copyPrompt(button, root);
+    expect(button.textContent).toBe('Copied');
+    vi.advanceTimersByTime(2000);
+    expect(button.textContent).toBe('Copy prompt');
+    vi.useRealTimers();
   });
 });
