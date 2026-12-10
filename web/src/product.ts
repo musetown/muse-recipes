@@ -335,6 +335,7 @@ function showInspection(detail: Inspection, reviewing: boolean) {
   panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 async function start() {
+  say('Loading your account…');
   try {
     const account = await api<Account>('/api/account');
     say('');
@@ -343,6 +344,12 @@ async function start() {
     else accountPage(account);
   } catch (error) {
     if (error instanceof RequestError && error.status === 401) {
+      if (root!.dataset.product === 'upload') {
+        content!.innerHTML =
+          '<p>Have a <code>.mrec</code> file ready? <a href="/account">Open your account</a> to upload it, or use the prompt above to share with Muse.</p>';
+        say('');
+        return;
+      }
       content!.innerHTML = `<section class="sign-in-card"><h2>A little something of your own.</h2><p>Sign in to share templates and keep track of your contributions.</p><a class="button" href="/api/auth/login?return_to=${encodeURIComponent(location.pathname)}">Continue with Google</a><p class="micro">Browsing and copying templates is always open.</p></section>`;
       say('');
     } else {
@@ -354,4 +361,16 @@ async function start() {
     }
   }
 }
-if (root && content) void start();
+if (root && content) {
+  const manualUpload = document.querySelector<HTMLDetailsElement>('#manual-upload');
+  if (manualUpload) {
+    let loaded = false;
+    manualUpload.addEventListener('toggle', () => {
+      if (manualUpload.open && !loaded) {
+        loaded = true;
+        void start();
+      }
+    });
+    if (new URLSearchParams(location.search).has('template')) manualUpload.open = true;
+  } else void start();
+}

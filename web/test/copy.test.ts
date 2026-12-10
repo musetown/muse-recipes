@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { copyPrompt } from '../src/copy';
 import { onboarding } from '../site/render';
+import { contributePrompt } from '../site/contribute';
 
 // Exercise the click handler's clipboard contract; the browser smoke also tests
 // actual DOM parsing, button clicks and clipboard bytes in the built pages.
@@ -29,6 +30,7 @@ describe('copy button', () => {
       'utf8',
     ),
     onboarding,
+    contributePrompt,
     '\n<&"\r\nexact trailing bytes\n\n',
   ]) {
     it(`copies exact bytes (${text.length} characters), without trimming or rewriting`, async () => {

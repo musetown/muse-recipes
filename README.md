@@ -299,3 +299,11 @@ Post-deploy checks still required: Google cookie refresh/sign-out; direct 25 MiB
 Future deploy changes: API/MCP handlers, the creator page route and CloudFront behavior, web rating/profile assets, the canonical bundled Skill, and the existing cleanup worker's scoped `INSTALL#expiry` query. Upload `web/dist` and `page-assets.json` before enabling new routes, as in M5. No new managed identity service, table, bucket, credentials or real rating/install is created by this PR.
 
 Local validation covers mocked DynamoDB/S3 ratings, thresholds/deltas, ownership, counters, update/confirm, pin, rollback, slot preservation, expiry and deletion. Screenshots use fictional local data at `/home/hatch/workspace/muse-recipes/m6-screenshots/` (outside git). Live sign-in, AWS writes, real download transfers, actual Muse build/update/rollback safety and daily scheduling remain post-deploy checks. **M6 is not deployed.**
+
+## M4C discovery and contribution (not deployed)
+
+The homepage pairs a discovery hero and one quick search with a short copyable contribution prompt. Real catalog entries fill horizontal shelves; an empty catalog gets an honest invitation to share, with no fabricated templates or activity. Shelves support touch, keyboard and arrow controls without autoplay; search covers the full catalog. Cards link directly to their creators, and detail pages lead with images, description and reviews.
+
+Contribute (`/upload`) starts with “Share your best Spaces with the community” and “Share my best Muse Space as a template on muse-recipes.com”. Copy it into Muse to start. The hero does not ask for sign-in. Existing file uploads remain under “Already have a template file?”; opening it loads account state. The Account sign-in flow remains available.
+
+M4C screenshots: `/home/hatch/workspace/muse-recipes/m4c-screenshots/` (outside git), covering desktop/mobile home, contribution and canonical detail preview. A future approved deploy must update the web assets/`page-assets.json` and API bundle with the shared renderer. M4C does not merge, deploy or publish a template.

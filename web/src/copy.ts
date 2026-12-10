@@ -4,7 +4,7 @@ export async function copyPrompt(
   root: Document = document,
 ): Promise<void> {
   const prompt = root.getElementById(button.dataset.copy ?? '');
-  const status = root.getElementById('copy-status');
+  const status = root.getElementById(button.dataset.copyStatus ?? 'copy-status');
   const text = prompt?.getAttribute('data-prompt');
   if (text === null || text === undefined) return;
   try {

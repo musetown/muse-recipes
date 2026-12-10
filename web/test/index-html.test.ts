@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fixture } from '../site/catalog';
 import { escape, onboarding, renderPage, routes } from '../site/render';
+import { contributePrompt } from '../site/contribute';
 
 const snapshot = fixture();
 describe('static public pages', () => {
@@ -128,17 +129,20 @@ describe('static public pages', () => {
 });
 
 describe('M4B community marketplace', () => {
-  it('uses the same shelf on home and browse with one search, no form or dropdowns', () => {
+  it('offers discovery shelves on home and the full catalog on browse, with one search and no filters', () => {
     const home = renderPage('/', snapshot);
     const browse = renderPage('/browse', snapshot);
-    const main = (html: string) => html.split('<main id="main">')[1]?.split('</main>')[0];
-    expect(main(home)).toBe(main(browse));
-    expect(home.match(/type="search"/g)).toHaveLength(1);
-    expect(home).not.toMatch(/<form|<select/);
-    expect(home).toContain('Contribute a template');
+    for (const html of [home, browse]) {
+      expect(html.match(/type="search"/g)).toHaveLength(1);
+      expect(html).not.toMatch(/<form|<select|data-category=/);
+      expect(html).toContain(`/recipe/${snapshot.entries[0]!.recipe.slug}`);
+    }
+    expect(home).toContain('data-carousel');
+    expect(home).toContain(contributePrompt);
+    expect(browse).toContain('All templates');
     expect(home).toContain('/account');
     expect(home).toContain('class="card-link"');
-    expect(home).toContain('0 reviews');
+    expect(home).toContain('No ratings yet');
   });
   it('puts the gallery before the title and exposes all supplied screenshots', () => {
     const data = structuredClone(snapshot);
@@ -166,5 +170,50 @@ describe('M4B community marketplace', () => {
     recipe.downloads = null;
     expect(renderPage('/', data)).toContain('Downloads not recorded yet');
     expect(renderPage('/', data)).not.toContain('0 downloads');
+  });
+});
+
+describe('M4C contribution and honest discovery', () => {
+  it('puts a brief public Muse prompt on home and Contribute, without a Google sign-in hero', () => {
+    expect(contributePrompt).not.toContain('\n');
+    expect(contributePrompt.length).toBeLessThan(90);
+    for (const path of ['/', '/upload']) {
+      const html = renderPage(path, snapshot);
+      expect(html).toContain(`data-prompt="${contributePrompt}"`);
+      expect(html).toContain('data-copy="contribute-prompt"');
+      expect(html).not.toMatch(/Continue with Google|Sign in|Log in/);
+    }
+    const contribution = renderPage('/upload', snapshot);
+    expect(contribution).toContain('Share your best Spaces');
+    expect(contribution).toContain('<details class="manual-upload"');
+    expect(contribution).not.toContain('Loading your account');
+  });
+  it('renders an empty live catalog without preview seeds, phantom shelves or invented activity', () => {
+    const html = renderPage('/', { source: 'api', entries: [] });
+    expect(html).toContain('No published templates yet');
+    expect(html).not.toMatch(
+      /class="recipe-card"|class="template-carousel"|Apartment Gym|\d+ downloads/,
+    );
+    expect(html).toContain('Be one of the first to contribute');
+  });
+  it('adds shelves only when published catalog data supports them', () => {
+    const data = structuredClone(snapshot);
+    data.source = 'api';
+    expect(renderPage('/', data)).not.toContain('id="popular-templates"');
+    data.entries = Array.from({ length: 6 }, (_, i) => {
+      const entry = structuredClone(snapshot.entries[0]!);
+      entry.recipe.slug = `test-only-${i}`;
+      entry.recipe.category = i % 2 ? 'fitness' : 'productivity';
+      entry.recipe.installs = i;
+      entry.ranks.newest = 5 - i;
+      return entry;
+    });
+    const html = renderPage('/', data);
+    expect(html).toContain('id="popular-templates"');
+    expect(html).toContain('id="category-fitness"');
+    expect(html).toContain('id="category-productivity"');
+    expect(html.indexOf('href="/recipe/test-only-5"')).toBeLessThan(
+      html.indexOf('href="/recipe/test-only-0"'),
+    );
   });
 });
