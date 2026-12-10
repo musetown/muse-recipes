@@ -1,3 +1,4 @@
+import { clientIp } from '../../api/src/catalog/client-ip';
 import { Delivery } from '../../api/src/product/delivery';
 import { runtimeSigningKey } from '@muse-recipes/auth/runtime';
 import { getSkill, checkSkillUpdates } from '@muse-recipes/api/skill';
@@ -194,7 +195,7 @@ export function createMcpHandler(deps: Deps) {
       ) {
         // Missing tokens fail before secret lookup or any product operation.
         if (!headers.authorization) {
-          await throttle(deps.catalog.store, event.requestContext.http.sourceIp, undefined);
+          await throttle(deps.catalog.store, clientIp(event), undefined);
           throw new AuthError('missing_token');
         }
         principal = await authorizeMcpTool(deps.guard(), tool, headers.authorization);
@@ -206,7 +207,7 @@ export function createMcpHandler(deps: Deps) {
       }
       await throttle(
         deps.catalog.store,
-        event.requestContext.http.sourceIp,
+        clientIp(event),
         principal?.sub,
         tool === 'check_for_updates' || tool === 'use_template',
       );
@@ -272,7 +273,7 @@ export function createMcpHandler(deps: Deps) {
           if (['get_template', 'use_template'].includes(tool!))
             await harvest(
               deps.catalog.store,
-              event.requestContext.http.sourceIp,
+              clientIp(event),
               principal?.sub,
               { slug: args.slug ?? args.id },
               undefined,
@@ -299,7 +300,7 @@ export function createMcpHandler(deps: Deps) {
               if (deps.products)
                 await new Engagement(deps.products, deps.catalog).download(
                   value.slug,
-                  event.requestContext.http.sourceIp,
+                  clientIp(event),
                   principal?.sub,
                 );
               break;
@@ -343,12 +344,7 @@ export function createMcpHandler(deps: Deps) {
                     : await deps.products.upload(principal, args, tool === 'update_template');
               break;
             case 'check_for_updates':
-              await harvestUpdates(
-                deps.catalog.store,
-                event.requestContext.http.sourceIp,
-                principal?.sub,
-                args,
-              );
+              await harvestUpdates(deps.catalog.store, clientIp(event), principal?.sub, args);
               value = await deps.catalog.updates(args);
               break;
             default:
@@ -378,7 +374,7 @@ export function createMcpHandler(deps: Deps) {
         try {
           await harvest(
             deps.catalog.store,
-            event.requestContext.http.sourceIp,
+            clientIp(event),
             undefined,
             { missing: true },
             undefined,

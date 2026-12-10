@@ -1,3 +1,4 @@
+import { clientIp } from '../catalog/client-ip';
 import type { APIGatewayProxyEventV2, Context } from 'aws-lambda';
 import { AuthError, wwwAuthenticate, type Guard } from '@muse-recipes/auth/guard';
 import { CatalogError } from '../catalog/model';
@@ -16,14 +17,14 @@ export function createDeliveryHandler(deps: {
     let headers: Record<string, string> = { 'cache-control': 'no-store' };
     let body: string | Buffer;
     try {
-      await throttle(deps.delivery.catalog.store, event.requestContext.http.sourceIp, undefined);
+      await throttle(deps.delivery.catalog.store, clientIp(event), undefined);
       if (event.requestContext.http.method !== 'GET')
         throw new CatalogError(405, 'method_not_allowed', 'Use GET.');
       const p = await deliveryPrincipal(deps.guard(), event);
       const match = /^\/delivery\/([^/]+)$/.exec(event.rawPath);
       if (!match)
         throw new CatalogError(403, 'signed_link_required', 'Request a signed download link.');
-      const result = await deps.delivery.read(p, match[1]!, event.requestContext.http.sourceIp);
+      const result = await deps.delivery.read(p, match[1]!, clientIp(event));
       body = result.bytes;
       headers = result.headers;
     } catch (error) {

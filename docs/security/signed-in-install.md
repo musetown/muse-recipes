@@ -13,7 +13,7 @@ Decision: public discovery, Google sign-in to use/install, username only to publ
 
 ## Limits and detection
 
-The connection address comes from the platform request context, never a caller-supplied forwarding header. Both IP and account budgets apply when an account is present. Network budgets may group people behind proxies/NAT; monitor false positives.
+Direct-origin requests use the platform connection address. Only connections from AWS-published `CLOUDFRONT_ORIGIN_FACING` ranges may use the appended viewer address; earlier caller-supplied forwarding values are ignored. The checked-in range snapshot comes from https://ip-ranges.amazonaws.com/ip-ranges.json and needs refreshing when AWS changes these ranges. Unknown proxies fall back to a shared connection budget. Both IP and account budgets apply when an account is present. Network budgets may group people behind proxies/NAT; monitor false positives.
 
 | Activity | Limit |
 | --- | --- |

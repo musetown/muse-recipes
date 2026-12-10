@@ -1,3 +1,4 @@
+import { clientIp } from '../catalog/client-ip';
 import { discoveryView } from '../catalog/preview';
 import { Delivery } from '../product/delivery';
 import { runtimeSigningKey } from '@muse-recipes/auth/runtime';
@@ -65,7 +66,7 @@ export function createApiHandler(deps: Deps) {
       !event.cookies?.length &&
       !event.headers.cookie
     ) {
-      await throttle(deps.catalog.store, event.requestContext.http.sourceIp, undefined);
+      await throttle(deps.catalog.store, clientIp(event), undefined);
       throw new AuthError('missing_token');
     }
     return authorizeApi(
@@ -109,28 +110,17 @@ export function createApiHandler(deps: Deps) {
         }
         const principal =
           path === '/api/public/use' ? await installer(event) : await publicPrincipal(event);
-        await throttle(
-          deps.catalog.store,
-          event.requestContext.http.sourceIp,
-          principal?.sub,
-          true,
-        );
+        await throttle(deps.catalog.store, clientIp(event), principal?.sub, true);
         if (path === '/api/public/use')
           await harvest(
             deps.catalog.store,
-            event.requestContext.http.sourceIp,
+            clientIp(event),
             principal!.sub,
             { slug: (input as Record<string, unknown>)?.slug },
             undefined,
             deps.log,
           );
-        else
-          await harvestUpdates(
-            deps.catalog.store,
-            event.requestContext.http.sourceIp,
-            principal?.sub,
-            input,
-          );
+        else await harvestUpdates(deps.catalog.store, clientIp(event), principal?.sub, input);
         const value =
           path === '/api/public/use'
             ? await new Engagement(deps.products, deps.catalog).use(principal!, input)
@@ -150,11 +140,11 @@ export function createApiHandler(deps: Deps) {
         ['GET', 'HEAD'].includes(event.requestContext.http.method)
       ) {
         const principal = await publicPrincipal(event);
-        await throttle(deps.catalog.store, event.requestContext.http.sourceIp, principal?.sub);
+        await throttle(deps.catalog.store, clientIp(event), principal?.sub);
         if (path.startsWith('/recipe/'))
           await harvest(
             deps.catalog.store,
-            event.requestContext.http.sourceIp,
+            clientIp(event),
             principal?.sub,
             { slug: path.slice(8).replace(/\/$/, '') },
             undefined,
@@ -178,7 +168,7 @@ export function createApiHandler(deps: Deps) {
             if (error.status === 404 && path.startsWith('/recipe/'))
               await harvest(
                 deps.catalog.store,
-                event.requestContext.http.sourceIp,
+                clientIp(event),
                 principal?.sub,
                 { missing: true },
                 undefined,
@@ -199,7 +189,7 @@ export function createApiHandler(deps: Deps) {
         deps.pageAssets &&
         ['GET', 'HEAD'].includes(event.requestContext.http.method)
       ) {
-        await throttle(deps.catalog.store, event.requestContext.http.sourceIp, undefined);
+        await throttle(deps.catalog.store, clientIp(event), undefined);
         return htmlPage((status = 404), notFoundPage(await deps.pageAssets()));
       }
       if (
@@ -216,7 +206,7 @@ export function createApiHandler(deps: Deps) {
       const creator = /^\/api\/creators\/([^/]+)$/.exec(path);
       if ((bundle || creator) && deps.products && event.requestContext.http.method === 'GET') {
         const principal = bundle ? await installer(event) : await publicPrincipal(event);
-        await throttle(deps.catalog.store, event.requestContext.http.sourceIp, principal?.sub);
+        await throttle(deps.catalog.store, clientIp(event), principal?.sub);
         const engagement = new Engagement(deps.products, deps.catalog);
         if (creator) {
           const profile = await engagement.creator(creator[1]!);
@@ -230,7 +220,7 @@ export function createApiHandler(deps: Deps) {
           throw new CatalogError(400, 'invalid_arguments', 'Invalid query.');
         await harvest(
           deps.catalog.store,
-          event.requestContext.http.sourceIp,
+          clientIp(event),
           principal!.sub,
           { slug: bundle![1] },
           undefined,
@@ -255,7 +245,7 @@ export function createApiHandler(deps: Deps) {
         };
       const principal =
         detail && !detail[2] ? await installer(event) : await publicPrincipal(event);
-      await throttle(deps.catalog.store, event.requestContext.http.sourceIp, principal?.sub);
+      await throttle(deps.catalog.store, clientIp(event), principal?.sub);
       const query = new URLSearchParams(event.rawQueryString);
       // Repeated scalar arguments are ambiguous; tags are the only multi-value filter.
       for (const key of new Set(query.keys()))
@@ -265,7 +255,7 @@ export function createApiHandler(deps: Deps) {
       if (detail) {
         await harvest(
           deps.catalog.store,
-          event.requestContext.http.sourceIp,
+          clientIp(event),
           principal?.sub,
           { slug: detail[1] },
           undefined,
@@ -280,7 +270,7 @@ export function createApiHandler(deps: Deps) {
         if (deps.products && !detail[2])
           await new Engagement(deps.products, deps.catalog).download(
             result.slug,
-            event.requestContext.http.sourceIp,
+            clientIp(event),
             principal?.sub,
           );
       } else {
@@ -306,7 +296,7 @@ export function createApiHandler(deps: Deps) {
         try {
           await harvest(
             deps.catalog.store,
-            event.requestContext.http.sourceIp,
+            clientIp(event),
             undefined,
             { missing: true },
             undefined,

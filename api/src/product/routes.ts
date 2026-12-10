@@ -1,3 +1,4 @@
+import { clientIp } from '../catalog/client-ip';
 import type { Delivery } from './delivery';
 import { harvest, harvestUpdates, throttle } from '../catalog/rate-limit';
 import { Engagement } from './engagement';
@@ -73,26 +74,21 @@ export async function productRoute(
   if (path.startsWith('/api/engagement/') || path === '/api/my/installs')
     await throttle(
       deps.catalog.store,
-      event.requestContext.http.sourceIp,
+      clientIp(event),
       principal.sub,
       path === '/api/engagement/use' || path === '/api/engagement/updates',
     );
   if (path === '/api/engagement/rate' && method === 'POST')
     return engagement.rate(principal, input);
   if (path === '/api/engagement/use' && method === 'POST') {
-    await harvest(deps.catalog.store, event.requestContext.http.sourceIp, principal.sub, {
+    await harvest(deps.catalog.store, clientIp(event), principal.sub, {
       slug: input.slug,
     });
     const value = await engagement.use(principal, input);
     return deps.delivery ? deps.delivery.protect(principal, value) : value;
   }
   if (path === '/api/engagement/updates' && method === 'POST') {
-    await harvestUpdates(
-      deps.catalog.store,
-      event.requestContext.http.sourceIp,
-      principal.sub,
-      input,
-    );
+    await harvestUpdates(deps.catalog.store, clientIp(event), principal.sub, input);
     return deps.catalog.updates(input);
   }
   if (path === '/api/my/installs' && method === 'GET') return engagement.myInstalls(principal);
