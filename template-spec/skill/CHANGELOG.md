@@ -2,6 +2,12 @@
 
 Newest first. The first bullet of each entry is the one line shown to owners when their skill updates.
 
+## 2.0.2 — 2026-12-10
+
+- Privacy-critical: template screenshots now come only from a build seeded with fictional data, never the author's live Space, are checked image by image and confirmed by the author before upload. A one-line prompt now starts an explicit, ordered first-time creator flow.
+- **Privacy-critical, screenshots** (creator step 8, privacy checklist, publish checklist, upload and submit): never screenshot the author's live Space. Capture references from a fresh build or clean copy seeded with generated, obviously fictional data, or from empty states. Real data and slot answers never appear, not even redacted: re-capture clean. Check every image, the cover and demos string by string and face by face; strip metadata; use neutral filenames. The author confirms the final set contains nothing personal before upload or submit. If clean screenshots cannot be produced, stop and report; never fall back to the real Space.
+- New share prompt: "Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me create my first Space template." It triggers the *first-time creator flow*: connect MCP → install and validate the skill → ask which Space → account and username → template → fictional-data screenshots → validate and test → submit → status. The matching "…help me find a Muse Space template." prompt routes to Installer mode with no sign-in.
+
 ## 2.0.1 — 2026-12-10
 
 - A first-time Muse can start from the short share prompt: the skill now says how to install itself, add the Ohhana MCP server, when sign-in is needed, and to ask which Space to share.

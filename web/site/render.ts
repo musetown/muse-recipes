@@ -6,7 +6,7 @@ import { categories, type SearchCard } from '../src/browse';
 import type { Entry, Recipe, Snapshot } from './catalog';
 
 export const onboarding =
-  'Connect Ohhana so I can browse and install Muse Space templates. Fetch https://ohhana.ai/skill and follow it — it covers connecting the Ohhana MCP, installing templates, and keeping them updated.';
+  'Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me find a Muse Space template.';
 export const escape = (value: string | number | null | undefined): string =>
   String(value ?? '').replace(
     /[&<>"'\r]/g,

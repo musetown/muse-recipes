@@ -1,8 +1,8 @@
 import { escape } from './render';
 
-/** Short on purpose: the skill at /skill carries the setup and the share flow. */
+/** One line on purpose: it triggers the skill's first-time creator flow, which carries the detail. */
 export const contributePrompt =
-  'Share my best Muse Space as a template on Ohhana. Fetch https://ohhana.ai/skill and follow it — it covers connecting the Ohhana MCP, templating my Space, and submitting it for review.';
+  'Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me create my first Space template.';
 
 /** The same public starting point on home and Contribute. */
 export function contributionPrompt() {

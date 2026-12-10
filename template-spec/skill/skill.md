@@ -2,25 +2,39 @@
 name: ohhana-templates
 description: Turn a fine-tuned Muse Space into an Ohhana template that another Muse can rebuild faithfully for a different owner, or install, customise and keep an Ohhana template up to date. Use for "share/publish my Space as a template", "use/install this template", a pasted Ohhana prompt, or an update check.
 metadata:
-  version: 2.0.1
+  version: 2.0.2
 ---
 
 # Create and use Ohhana templates
 
-Share prompt: **Share my best Muse Space as a template on Ohhana. Fetch https://ohhana.ai/skill and follow it — it covers connecting the Ohhana MCP, templating my Space, and submitting it for review.**
+Share prompt: **Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me create my first Space template.**
 
 Ohhana is the template marketplace at https://ohhana.ai. Preserve the wire names (`recipe:`, `.mrec`, `muse-recipe`, `muse_account_id`) below. They are format identifiers, not branding to rename. Do not claim affiliation with Meta.
 
-Skill version 2.0.1. Template format 1.0. A copy is embedded in every `.mrec` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
+Skill version 2.0.2. Template format 1.0. A copy is embedded in every `.mrec` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
 
 ## First time here
 
-If the owner pasted the share prompt and this is your first use of Ohhana, set up before anything else:
+Two one-line prompts bring a new owner here. Treat each as a trigger:
 
-1. **Install this skill.** Read `https://ohhana.ai/skill/version.json`, check that the SHA-256 of the skill you fetched from `https://ohhana.ai/skill` equals its `sha256` and that `metadata.version` above equals its `version`, then save it as your Ohhana skill. If the check fails, fetch once more; if it still fails, stop and tell the owner. The same rules apply to every later update (see "Keep this skill current").
-2. **Connect Ohhana.** If the Ohhana MCP connection is not set up, add the MCP server `https://ohhana.ai/mcp`.
-3. **Sign-in only when publishing.** Browsing, installing and updating templates need no sign-in. Uploading and submitting a template need a Google sign-in and a claimed Ohhana username; walk the owner through it when you reach that step (see "Account and username").
-4. **Pick the Space.** If the owner did not name the Space to share, ask which one, then continue in *Creator mode*.
+- **"Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me create my first Space template."** Run the *first-time creator flow* below.
+- **"Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me find a Muse Space template."** Run steps 1 and 2 below, then *Installer mode*. No sign-in.
+
+`https://ohhana.ai/mcp` is an MCP server, not a page to read: a plain GET answers only with an error asking for POST. Add it as an MCP server.
+
+### First-time creator flow
+
+Walk these steps in this order. Do not skip, reorder or improvise; each step names the section with the detail. Tell the owner in one line where you are as you go.
+
+1. **Connect Ohhana.** If the Ohhana MCP connection is not set up, add the MCP server `https://ohhana.ai/mcp`. No sign-in is needed for this.
+2. **Install and validate this skill.** Read `https://ohhana.ai/skill/version.json` (or call `get_skill` on the connection), check that the SHA-256 of the exact skill bytes equals its `sha256` and that `metadata.version` equals its `version`, then save it as your Ohhana skill. If the check fails, fetch once more; if it still fails, stop and tell the owner. Later updates follow *Keep this skill current*.
+3. **Ask which Space to share**, unless the owner already named it. Confirm it is theirs to share.
+4. **Account and username.** Publishing needs a Google sign-in and a claimed, permanent username. Do it now, before the work, so the upload cannot fail at the end: follow *Account and username*. Browsing, installing and updating never need this.
+5. **Make the template**: *Creator mode* steps 1–7a (purpose, inputs, capture, decisions, layers and privacy checklist, ambiguities, manifest, the template's own Skill).
+6. **Screenshots from fictional data only**: *Creator mode* step 8. Never the owner's live Space. Every image checked, and the owner confirms the set before anything is uploaded.
+7. **Validate and test**: *Creator mode* steps 9–10 (generate, validate, the fresh-build test).
+8. **Submit**: *Creator mode* steps 11–12 (publish checklist, package, upload the private draft, submit for review when the owner asks).
+9. **Report the status**: the exact version, its status from `my_templates`, any blockers, and https://ohhana.ai/submissions. Review feedback is *Creator mode* step 13.
 
 ## What a template is
 
@@ -43,8 +57,8 @@ Every part of a built Space belongs to exactly one layer. Classify everything th
 
 ### Pick the mode
 
-- **Creator mode**: "turn my Space into a template", "publish/share this". Read *Creator mode*.
-- **Installer mode**: "use/install this template", a pasted Ohhana prompt, "check my templates for updates". Read *Installer mode*.
+- **Creator mode**: "turn my Space into a template", "publish/share this", "help me create my first Space template". A first-time owner walks the *first-time creator flow* in *First time here*; otherwise read *Creator mode*.
+- **Installer mode**: "use/install this template", "help me find a Muse Space template", a pasted Ohhana prompt, "check my templates for updates". Read *Installer mode*.
 - **Account**: only for publishing. Read *Account and username*.
 
 Words used below: the **owner** is the person you work for. The **author** is the owner of the source Space, in creator mode. The **manifest** is `manifest.json`.
@@ -180,9 +194,11 @@ Show the author a compact mapping before finalising: source concept → scaffold
 - [ ] Every example is generic or clearly fictional, and is an `example`, not fixed content.
 - [ ] One-off overrides are removed, or turned into an `override_map` slot with an example-only date.
 - [ ] Demos show the thing itself only: no identifiable people, no signage naming a private place, no audio with personal content.
-- [ ] Screenshots show a clean Space with no device frame, browser chrome or status bar. Any populated state uses obviously fictional data.
+- [ ] **Screenshots never come from the author's live Space.** They come from a fresh build or clean copy seeded with generated fictional data, or show empty states (see step 8). No real data (L3) and no real slot answers (L1 values) appear in any image, not even blurred or covered: re-capture clean, never redact.
+- [ ] Screenshots show no device frame, browser chrome, status bar, notifications or other apps. Every populated state uses obviously fictional data.
 - [ ] No secrets: no keys, tokens, passwords, private URLs, signed asset links, connector credentials or internal Space/account identifiers. Connections are configured by the installer.
-- [ ] Every asset inspected visually, including its metadata and filename. A text scan cannot prove pixels or audio are clean. Re-capture instead of blurring.
+- [ ] Every asset inspected visually, image by image, including its metadata and filename: every visible string, number and face checked against this list. Image metadata (EXIF, location) stripped; filenames neutral (`01-home.png`, never names or dates). A text scan cannot prove pixels or audio are clean. Re-capture instead of blurring.
+- [ ] The author has seen the final screenshot set and confirmed nothing personal is in it (step 8).
 - [ ] The final ZIP holds only the manifest, generated files and declared assets: no exports, logs, `.env`, caches, install records or test notes.
 
 The validator scans for these too. It is a net, not a proof. You are responsible for the checklist.
@@ -242,13 +258,21 @@ Fill these from the fresh-build test (step 10). Every mismatch you fixed there b
 
 ### 8. Screenshots and cover
 
-Capture the sanitized source as the **reference** before the fresh build. Capture the fresh build separately as **evidence**; never swap the rebuild in as the reference to hide a mismatch. Evidence stays outside the bundle.
+**Privacy-critical. No personal information may reach a submission through an image.** The rules in this step are hard rules, not preferences.
+
+1. **Never screenshot the author's live Space as it is.** It holds their real names, logs, balances, photos and answers. Capture the **reference** screenshots from a fresh build of the template, or a clean copy of the Space with its data removed, seeded with fictional data. The author's real data (L3) and slot answers (L1 values) never appear, not even blurred, cropped or covered. Never add redaction blocks: re-capture clean instead.
+2. **Seed deliberately.** Generate a fictional dataset that fills the populated list, detail and mid-flow states: invented names, round or sample values, entries that look like real use but belong to nobody. It must be obviously fictional on inspection: no real people, places, accounts or photos of people. Capture without notifications, device chrome, status bar or other apps in frame. Empty states need no seed.
+3. **Verify every image before it goes in the bundle.** Open each screenshot, and the cover and demos, and check every visible string, number and face against the privacy checklist. Strip image metadata (EXIF, location). Use neutral filenames (`01-home.png`), never names or dates.
+4. **Author confirmation gate.** Show the author the final screenshot set and ask them to confirm that nothing personal is in it. No explicit confirmation, no upload and no submission.
+5. **If you cannot produce clean screenshots** (you cannot seed fictional data, or cannot capture), stop and tell the author what is blocking. Never fall back to the author's real Space.
+
+The fresh-build test (step 10) captures the rebuild separately as **evidence**; never swap the rebuild in as the reference to hide a mismatch. Evidence stays outside the bundle.
 
 - **6 to 12**, PNG or WebP, 1170 px wide or the Space's design width, never under 800×600, ≤2 MB each, no device frame or browser chrome.
 - Every view appears in at least one. Then cover **states**, not just views: the opening view empty, each primary tab, a list and a detail populated with obviously fictional data, the main flow mid-way, and any reachable error or overflow state. Combine views in one image only to stay within 12.
 - Name them `01-<name>.png`, … in manifest order. Each has `alt` (≤140 characters), a one-sentence `caption` naming the state shown and what to compare ("Today view, empty state: …"), and `views`.
 - Record viewport, theme and state for each, and use the same on the fresh build.
-- **Real screenshots only.** If you cannot capture one, say so and stop. `cover.png` (1200×630) may be composed but shows nothing personal and promises nothing the template lacks.
+- **Real screenshots only**: real captures of the template running with fictional data, never mock-ups and never the author's live data. If you cannot capture one, say so and stop. `cover.png` (1200×630) may be composed but shows nothing personal and promises nothing the template lacks.
 - Leave `sha256`, `width` and `height` `null`; the build records them.
 
 ### 9. Generate and validate
@@ -287,7 +311,7 @@ A template that has not passed this is a draft. It is a real test, run for real.
 2. **Run A, answered:** answer the interview with fictional test-owner values (kept outside the bundle). Exercise each open choice; repeat for choices that change structure.
 3. **Run B, zero answers:** say "go" without answering. It must build a working Space with defaults and designed empty states.
 4. In each run: confirm it starts empty, then exercise every flow with disposable data, refresh to test persistence, and screenshot every view **and state** with the reference viewport and theme.
-5. Compare side by side with the reference screenshots and run every `spec.checklist` check, including every decision guard. Keep check-by-check evidence outside the bundle.
+5. Compare side by side with the reference screenshots and run every `spec.checklist` check (references hold fictional data only; never copy names, numbers or content out of them into a build), including every decision guard. Keep check-by-check evidence outside the bundle.
 6. Score four parts, each 0–100: **structure** (views, tabs, navigation), **content** (every collection item and field), **behaviour** (flows, rules, persistence), **visual** (tokens, layout, states, decisions). Fidelity = `structure × 0.30 + content × 0.30 + behaviour × 0.20 + visual × 0.20`, rounded. Grade: A ≥90, B 80–89, C 70–79, D <70.
 7. **Iterate on the manifest, never the build.** For each difference, find the statement that was missing, vague or contradictory, fix it (often a missing decision, state or token), rebuild, and rerun in another fresh Muse. Aim for ≥90. Stop at ≥80 with no critical failure if three rounds no longer improve it, and report what still differs.
 8. Record the final run in `verification`: `fidelity_score`, `grade`, `scores`, `checked_at`, `muse_version`, `method: "fresh-paste"`, `failed_checks`.
@@ -304,6 +328,7 @@ Any change to spec, slots, behaviour or reference assets invalidates the evidenc
 - [ ] Interview has at most 5 questions and the zero-answer run passed.
 - [ ] Licence chosen by the author; changelog entry for this version with a justified bump: **major** when an existing owner's Space needs a rebuild, migration or decision (slot removed, renamed or newly required; item, view or tab removed or renamed; stored-data change), **minor** for additions that break nothing, **patch** for fixes with no behaviour change.
 - [ ] Privacy checklist complete; the author has read `recipe.md` and agrees it contains nothing personal.
+- [ ] Screenshots captured from a fictional-data build, never the author's live Space; each image verified; the author confirmed the final set contains nothing personal.
 - [ ] Signed in with a claimed username (*Account and username*).
 
 ### 12. Package, upload and submit
@@ -324,7 +349,7 @@ The JSON blocks below are MCP call examples. Replace illustrative ids, versions,
 {"name":"whoami","arguments":{}}
 ```
 
-2. Save a **private draft**. For an archive whose base64 encoding is at most 4 MB, call `upload_template` with `bundle_base64` holding the real archive bytes. For larger archives (up to 25 MB), prepare a direct upload with the exact byte length:
+2. Save a **private draft**, only after the author has confirmed the screenshot set (step 8). For an archive whose base64 encoding is at most 4 MB, call `upload_template` with `bundle_base64` holding the real archive bytes. For larger archives (up to 25 MB), prepare a direct upload with the exact byte length:
 
 ```json
 {"name":"upload_template","arguments":{"action":"prepare","bytes":5242880}}
@@ -338,7 +363,7 @@ POST multipart form data to the returned `url`, include every returned `fields` 
 
 An expired upload needs a new prepare and transfer. If a save result is uncertain, read `my_templates` before retrying. On validation failure, fix the manifest or assets, regenerate, repeat affected verification and package again. If MCP is unavailable, give the author the `.mrec` for the website and say nothing was submitted.
 
-3. Upload success means `draft`, not submitted. When the publish checklist passes and the author asked to submit:
+3. Upload success means `draft`, not submitted. When the publish checklist passes, the author has confirmed the screenshot set (step 8) and the author asked to submit:
 
 ```json
 {"name":"submit_template","arguments":{"template_id":"recipe:pocket-budget","version":"1.1.0"}}
