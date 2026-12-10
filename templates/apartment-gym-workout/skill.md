@@ -2,7 +2,7 @@
 name: ohhana-templates
 description: Turn a fine-tuned Muse Space into an Ohhana template that another Muse can rebuild faithfully for a different owner, or install, customise and keep an Ohhana template up to date. Use for "share/publish my Space as a template", "use/install this template", a pasted Ohhana prompt, or an update check.
 metadata:
-  version: 2.0.8
+  version: 2.0.9
 ---
 
 # Ohhana templates
@@ -26,7 +26,7 @@ Muse owners who want to share a Space they built, or who want a ready-made Space
 
 - **Never asks for a password, token, payment detail or other secret.** Sign-in happens once, in the owner's browser, with Google, on ohhana.ai.
 - **Never sends personal data anywhere.** The owner's data and history stay in their Space, and so do their answers unless they ask to keep them in their own Ohhana account. A template holds only the design and instructions, checked against the privacy checklist. Its screenshots come only from a build filled with obviously fictional data, never the owner's real Space, and the owner approves every image before upload.
-- **Never shares without the owner.** A problem report is sent only if the owner says yes. Nothing is uploaded until the owner approves it, and an upload stays a private draft until the owner submits it. A submitted template works by its link straight away; it is listed on ohhana.ai only after a human reviewer approves it.
+- **Never shares without the owner.** A problem report is sent only if the owner says yes. Nothing is uploaded until the owner approves it, and an upload stays a private draft until the owner submits it. A submitted template is read by a human reviewer first: it has no share link, and nobody else can open it, until it is approved.
 - **Never changes the owner's Space without their request.** Installing builds only what the owner asked for. Template updates apply when the owner asks or has agreed to automatic updates. The owner's own edits win, and their data is never touched.
 - **Never talks to services other than these three** for Ohhana work:
   - `https://ohhana.ai`: the site, the MCP server (`/mcp`), this skill (`/skill`) and its API.
@@ -43,11 +43,17 @@ The owner usually arrives with one of these one-line prompts:
 - **"Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me create my first Space template."** The owner wants to create a template: follow the *first-time creator flow* below.
 - **"Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me find a Muse Space template."** The owner wants a template: do steps 1 and 2 below, then *Installer mode*. Using a template needs one Google sign-in, when the connection asks; no username.
 
+A creator who already has a template arrives from their page on ohhana.ai with one of these. The template is named by its share link (`https://ohhana.ai/s/…`) or, when nothing is live yet, by `"<name>" (<slug>)`. Do steps 1–3 below, then find the template in `my_templates` (match the link to its `share_url`, or the slug). If it is not among the owner's templates, say so and stop.
+
+- **"…help me create a new version of my template …"**: *Creator mode* step 13, a new version of a live template.
+- **"…publish version X.Y.Z of my template …"**: that version must be a `draft` in `my_templates`. Run the publish checklist (*Creator mode* step 11), then submit it (step 12). If the checklist fails, say what is missing instead of submitting. The site's "Publish" button and "submit" mean the same thing: the version goes to review.
+- **"…help me address the review feedback on my template …"**: *Creator mode* step 13, *Needs changes*.
+
 `https://ohhana.ai/mcp` is Ohhana's MCP server. Fetching it with a plain GET returns a short text note that points here. The server itself speaks MCP over POST, so add it to Muse as an MCP server (connector). This skill is served at `https://ohhana.ai/skill`, with its version and checksum at `https://ohhana.ai/skill/version.json`.
 
 Ohhana is the brand. The wire names (`recipe:`, `.mrec`, `muse-recipe`, `muse_account_id`) below are format identifiers from before the rename: keep them as written.
 
-Skill version 2.0.8. Template format 1.0. A copy is embedded in every `.mrec` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
+Skill version 2.0.9. Template format 1.0. A copy is embedded in every `.mrec` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
 
 ### First-time creator flow
 
@@ -60,8 +66,8 @@ The steps below go in this order, because each one depends on the one before it:
 5. **Make the template**: *Creator mode* steps 1–7a (purpose, inputs, capture, decisions, layers and privacy checklist, ambiguities, manifest, the template's own Skill).
 6. **Screenshots from fictional data only**: *Creator mode* step 8. Never the owner's live Space. Every image checked, and the owner confirms the set before anything is uploaded.
 7. **Validate and test**: *Creator mode* steps 9–10 (generate, validate, the fresh-build test).
-8. **Submit**: *Creator mode* steps 11–12 (publish checklist, package, upload the private draft, submit when the owner asks; a new template is shareable by link at once).
-9. **Report the status**: the exact version, its `visibility` and share link from `my_templates`, any blockers, and https://ohhana.ai/submissions. Review feedback is *Creator mode* step 13.
+8. **Submit**: *Creator mode* steps 11–12 (publish checklist, package, upload the private draft, submit when the owner asks; a new template then waits for review and has no share link until it is approved).
+9. **Report the status**: the exact version, that it is in review, any blockers, and https://ohhana.ai/submissions. There is no share link to give until a reviewer approves it. Review feedback is *Creator mode* step 13.
 
 ## What a template is
 
@@ -84,7 +90,7 @@ Every part of a built Space belongs to exactly one layer. Classify everything th
 
 ### Pick the mode
 
-- **Creator mode**: "turn my Space into a template", "publish/share this", "help me create my first Space template". A first-time owner follows the *first-time creator flow* in *Getting started*; otherwise read *Creator mode*.
+- **Creator mode**: "turn my Space into a template", "publish/share this", "help me create my first Space template", and for a template the owner already has: "create a new version of my template", "publish version X.Y.Z of my template", "address the review feedback on my template". A first-time owner follows the *first-time creator flow* in *Getting started*; otherwise read *Creator mode*.
 - **Installer mode**: "use/install this template", "help me find a Muse Space template", a pasted Ohhana prompt, "check my templates for updates". Read *Installer mode*.
 - **Account**: browsing needs none. Using a template needs one Google sign-in; publishing needs the sign-in and a username. Read *Account and username*.
 
@@ -245,6 +251,8 @@ An ambiguity with no resolution cannot publish.
 JSON, UTF-8, 2-space indent. The schema is closed: an unknown field is an error.
 
 **Identity.** `slug` (lowercase words joined by hyphens, 3–64 characters, permanent; `id` is `recipe:<slug>`), `name` (3–80), `tagline` (≤120), `description` (1–3 plain sentences, no superlatives), `version` (`MAJOR.MINOR.PATCH`, first publish `1.0.0`), `template_format_version`, `author` (`display_name` = `@username` and `muse_account_id` = `whoami.public_creator_id`; never an email or internal id), `created_at`/`updated_at` (ISO 8601 UTC), `categories` (1–2 of `fitness`, `finance`, `productivity`, `cooking`, `travel`, `health`, `home`, `learning`, `social`, `other`), `tags` (≤8, lowercase), `compatibility` (`muse_min_version` `YYYY.MM`, `space_runtime`, `requires`).
+
+**Tagline.** Always write `tagline`: one plain line, at most 120 characters, saying what the Space is and who or what it is for, such as "A monthly budget tracker for one household." It is shown large under the template's name, so do not repeat the name, and do not use slogans, superlatives or a full stop followed by a second sentence. Read it to the author with the brief.
 
 **Brief.** `brief` is what a person reads on the template's page to decide whether to use it. Write it for someone who has never seen the Space, in plain everyday words, from what the Space really does (steps 3–5), not from the name. Four parts:
 
@@ -420,23 +428,34 @@ An expired upload needs a new prepare and transfer. If a save result is uncertai
 {"name":"my_templates","arguments":{}}
 ```
 
-Tell the author what the submit result's `message` says, in substance: *Your submission is in review. It will be highlighted on ohhana.ai once approved. You can start sharing it now: `share_url` — anyone with the link can use it.* A template that is not listed yet goes live at once as unlisted (`status: published`, `visibility: unlisted`); give the author its `share_url`. Canonical template links are `https://ohhana.ai/s/<short-uuid>`: a permanent, random URL-safe ID independent of the slug and version. Always relay the returned `share_url`; never construct a `/recipe/<slug>` link. The old `/recipe/<slug>` URL scheme is unsupported and returns 404. Unlisted templates do not appear in browse, search or `list_templates` until a reviewer lists them. An update to a listed template, or a submission flagged by the safety scan, returns `status: in_review` and is not live until approved; say which version the link still serves.
+**In review comes first.** A submitted version is read by a person before anyone else can open it. The submit result says `status: in_review` and its `share_url` is `null`. Tell the author, in substance: *Your template is in review. A reviewer reads it before it goes on ohhana.ai. There is no link to share yet; you will get one when it is approved. You can follow it at https://ohhana.ai/submissions.* Relay the result's `message` if it says more. Do not say the template is live, published, shared or shareable, and do not promise how long review takes.
 
-Then report the exact version, its `visibility`, remaining blockers and **https://ohhana.ai/submissions**. Always read `versions`. Never say a template is listed until its `visibility` is `listed`.
+**No share link until approval.** A share link exists only when a call returns a `share_url` that is not `null`. While it is `null`, give no template link of any kind: never build one from the slug, the template id, an earlier answer or the `https://ohhana.ai/s/…` pattern, and never offer the `.mrec` file or the prompt as a way to share in the meantime. If the author asks for a link, say it comes with approval. Canonical template links are `https://ohhana.ai/s/<short-uuid>`: a permanent, random URL-safe ID independent of the slug and version. The old `/recipe/<slug>` URL scheme is unsupported and returns 404.
+
+**After approval.** When `my_templates` shows the version `published` and a `share_url`, tell the author once: *Your template was approved. Here is its link: `share_url`.* Say it is listed on ohhana.ai only when its `visibility` is `listed`. An update to a template that is already live is also reviewed first: the existing link keeps serving the approved version until the new one is approved; say which version the link serves.
+
+Then report the exact version, its status, remaining blockers and **https://ohhana.ai/submissions**. Always read `versions`. Never say a template is approved, live or listed from anything but what `my_templates` returns.
 
 ### 13. Review feedback and new versions
 
-- Template `visibility`: `draft` (never submitted), `unlisted` (live by link, listing review pending), `changes_requested` (still live by link, unlisted until a fixed version is submitted), `listed` (on ohhana.ai), `taken_down` (rejected or removed: the link no longer works and the template accepts no new draft), `deprecated`.
-- Version `status`: `draft`: private and editable. `in_review`: awaiting a reviewer before it goes live. `publishing`: being finalised; do not upload over it. `published`: live and immutable.
-- Read `feedback` for the version (`decision`, `reason`, `note`, and each comment's `file`, `line`, `text`). Changes requested on a live version leaves it live and unlisted: fix it as a new version (below) and submit that, which goes live at once and returns to review. Changes requested on a version in review returns it to `draft`. Reject takes the whole template down. Map comments on generated lines back to the manifest and show a short feedback → fix → validation summary.
-- Fix a `draft` version with `update_template` on the **same** `template_id` and version. Never invent a new slug to evade a rejection or takedown. Repeat privacy, validation and fresh-build checks, and resubmit only when all feedback is addressed. Stop for disputed feedback or missing evidence. For a takedown, report the reason and the appeal path (https://ohhana.ai/report).
+- Template `visibility`: `draft` (not live: never submitted, in review, or sent back for changes; read the version `status` and `feedback` to tell which), `listed` (approved and on ohhana.ai), `taken_down` (rejected or removed: the link no longer works and the template accepts no new draft), `deprecated`. A template submitted before review came first may show `unlisted` or `changes_requested`: it is already live by its link and keeps that link.
+- Version `status`: `draft`: private and editable. `in_review`: with a reviewer, not live, no share link. `publishing`: approved and being finalised; do not upload over it. `published`: approved, live and immutable.
+- **Check on a review.** At the start of a session where the author has a version in review, and whenever they ask, call `my_templates` and report only what changed: still in review, approved (give the `share_url`), needs changes, or taken down.
+- **Needs changes.** A reviewer who wants changes sends the version back to `draft` with `feedback` whose `decision` is `request_changes`. Nothing is live and there is still no link. The site shows this as "Needs revision". Tell the author plainly: *Ohhana's reviewer asked for changes before this can be approved.* Then:
+  1. Read the newest `feedback` for that version: `note`, and each comment's `file`, `line` and `text`. Relay every point in plain words, in the reviewer's order, without softening or dropping any. Map comments on generated lines (`recipe.md`, `prompt.txt`) back to the manifest field they come from.
+  2. For each point, say what you would change and ask the author to agree. Stop and ask when a point is unclear, when the author disagrees, or when the fix needs something only they can give (a new screenshot from a fictional-data build, a decision about the Space). Never resubmit unchanged, and never argue a point by resubmitting.
+  3. Make the fixes in the manifest or assets, rebuild, and repeat the privacy checklist, validation and any fresh-build check the change touches (steps 8–10).
+  4. Save over the same draft with `update_template` on the **same** `template_id` and version. Never invent a new slug to get around feedback, a rejection or a takedown.
+  5. Show the author a short summary, one line per point: what was asked → what changed → check passed. Resubmit with `submit_template` only when every point is addressed and the author says to. It goes back to in review, still with no link.
+- **Needs revision on a template that is already live.** A template that went live by link before review came first can show `changes_requested` while its version is `published`. A published version cannot be edited: make the same fixes as a new version (below), and submit that.
+- **Rejected.** Reject takes the whole template down. Report the `reason` and the appeal path (https://ohhana.ai/report). Do not resubmit it under another name.
 - For a live template: keep the slug, increment semver, update `updated_at`, prepend a changelog entry (`breaking` for major, `feature` for minor, `fix`/`docs`/`assets` for patch; `version_bump` uses `major`/`minor`/`patch`). Any change to stored data needs a `migrations` behaviour rule for that version, or installers will ask their owners instead of auto-applying. Reset verification until a new fresh test has run.
 
 ```json
 {"name":"update_template","arguments":{"template_id":"recipe:pocket-budget","upload_id":"0123456789abcdef0123456789abcdef","version_bump":"patch"}}
 ```
 
-Never overwrite a version in review or a published version, and never infer approval from local validation. When review is pending, finish with the status and link.
+Never overwrite a version in review or a published version, and never infer approval from local validation. When review is pending, finish with the status and https://ohhana.ai/submissions, never a template link.
 
 ---
 
@@ -475,7 +494,7 @@ Finish helping the owner first. Then ask in one short line, for example: "That s
 Sending needs the owner's free sign-in (*Account and username*), no username:
 
 ```json
-{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.8"}}}
+{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.9"}}}
 ```
 
 Use `"type":"feedback"` for suggestions and confusion rather than errors. `message` is 10 to 2,000 characters. `context` is optional; its fields are `flow` (`install`, `create`, `publish`, `update`, `account`, `browse` or `other`), `tool`, `error`, `skill_version`, `template_slug` and `page`. Tell the owner in one line that it was sent.
