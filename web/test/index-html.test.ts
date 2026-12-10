@@ -113,6 +113,32 @@ describe('static public pages', () => {
     expect(html).toContain(escape(r.title));
     expect(html).not.toContain('src="javascript:');
   });
+  it('shows an approved template’s icon on its page and its cards, and nothing in its place without one', () => {
+    const data = structuredClone(snapshot);
+    data.source = 'api';
+    const r = data.entries[0]!.recipe;
+    const none = [`/s/${r.short_id}`, '/', '/browse'].map((path) => renderPage(path, data));
+    for (const html of none) expect(html).not.toContain('class="template-icon"');
+    const icon = `/assets/templates/${r.slug}/1.0.2/${'9'.repeat(32)}/assets/thumbs/icon-256.webp`;
+    r.icon_url = icon;
+    expect(renderPage(`/s/${r.short_id}`, data)).toContain(
+      `<div class="title-line"><img class="template-icon" src="${icon}" alt="" width="56" height="56" loading="lazy" /><h1>`,
+    );
+    for (const path of ['/', '/browse'])
+      expect(renderPage(path, data)).toContain(
+        `<span class="card-title"><img class="template-icon" src="${icon}" alt="" width="28" height="28" loading="lazy" /><h3>`,
+      );
+    // Only the public resized copy is ever linked: not the original, a private link or another site.
+    for (const bad of [
+      icon.replace('thumbs/icon-256.webp', 'icon.png'),
+      'https://ohhana.ai/delivery/ticket',
+      'https://evil.example/icon.webp',
+      'javascript:alert(1)',
+    ]) {
+      r.icon_url = bad;
+      expect(renderPage(`/s/${r.short_id}`, data)).not.toContain('class="template-icon"');
+    }
+  });
   it('renders the public thumbnails the catalog serves, on the template page and on cards', () => {
     const data = structuredClone(snapshot);
     data.source = 'api';

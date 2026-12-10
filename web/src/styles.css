@@ -2801,3 +2801,46 @@ body {
     display: none;
   }
 }
+
+/* A template's icon: a full-bleed square, rounded here. */
+.template-icon {
+  display: block;
+  flex: 0 0 auto;
+  border-radius: 22%;
+  object-fit: cover;
+  background: var(--surface);
+}
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.card-title .template-icon {
+  width: 28px;
+  height: 28px;
+}
+.title-line .template-icon {
+  width: 56px;
+  height: 56px;
+}
+.submission-thumb.submission-icon {
+  width: 72px;
+  height: 72px;
+  align-self: start;
+  border: 0;
+  border-radius: 22%;
+}
+.submission-thumb.submission-icon img {
+  border-radius: 0;
+}
+@media (max-width: 700px) {
+  .title-line .template-icon {
+    width: 44px;
+    height: 44px;
+  }
+  .submission-thumb.submission-icon {
+    width: 56px;
+    height: 56px;
+  }
+}

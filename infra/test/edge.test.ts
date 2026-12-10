@@ -123,6 +123,7 @@ describe('Edge', () => {
         '/mcp',
         '/delivery/*',
         '/assets/templates/*/assets/screenshots/thumbs/*-400.webp',
+        '/assets/templates/*/assets/thumbs/icon-256.webp',
         '/api/*',
         '/',
         '/browse',
@@ -197,6 +198,7 @@ describe('Edge', () => {
 
   describe.each([
     ['/assets/templates/*/assets/screenshots/thumbs/*-400.webp', 'muse-recipes-assets-prod'],
+    ['/assets/templates/*/assets/thumbs/icon-256.webp', 'muse-recipes-assets-prod'],
     [undefined, 'muse-recipes-site-prod'],
   ])('%s', (pattern, bucketName) => {
     const b = behaviour(pattern);
@@ -266,6 +268,7 @@ describe('Edge', () => {
         '/api/*',
         '/.well-known/oauth-*',
         '/assets/templates/*/assets/screenshots/thumbs/*-400.webp',
+        '/assets/templates/*/assets/thumbs/icon-256.webp',
       ]) {
         expect(behaviour(pattern).ResponseHeadersPolicyId).toEqual({ Ref: locked.id });
       }

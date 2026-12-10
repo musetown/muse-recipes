@@ -1,6 +1,6 @@
 import { briefOf } from '../../../web/site/about';
 import { discoveryView } from './preview';
-import { thumbnailKeys } from '../thumbnail/keys';
+import { iconKey, thumbnailKeys } from '../thumbnail/keys';
 import { createHash } from 'node:crypto';
 import { COMMUNITY_LICENSE } from '@muse-recipes/template-spec/types';
 import { creatorId } from '../product/service';
@@ -46,6 +46,14 @@ export function compareVersions(a: string, b: string): number {
   return 0;
 }
 const score = (m: Metadata, mean: number) => (5 * mean + m.ratingSum) / (5 + m.ratingCount);
+/** Where an approved version's icon is public, if it has one that was stored. */
+export function iconUrl(
+  prefix: string,
+  icon: { path: string; sha256: string | null } | undefined,
+): string | null {
+  const key = icon && icon.sha256 !== null ? iconKey(`${prefix}/${icon.path}`) : undefined;
+  return key ? `/${key}` : null;
+}
 function summary(m: Metadata, mean: number) {
   return {
     id: m.id,
@@ -254,6 +262,11 @@ export class Catalog {
       slots: manifest.slots,
       // The optional brief; older bundles have none and pages fall back.
       brief: briefOf(manifest),
+      // The public, resized copy of this approved version's icon; null for a template without one.
+      icon_url: iconUrl(
+        record.assetPrefix ?? `assets/templates/${slug}/${record.version}`,
+        manifest.assets.icon,
+      ),
       screenshots: manifest.assets.screenshots
         .filter((asset) => asset.sha256 !== null)
         .map(

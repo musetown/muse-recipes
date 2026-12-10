@@ -126,6 +126,7 @@ export class Delivery {
         if (file === 'bundle') key = row.bundleKey;
         else if (
           preview.cover?.url === file ||
+          preview.icon?.url === file ||
           preview.screenshots.some((shot) => shot.url === file)
         )
           key = `${row.bundleKey.slice(0, -'bundle.oh'.length)}${file}`;

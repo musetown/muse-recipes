@@ -1,7 +1,10 @@
 import { Delivery } from '../src/product/delivery';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import type { APIGatewayProxyEventV2, Context, LambdaFunctionURLEvent } from 'aws-lambda';
-import { cleanup } from '../../template-spec/cli/test/fixture';
+import { cleanup, png } from '../../template-spec/cli/test/fixture';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { thumbnailKeys } from '../src/thumbnail/keys';
 import { createApiHandler } from '../src/handlers/templates';
 import { createMcpHandler, PROTOCOL } from '../../mcp/src/handler';
 import { ValidationError } from '../src/product/service';
@@ -543,6 +546,84 @@ describe('M5 private writes, review and account lifecycle', () => {
     expect(failed).toMatchObject({ passed: false, validation: { status: 'draft' } });
     expect(String(failed.message)).toContain('needs fixing');
   }, 20000);
+  it('keeps a template’s icon to its owner until a version is approved, then serves its public copy everywhere', async () => {
+    const w = await world();
+    const withIcon = bundle(
+      'creator',
+      (m) =>
+        (m.assets.icon = {
+          path: 'assets/icon.png',
+          sha256: null,
+          width: null,
+          height: null,
+          alt: 'A coin.',
+        }),
+      false,
+      (dir) => writeFileSync(join(dir, 'assets/icon.png'), png(512, 512)),
+    );
+    await mcp(w, 'upload_template', { bundle_base64: withIcon.toString('base64') }, 'creator');
+    const mine = async () =>
+      (
+        JSON.parse((await api(w, '/api/my/templates')).body!) as {
+          templates: (Record<string, unknown> & { versions: Record<string, unknown>[] })[];
+        }
+      ).templates[0]!;
+    const privateLink = /^https:\/\/ohhana\.ai\/delivery\/[A-Za-z0-9._-]+$/;
+    const publicIcon =
+      /^\/assets\/templates\/pocket-budget\/1\.1\.0\/[a-f0-9]{32}\/assets\/thumbs\/icon-256\.webp$/;
+    const publicFiles = () =>
+      [...w.objects.keys()].filter((key) => key.startsWith('assets/templates/'));
+    const files = new Delivery(
+      w.catalog,
+      w.products,
+      () => Promise.resolve('test-signing-key-at-least-thirty-two-bytes'),
+      issuer,
+    );
+    // Draft, then in review: a private link only its owner can open, and nothing public.
+    for (const step of ['draft', 'in_review']) {
+      if (step === 'in_review')
+        await mcp(
+          w,
+          'submit_template',
+          { template_id: 'pocket-budget', version: '1.1.0' },
+          'creator',
+        );
+      const t = await mine();
+      expect(t.versions[0]!.status).toBe(step);
+      expect(String(t.icon_url)).toMatch(privateLink);
+      expect(t.versions[0]!.icon_url).toMatch(privateLink);
+      const ticket = new URL(String(t.icon_url)).pathname.slice('/delivery/'.length);
+      const image = await files.read(w.principal('creator'), ticket, '192.0.2.10');
+      expect(image.headers['content-type']).toBe('image/png');
+      await expect(files.read(w.principal('other'), ticket, '192.0.2.11')).rejects.toMatchObject({
+        status: 403,
+      });
+      expect(publicFiles()).toEqual([]);
+      await expect(w.catalog.preview({ slug: 'pocket-budget' })).rejects.toMatchObject({
+        status: 404,
+      });
+    }
+    // Approved: the icon is published with the version, and every public view names its resized copy.
+    await w.products.review(w.principal('reviewer'), decision);
+    const live = await mine();
+    expect(String(live.icon_url)).toMatch(publicIcon);
+    expect(live.versions[0]!.icon_url).toBe(live.icon_url);
+    const preview = await w.catalog.preview({ slug: 'pocket-budget' });
+    expect(preview.icon_url).toBe(live.icon_url);
+    // The worker's source for that copy is the approved version's own icon, which now exists.
+    const source = String(live.icon_url).slice(1).replace('thumbs/icon-256.webp', 'icon.png');
+    expect(publicFiles()).toContain(source);
+    expect(thumbnailKeys(source)).toEqual([{ width: 256, key: String(live.icon_url).slice(1) }]);
+    const page = (await api(w, new URL(String(live.share_url)).pathname)).body!;
+    expect(page).toContain(`<img class="template-icon" src="${String(live.icon_url)}"`);
+    // A template without an icon has none anywhere.
+    const plain = await world();
+    await mcp(plain, 'upload_template', { bundle_base64: bundle().toString('base64') }, 'creator');
+    const none = JSON.parse((await api(plain, '/api/my/templates')).body!) as {
+      templates: Record<string, unknown>[];
+    };
+    expect(none.templates[0]!.icon_url).toBeNull();
+  }, 30000);
   it('gives the account page each submission with its description and public thumbnail, the same public screenshots as the template page, and the bundle’s four-part brief', async () => {
     const w = await world();
     await mcp(w, 'upload_template', { bundle_base64: bundle().toString('base64') }, 'creator');

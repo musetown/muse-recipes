@@ -141,6 +141,8 @@ export class Edge extends Construct {
     } satisfies Partial<cloudfront.BehaviorOptions>;
 
     const { region, urlSuffix } = Stack.of(this);
+    // One origin for every public file of an approved version.
+    const assetsOrigin = bucketOrigin(props.assetsBucket);
     const apiOrigin = new origins.HttpOrigin(
       `${props.httpApi.apiId}.execute-api.${region}.${urlSuffix}`,
     );
@@ -185,7 +187,14 @@ export class Edge extends Construct {
         },
         '/assets/templates/*/assets/screenshots/thumbs/*-400.webp': {
           ...cached,
-          origin: bucketOrigin(props.assetsBucket),
+          origin: assetsOrigin,
+          responseHeadersPolicy: lockedHeaders,
+        },
+        // An approved version's icon, resized. The file exists only once a version
+        // is approved; drafts and versions in review have no copy here.
+        '/assets/templates/*/assets/thumbs/icon-256.webp': {
+          ...cached,
+          origin: assetsOrigin,
           responseHeadersPolicy: lockedHeaders,
         },
         '/api/*': { ...passThrough, origin: apiOrigin },
@@ -241,6 +250,9 @@ export class Edge extends Construct {
         resources: [
           props.assetsBucket.arnForObjects(
             `${PUBLISHED_ASSETS_PREFIX}/templates/*/assets/screenshots/thumbs/*-400.webp`,
+          ),
+          props.assetsBucket.arnForObjects(
+            `${PUBLISHED_ASSETS_PREFIX}/templates/*/assets/thumbs/icon-256.webp`,
           ),
         ],
       }),

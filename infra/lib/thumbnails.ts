@@ -11,7 +11,7 @@ export class Thumbnails extends Construct {
     const arn = `arn:${Stack.of(this).partition}:s3:::${ASSETS_BUCKET_NAME}`;
     this.function = nodeFunction(this, 'Worker', {
       functionName: 'muse-recipes-prod-thumbnails',
-      description: 'WebP thumbnails of approved screenshots',
+      description: 'WebP thumbnails of approved screenshots and icons',
       entry: 'api/src/thumbnail/handler.ts',
       thumbnailResources: true,
       environment: { ASSETS_BUCKET: ASSETS_BUCKET_NAME },
@@ -22,6 +22,8 @@ export class Thumbnails extends Construct {
         resources: [
           `${arn}/assets/templates/*/assets/screenshots/*.png`,
           `${arn}/assets/templates/*/assets/screenshots/*.webp`,
+          `${arn}/assets/templates/*/assets/icon.png`,
+          `${arn}/assets/templates/*/assets/icon.webp`,
         ],
       }),
     );
@@ -31,6 +33,7 @@ export class Thumbnails extends Construct {
         resources: [
           `${arn}/assets/templates/*/assets/screenshots/thumbs/*-400.webp`,
           `${arn}/assets/templates/*/assets/screenshots/thumbs/*-800.webp`,
+          `${arn}/assets/templates/*/assets/thumbs/icon-256.webp`,
         ],
       }),
     );

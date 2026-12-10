@@ -54,6 +54,8 @@ describe('M7 launch boundaries', () => {
     );
     expect(JSON.stringify(policies)).not.toContain('drafts/');
     expect(JSON.stringify(policies)).toContain('/thumbs/*-400.webp');
+    expect(JSON.stringify(policies)).toContain('/assets/thumbs/icon-256.webp');
+    expect(JSON.stringify(policies)).not.toContain('cover');
     expect(JSON.stringify(worker)).not.toMatch(/SSM|signing-key|google-client-secret/);
   });
   it('uses exact main-branch GitHub trust and scoped deployment permissions without bootstrap role assumption', () => {

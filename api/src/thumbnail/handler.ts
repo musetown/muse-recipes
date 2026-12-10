@@ -7,7 +7,7 @@ export const MAX_PIXELS = 40_000_000;
 import { thumbnailKeys } from './keys';
 export { thumbnailKeys } from './keys';
 class InvalidImage extends Error {}
-export async function resize(bytes: Buffer, contentType: string) {
+export async function resize(bytes: Buffer, contentType: string, widths: number[] = [400, 800]) {
   if (!bytes.length || bytes.length > MAX_IMAGE_BYTES) throw new InvalidImage('size');
   try {
     const input = sharp(bytes, {
@@ -23,7 +23,7 @@ export async function resize(bytes: Buffer, contentType: string) {
     )
       throw new InvalidImage('format');
     return await Promise.all(
-      [400, 800].map(async (width) => ({
+      widths.map(async (width) => ({
         width,
         bytes: await input
           .clone()
@@ -70,7 +70,11 @@ export function createThumbnailHandler(
           chunks.push(chunk);
         }
         if (size !== object.ContentLength) throw new InvalidImage('length');
-        const images = await resize(Buffer.concat(chunks), object.ContentType ?? '');
+        const images = await resize(
+          Buffer.concat(chunks),
+          object.ContentType ?? '',
+          targets.map((target) => target.width),
+        );
         for (const target of targets) {
           await client.send(
             new PutObjectCommand({

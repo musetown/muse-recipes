@@ -1,4 +1,4 @@
-import type { Catalog } from '../catalog/service';
+import { iconUrl, type Catalog } from '../catalog/service';
 import { thumbnailKeys } from '../thumbnail/keys';
 import type { Products } from './service';
 
@@ -9,18 +9,19 @@ interface Shot {
 interface Images {
   tagline: string | null;
   cover_url: string | null;
+  icon_url: string | null;
   screenshots: Shot[];
 }
-const none = (): Images => ({ tagline: null, cover_url: null, screenshots: [] });
+const none = (): Images => ({ tagline: null, cover_url: null, icon_url: null, screenshots: [] });
 
 /**
  * Adds each version's own images, and the template's tagline, thumbnail and cover,
  * for the account pages and the `my_templates` tool.
  *
  * A published version of a live template gets the public 400px screenshot thumbnails
- * its template page shows; covers have no public copy. Every other version (a draft,
+ * its template page shows and the public copy of its icon; covers have no public copy. Every other version (a draft,
  * one in review, anything on a template that is not live) has no public files, so its
- * owner gets short-lived private links to its own screenshots and cover instead.
+ * owner gets short-lived private links to its own screenshots, cover and icon instead.
  *
  * The template's own `thumbnail_url`, `cover_url` and `screenshots` are those of the
  * version that describes it: the live one, else the newest.
@@ -48,12 +49,18 @@ export async function withThumbnails<
           if (key) screenshots.push({ url: `/${key}`, alt: shot.alt });
         }
         if (row?.manifest)
-          return { tagline: row.manifest.tagline ?? null, cover_url: null, screenshots };
+          return {
+            tagline: row.manifest.tagline ?? null,
+            cover_url: null,
+            icon_url: iconUrl(prefix, row.manifest.assets.icon),
+            screenshots,
+          };
       }
       const detail = await inspect(t.slug, version);
       return {
         tagline: detail.manifest?.tagline ?? null,
         cover_url: detail.cover?.url ?? null,
+        icon_url: detail.icon?.url ?? null,
         screenshots: detail.screenshots.map(({ url, alt }) => ({ url, alt })),
       };
     } catch {
@@ -82,10 +89,12 @@ export async function withThumbnails<
           tagline: shown?.tagline ?? null,
           thumbnail_url: shown?.screenshots[0]?.url ?? shown?.cover_url ?? null,
           cover_url: shown?.cover_url ?? null,
+          icon_url: shown?.icon_url ?? null,
           screenshots: shown?.screenshots ?? [],
           versions: read.map(({ v, own }) => ({
             ...v,
             cover_url: own.cover_url,
+            icon_url: own.icon_url,
             screenshots: own.screenshots,
           })),
         };
