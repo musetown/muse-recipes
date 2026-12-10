@@ -165,7 +165,7 @@ describe('M5 private writes, review and account lifecycle', () => {
     expect(w.get('USER#creator', `REPORT#${id}`)?.resolvedBy).toBe('reviewer');
     await w.products.deleteAccount(w.principal('creator'));
     w.advance(31);
-    await w.products.purgeDue();
+    await w.purger.purgeDue();
     expect(w.get('USER#creator', `REPORT#${id}`)).toBeUndefined();
   });
   it('gates Admin APIs on the current admin role and records review feedback and takedown atomically', async () => {
@@ -583,10 +583,10 @@ describe('M5 private writes, review and account lifecycle', () => {
     expect((await api(w, '/api/account')).statusCode).toBe(401);
     expect((await mcp(w, 'my_templates', {}, 'creator')).status).toBe(401);
     w.advance(29);
-    await w.products.purgeDue();
+    await w.purger.purgeDue();
     expect(await w.auth.getUser('creator')).toBeDefined();
     w.advance(1);
-    await w.products.purgeDue();
+    await w.purger.purgeDue();
     expect(await w.auth.getUser('creator')).toBeUndefined();
     const publicTemplate = await w.catalog.get({ slug: 'pocket-budget' });
     expect(publicTemplate.author.display_name).toBe('Former creator');
@@ -599,7 +599,7 @@ describe('M5 private writes, review and account lifecycle', () => {
           display_name: 'Former creator',
           muse_account_id: 'former_creator',
         });
-    await w.products.purgeDue();
+    await w.purger.purgeDue();
     expect((await w.catalog.get({ slug: 'pocket-budget' })).author.display_name).toBe(
       'Former creator',
     );
@@ -610,7 +610,7 @@ describe('M5 private writes, review and account lifecycle', () => {
     await w.products.review(w.principal('reviewer'), decision);
     await w.products.deleteAccount(w.principal('creator'));
     w.advance(30);
-    await w.products.purgeDue();
+    await w.purger.purgeDue();
     await expect(w.catalog.get({ slug: 'pocket-budget' })).rejects.toMatchObject({ status: 410 });
     expect(w.objects.size).toBe(0);
     expect((await api(w, '/browse')).body).not.toContain('Pocket Budget');

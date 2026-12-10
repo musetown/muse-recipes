@@ -40,6 +40,8 @@ class RequestError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly code?: string,
+    readonly requestId?: string,
   ) {
     super(message);
   }
@@ -63,9 +65,10 @@ export async function api<T>(path: string, body?: unknown, refresh = true): Prom
     if (renewed.ok) return api(path, body, false);
   }
   if (response.status === 204) return undefined as T;
-  const result = (await response.json()) as {
+  const result = (await response.json().catch(() => ({}))) as {
     message?: string;
     error?: string;
+    requestId?: string;
     findings?: Finding[];
   };
   if (!response.ok)
@@ -75,6 +78,8 @@ export async function api<T>(path: string, body?: unknown, refresh = true): Prom
         result.error ||
         'Please try again.',
       response.status,
+      result.error,
+      result.requestId ?? response.headers.get('x-request-id') ?? undefined,
     );
   return result as T;
 }
@@ -153,19 +158,53 @@ function upload(account: Account) {
     }
   });
 }
+/** What to tell someone whose claim failed: the rule they hit, or a reference for a server fault. */
+export function claimError(error: unknown): string {
+  if (!(error instanceof RequestError))
+    return 'Could not reach ohhana.ai. Check your connection and try again.';
+  if (error.code === 'username_taken')
+    return 'That username is taken, or this account already has one. Try another name.';
+  if (error.code === 'username_reserved' || error.code === 'username_invalid') return error.message;
+  if (error.status === 401)
+    return 'Your session has ended. Sign in again, then claim your username.';
+  if (error.status === 429) return 'Too many attempts. Wait a minute and try again.';
+  return `Something went wrong on our side and your username was not claimed. Try again in a minute.${
+    error.requestId ? ` If it keeps happening, report reference ${error.requestId}.` : ''
+  }`;
+}
 function claimUsername() {
-  content!.innerHTML = `<form id="claim-username"><h2>Choose your username</h2><p>Your username appears on your templates and public profile. It cannot be changed.</p><label for="username">Username</label><input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="30" pattern="[a-z][a-z0-9_\\-]{1,28}[a-z0-9]" aria-describedby="username-help" /><p id="username-help" class="micro">Use 3–30 lowercase letters, numbers, underscores or hyphens. Start with a letter, end with a letter or number, and do not repeat separators. Reserved names are unavailable.</p><button type="submit" class="button">Claim username</button></form>`;
-  listen(document.getElementById('claim-username'), 'submit', async (event) => {
+  content!.innerHTML = `<form id="claim-username" class="workspace-form" novalidate><h2>Choose your username</h2><p class="form-lede">Your username appears on your templates and public profile. It cannot be changed.</p><label for="username">Username</label><input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="30" pattern="[a-z][a-z0-9_\\-]{1,28}[a-z0-9]" aria-describedby="username-help username-error" /><p id="username-help" class="field-help">Use 3–30 lowercase letters, numbers, underscores or hyphens. Start with a letter, end with a letter or number, and do not repeat separators. Reserved names are unavailable.</p><p id="username-error" class="form-error" role="alert" hidden></p><button type="submit" class="button">Claim username</button></form>`;
+  const form = document.getElementById('claim-username') as HTMLFormElement;
+  const input = document.getElementById('username') as HTMLInputElement;
+  const message = document.getElementById('username-error')!;
+  const show = (text: string) => {
+    message.textContent = text;
+    message.hidden = !text;
+    input.setAttribute('aria-invalid', String(!!text));
+  };
+  input.addEventListener('input', () => show(''));
+  listen(form, 'submit', async (event) => {
     event.preventDefault();
-    const submit = content!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-    const input = document.getElementById('username') as HTMLInputElement;
+    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    input.value = input.value.trim();
+    if (!input.checkValidity()) {
+      show(
+        input.value
+          ? 'That username doesn’t fit the rules above.'
+          : 'Enter a username to claim it.',
+      );
+      input.focus();
+      return;
+    }
+    show('');
     submit.disabled = true;
     say('Claiming username…');
     try {
       await api('/api/account/username', { username: input.value });
       await start();
     } catch (error) {
-      say(error instanceof Error ? error.message : 'Could not claim your username. Try again.');
+      say('');
+      show(claimError(error));
       submit.disabled = false;
       input.focus();
     }

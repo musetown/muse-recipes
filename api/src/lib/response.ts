@@ -20,3 +20,12 @@ export function json(
     body: JSON.stringify({ ...body, requestId }),
   };
 }
+
+/**
+ * The class of an unexpected error, for the request log, e.g. `AccessDeniedException`.
+ * Only an identifier-shaped name is kept: messages can carry keys, names or payloads.
+ */
+export function errorClass(error: unknown): string {
+  const name = error instanceof Error ? error.name : typeof error;
+  return /^[A-Za-z][A-Za-z0-9]{0,63}$/.test(name) ? name : 'Unknown';
+}

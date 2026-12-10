@@ -9,6 +9,7 @@ import {
   type DynamoDBDocumentClient,
 } from '@aws-sdk/lib-dynamodb';
 import { createGuard, type Principal } from '@muse-recipes/auth/guard';
+import { TABLE_PARTITIONS, type TableRole } from '@muse-recipes/auth/config';
 import { DynamoAuthStore } from '../../../auth/src/lib/dynamo-store';
 import { signJwt, JWT_TYPES } from '../../../auth/src/lib/jwt';
 import { makeBundle } from '../../../template-spec/cli/test/fixture';
@@ -155,7 +156,36 @@ export function database() {
       }
       throw new Error('Unhandled command');
     });
-  return { items, put, get, client: { send } as unknown as DynamoDBDocumentClient };
+  /**
+   * The client as one Lambda's IAM role sees the table: keys outside the role's
+   * `dynamodb:LeadingKeys` families are AccessDenied, as in production.
+   */
+  const scoped = (role: TableRole) => {
+    const families: readonly string[] = TABLE_PARTITIONS[role];
+    const allow = (PK: unknown) => {
+      if (!families.some((family) => String(PK).startsWith(family)))
+        throw Object.assign(new Error(`${role} role may not access ${String(PK)}`), {
+          name: 'AccessDeniedException',
+        });
+    };
+    const scopedSend = (command: unknown) =>
+      Promise.resolve().then(() => {
+        if (command instanceof PutCommand) allow(command.input.Item!.PK);
+        if (command instanceof UpdateCommand) allow(command.input.Key!.PK);
+        if (command instanceof TransactWriteCommand)
+          for (const item of command.input.TransactItems!) {
+            const action = item.Put ?? item.Delete ?? item.ConditionCheck ?? item.Update!;
+            allow('Item' in action ? action.Item!.PK : action.Key!.PK);
+          }
+        // The purge role's base-table reads share its write statement's key condition.
+        if (role === 'purge' && command instanceof GetCommand) allow(command.input.Key!.PK);
+        if (role === 'purge' && command instanceof QueryCommand && !command.input.IndexName)
+          allow(Object.values(command.input.ExpressionAttributeValues!)[0]);
+        return send(command);
+      });
+    return { send: scopedSend } as unknown as DynamoDBDocumentClient;
+  };
+  return { items, put, get, scoped, client: { send } as unknown as DynamoDBDocumentClient };
 }
 export async function world() {
   const db = database();
@@ -210,10 +240,12 @@ export async function world() {
       expiresAt: Math.floor(now().getTime() / 1000) + 3600,
     });
   }
-  const products = new Products(new ProductStore(db.client, 'test'), assets, now);
+  // Product code runs under the API role's table scope; the account purge under its own.
+  const products = new Products(new ProductStore(db.scoped('api'), 'test'), assets, now);
+  const purger = new Products(new ProductStore(db.scoped('purge'), 'test'), assets, now);
   const catalog = new Catalog(
     new DynamoCatalogStore(
-      db.client,
+      db.scoped('api'),
       'test',
       async (key) =>
         JSON.parse((await assets.read(key)).toString()) as {
@@ -250,6 +282,7 @@ export async function world() {
   return {
     ...db,
     products,
+    purger,
     catalog,
     assets,
     objects,

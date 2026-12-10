@@ -13,6 +13,7 @@ import { runtimeGuard } from '@muse-recipes/auth/runtime';
 import { Catalog, CatalogError, object } from '@muse-recipes/api/catalog';
 import { runtimeCatalog } from '@muse-recipes/api/runtime';
 import { RateLimitError, throttle } from '@muse-recipes/api/rate-limit';
+import { errorClass } from '@muse-recipes/api/response';
 import { DEFERRED_TOOLS, TOOLS } from './tools';
 
 export const PROTOCOL = '2025-06-18';
@@ -43,6 +44,7 @@ export function createMcpHandler(deps: Deps) {
     );
     let id: string | number | null = null;
     let status = 500;
+    let errorName: string | undefined;
     let tool: string | undefined;
     const started = Date.now();
     const respond = (code: number, body?: unknown, extra: Record<string, string> = {}) => {
@@ -333,6 +335,7 @@ export function createMcpHandler(deps: Deps) {
           structuredContent: { error: error.code, message: error.message },
         });
       }
+      errorName = errorClass(error);
       return failure(500, -32603, 'Unable to process the request.');
     } finally {
       deps.log({
@@ -341,6 +344,7 @@ export function createMcpHandler(deps: Deps) {
         tool,
         status,
         durationMs: Date.now() - started,
+        ...(errorName ? { errorName } : {}),
       });
     }
   };

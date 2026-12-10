@@ -1031,6 +1031,7 @@ pre {
 }
 .workspace-page .page-heading {
   margin: 42px 0 32px;
+  padding-bottom: 0;
 }
 .workspace-page .page-heading h1 {
   font-size: clamp(2rem, 4vw, 3rem);
@@ -1135,6 +1136,48 @@ pre {
 #product-status {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  margin-bottom: 16px;
+}
+#product-status:empty {
+  display: none;
+}
+/* Signed-in forms: one readable column on an 8px rhythm, focus rings inside it. */
+.workspace-form {
+  max-width: 520px;
+}
+.workspace-form > h2 {
+  margin-bottom: 8px;
+}
+.workspace-form .form-lede {
+  color: var(--muted);
+}
+.workspace-page .workspace-form label:not(.check-row) {
+  margin: 24px 0 8px;
+}
+.workspace-page input:not([type='checkbox']):focus-visible,
+.workspace-page select:focus-visible,
+.workspace-page textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  border-color: var(--accent);
+}
+.field-help {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.workspace-page .field-help {
+  line-height: 1.5;
+}
+.form-error {
+  margin-top: 16px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #b3261e;
+}
+.workspace-form > .button {
+  margin-top: 24px;
 }
 .account-intro,
 .section-title,
@@ -1183,8 +1226,17 @@ pre {
   border-top: 1px solid #e8e8e8;
   max-width: 700px;
 }
-.delete-account {
-  padding-top: 20px;
+.account-data > h2 {
+  margin-bottom: 8px;
+}
+.account-data > p {
+  margin-bottom: 16px;
+}
+.account-data > p:empty {
+  display: none;
+}
+.delete-account label:not(.check-row) {
+  margin-top: 16px;
 }
 .delete-account input {
   max-width: 250px !important;
@@ -1276,7 +1328,8 @@ pre {
     padding-top: 20px;
   }
   .workspace-page .page-heading {
-    margin: 30px 0 25px;
+    margin: 0 0 24px;
+    padding-top: 32px;
   }
   .workspace-columns {
     grid-template-columns: 1fr;

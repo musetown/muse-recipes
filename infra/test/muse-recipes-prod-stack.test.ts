@@ -1,5 +1,6 @@
 import { Annotations, Match } from 'aws-cdk-lib/assertions';
 import { describe, expect, it } from 'vitest';
+import { TABLE_PARTITIONS } from '@muse-recipes/auth/config';
 import { inventory, resourcesOf, synthesize } from './app';
 
 const ALERT_EMAIL = 'alerts@example.com';
@@ -83,6 +84,55 @@ describe('MuseRecipesProdStack', () => {
     );
     expect(lambdaRoles).toHaveLength(5);
     for (const role of lambdaRoles) expect(role.Properties.ManagedPolicyArns).toBeDefined();
+  });
+
+  // Product code is tested against TABLE_PARTITIONS (api/test/support/products.ts);
+  // the deployed roles must grant exactly those key families, or writes fail only in prod.
+  it('scopes product table access to the shared key families of each role', () => {
+    const functions = resourcesOf(main, 'AWS::Lambda::Function');
+    const leadingKeys = (functionName: string) => {
+      const fn = Object.values(functions).find((f) => f.Properties.FunctionName === functionName);
+      const role = (fn?.Properties.Role as { 'Fn::GetAtt': [string, string] })['Fn::GetAtt'][0];
+      const statements = Object.values(resourcesOf(main, 'AWS::IAM::Policy'))
+        .filter((p) => JSON.stringify(p.Properties.Roles).includes(`"${role}"`))
+        .flatMap(
+          (p) =>
+            (p.Properties.PolicyDocument as { Statement: Record<string, unknown>[] }).Statement,
+        )
+        .filter((s) => {
+          const resource = JSON.stringify(s.Resource);
+          return resource.includes('DatabaseTable') && !resource.includes('/index/');
+        });
+      return statements.flatMap((s) => {
+        const keys = (s.Condition as Record<string, Record<string, string[]>> | undefined)?.[
+          'ForAllValues:StringLike'
+        ]?.['dynamodb:LeadingKeys'];
+        return keys ? [{ actions: [s.Action].flat().sort(), keys }] : [];
+      });
+    };
+    const writes = [
+      'dynamodb:ConditionCheckItem',
+      'dynamodb:DeleteItem',
+      'dynamodb:PutItem',
+      'dynamodb:UpdateItem',
+    ];
+    expect(leadingKeys('muse-recipes-prod-api')).toEqual([
+      { actions: writes, keys: TABLE_PARTITIONS.api.map((f) => `${f}*`) },
+    ]);
+    expect(leadingKeys('muse-recipes-prod-mcp')).toEqual([
+      { actions: writes, keys: TABLE_PARTITIONS.mcp.map((f) => `${f}*`) },
+    ]);
+    expect(leadingKeys('muse-recipes-prod-account-purge')).toEqual([
+      {
+        actions: ['dynamodb:DeleteItem', 'dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query'],
+        keys: TABLE_PARTITIONS.purge.map((f) => `${f}*`),
+      },
+    ]);
+    // The families that a public username claim and an anonymous install write.
+    for (const role of ['api', 'mcp'] as const)
+      expect(TABLE_PARTITIONS[role]).toEqual(
+        expect.arrayContaining(['USERNAME#', 'ANON_INSTALL#']),
+      );
   });
 
   it('outputs what a deploy and a sign-in test need', () => {

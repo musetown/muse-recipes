@@ -157,7 +157,7 @@ describe('public username claims', () => {
       status: 401,
     });
     w.advance(31);
-    await w.products.purgeDue();
+    await w.purger.purgeDue();
     const claim = w.get('USERNAME#creator', 'CLAIM')!;
     expect(claim).toMatchObject({ username: 'creator', retired: true });
     expect(claim.sub).toBeUndefined();

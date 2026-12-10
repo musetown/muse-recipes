@@ -14,7 +14,7 @@ import {
 } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import { Alarms } from './alarms';
-import { ENV, PARAMETERS } from '@muse-recipes/auth/config';
+import { ENV, PARAMETERS, TABLE_PARTITIONS } from '@muse-recipes/auth/config';
 import { Auth, GOOGLE_REDIRECT_URI, SIGN_IN_URL } from './auth';
 import { Backend, nodeFunction } from './backend';
 import { BudgetAlerts } from './budget-alerts';
@@ -139,12 +139,9 @@ export class MuseRecipesProdStack extends Stack {
           resources: [database.table.tableArn],
           conditions: {
             'ForAllValues:StringLike': {
-              'dynamodb:LeadingKeys': [
-                'RATE#*',
-                'USER#*',
-                'TEMPLATE#*',
-                ...(isApi ? ['DELETION#*'] : []),
-              ],
+              'dynamodb:LeadingKeys': TABLE_PARTITIONS[isApi ? 'api' : 'mcp'].map(
+                (family) => `${family}*`,
+              ),
             },
           },
         }),
@@ -177,7 +174,7 @@ export class MuseRecipesProdStack extends Stack {
         resources: [database.table.tableArn],
         conditions: {
           'ForAllValues:StringLike': {
-            'dynamodb:LeadingKeys': ['USER#*', 'TEMPLATE#*', 'DELETION#*'],
+            'dynamodb:LeadingKeys': TABLE_PARTITIONS.purge.map((family) => `${family}*`),
           },
         },
       }),

@@ -32,6 +32,7 @@
     "./rate-limit": "./src/catalog/rate-limit.ts",
     "./engagement": "./src/product/engagement.ts",
     "./products": "./src/product/service.ts",
-    "./product-runtime": "./src/product/runtime.ts"
+    "./product-runtime": "./src/product/runtime.ts",
+    "./response": "./src/lib/response.ts"
   }
 }
