@@ -74,7 +74,14 @@ export class Backend extends Construct {
       this.httpApi.addRoutes({ path, integration });
     // CloudFront falls back here when the site bucket has no such file
     // (edge.ts), so the API can answer with the site's HTML not-found page.
-    this.httpApi.addRoutes({ path: '/{proxy+}', integration });
+    // $default, not ANY /{proxy+}: a root greedy path conflicts with
+    // ANY /{username} (API Gateway 409). Single-segment paths still reach the
+    // Lambda through /{username}; deeper unmatched paths through $default.
+    new apigwv2.HttpRoute(this, 'DefaultRoute', {
+      httpApi: this.httpApi,
+      routeKey: apigwv2.HttpRouteKey.DEFAULT,
+      integration,
+    });
 
     // A Function URL, not API Gateway, so M3 can stream responses and is not
     // held to API Gateway's 30 s ceiling. It has to be public: CloudFront can
