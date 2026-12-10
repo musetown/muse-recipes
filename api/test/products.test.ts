@@ -455,6 +455,94 @@ describe('M5 private writes, review and account lifecycle', () => {
     );
     expect(stale.body.result?.isError).toBe(true);
   }, 20000);
+  it('runs the fresh-build check on a saved draft and scores it without hand-entered numbers', async () => {
+    const w = await world();
+    const untested = bundle('creator', (m) => {
+      m.verification = {
+        fidelity_score: 0,
+        grade: null,
+        checked_at: null,
+        muse_version: null,
+        method: null,
+      };
+    });
+    const saved = await mcp(
+      w,
+      'upload_template',
+      { bundle_base64: untested.toString('base64') },
+      'creator',
+    );
+    expect(saved.body.result?.structuredContent.validation).toMatchObject({ status: 'draft' });
+    const id = { template_id: 'pocket-budget', version: '1.1.0' };
+    const start = (await mcp(w, 'fresh_build_check', { action: 'start', ...id }, 'creator')).body
+      .result!.structuredContent as {
+      run_id: string;
+      prompt: string;
+      checklist: { id: string; category: string }[];
+      runs: { id: string }[];
+    };
+    expect(start.prompt).toBe(Buffer.from(unpack(untested)['prompt.txt']!).toString('utf8'));
+    expect(start.runs.map((run) => run.id)).toEqual(['answered', 'zero_answers']);
+    const all = (value: boolean) =>
+      Object.fromEntries(start.checklist.map((check) => [check.id, value]));
+    const finish = (results: unknown, run_id = start.run_id) =>
+      mcp(
+        w,
+        'fresh_build_check',
+        {
+          action: 'finish',
+          ...id,
+          run_id,
+          isolation: 'clean_room',
+          muse_version: '2026.12',
+          results,
+        },
+        'creator',
+      );
+    // Every check needs an answer in both runs; a made-up run id is refused.
+    expect((await finish({ answered: all(true) })).status).toBe(400);
+    expect(
+      (await finish({ answered: all(true), zero_answers: all(true) }, 'f'.repeat(32))).status,
+    ).toBe(400);
+    // One visual check failed in the zero-answer run: still passes, and says so plainly.
+    const visual = start.checklist.find((check) => check.category === 'visual')!.id;
+    const done = (
+      await finish({ answered: all(true), zero_answers: { ...all(true), [visual]: false } })
+    ).body.result!.structuredContent;
+    expect(done).toMatchObject({
+      passed: true,
+      differences: [{ id: visual, runs: ['zero_answers'], critical: false }],
+      verification: {
+        fidelity_score: 80,
+        grade: 'B',
+        method: 'fresh-paste',
+        isolation: 'clean_room',
+        muse_version: '2026.12',
+        scores: { structure: 100, content: 100, behaviour: 100, visual: 0 },
+        failed_checks: [visual],
+      },
+      validation: { status: 'pass', findings: [] },
+    });
+    expect(String(done.message)).not.toMatch(/\d+\/100|score|grade|L12/i);
+    // The result is in the saved draft, and the same run cannot be reported twice.
+    const mine = (await w.products.myTemplates(w.principal('creator'))) as {
+      templates: { versions: { validation: { status: string } }[] }[];
+    };
+    expect(mine.templates[0]!.versions[0]!.validation.status).toBe('pass');
+    expect((await finish({ answered: all(true), zero_answers: all(true) })).status).toBe(400);
+    // A critical failure does not pass, whatever the score.
+    const again = (await mcp(w, 'fresh_build_check', { action: 'start', ...id }, 'creator')).body
+      .result!.structuredContent as { run_id: string };
+    const empty = start.checklist.find((check) => check.category === 'starts_empty')!.id;
+    const failed = (
+      await finish(
+        { answered: { ...all(true), [empty]: false }, zero_answers: all(true) },
+        again.run_id,
+      )
+    ).body.result!.structuredContent;
+    expect(failed).toMatchObject({ passed: false, validation: { status: 'draft' } });
+    expect(String(failed.message)).toContain('needs fixing');
+  }, 20000);
   it('gives the account page each submission with its description and public thumbnail, the same public screenshots as the template page, and the bundle’s four-part brief', async () => {
     const w = await world();
     await mcp(w, 'upload_template', { bundle_base64: bundle().toString('base64') }, 'creator');

@@ -23,7 +23,11 @@ function recordAssets(dir: string, manifest: Manifest) {
     const full = join(dir, path);
     return existsSync(full) ? readFileSync(full) : undefined;
   };
-  for (const image of [manifest.assets.cover, ...manifest.assets.screenshots]) {
+  for (const image of [
+    manifest.assets.cover,
+    ...(manifest.assets.icon ? [manifest.assets.icon] : []),
+    ...manifest.assets.screenshots,
+  ]) {
     const bytes = hash(image.path);
     const info = bytes === undefined ? undefined : readImage(bytes);
     image.sha256 = bytes === undefined ? null : sha256(bytes);
@@ -73,8 +77,13 @@ export function completeBundle(dir: string): string[] {
   const recorded = JSON.parse(original) as Manifest;
   recordAssets(dir, recorded);
   let changed = false;
-  const images = [manifest.assets.cover, ...manifest.assets.screenshots];
-  const measured = [recorded.assets.cover, ...recorded.assets.screenshots];
+  const all = (m: Manifest) => [
+    m.assets.cover,
+    ...(m.assets.icon ? [m.assets.icon] : []),
+    ...m.assets.screenshots,
+  ];
+  const images = all(manifest);
+  const measured = all(recorded);
   for (const [i, image] of images.entries()) {
     for (const key of ['sha256', 'width', 'height'] as const) {
       if (image[key] === null && measured[i]![key] !== null) {

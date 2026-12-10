@@ -95,7 +95,7 @@ export function buildManifest(manifest: unknown): {
     const report = validateBundle(dir);
     // Asset files are not here: what only they can settle is reported apart, not as failure.
     const needsAssets = (f: Finding) =>
-      f.blocker === 'screenshots' || ['INTEGRITY', 'L06', 'L13'].includes(f.rule);
+      f.blocker === 'screenshots' || ['INTEGRITY', 'L06', 'L13', 'ICON'].includes(f.rule);
     const findings = report.findings.filter((f) => !needsAssets(f));
     return {
       status: findings.some((f) => f.severity === 'error')

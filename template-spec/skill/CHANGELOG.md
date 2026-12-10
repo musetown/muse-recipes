@@ -2,6 +2,14 @@
 
 Newest first. The first bullet of each entry is the one line shown to owners when their skill updates.
 
+## 2.0.12 — 2026-12-10
+
+- Your Muse now tests your template by itself: it rebuilds your Space fresh, checks it and tells you how it went, with nothing for you to set up. New templates also get their own icon.
+- **The fresh-build check is automatic.** It used to need the owner to open a second chat, paste the prompt and wait while Muse scored the result by hand, and a Muse with memory of the Space was not really building fresh. Now Muse runs it itself on the saved draft with `fresh_build_check`: Ohhana hands over the prompt, questions and checklist; Muse builds twice in new empty Spaces from the prompt alone (in a separate session where it can, otherwise under clean-room rules, and it records which); it reports what held; Ohhana scores it and records the result in the draft. Muse fixes what differs and tests again on its own. Only decisions that are the owner's reach the owner, in plain words and never as a score.
+- **Order of work.** The draft is saved privately before the check, which runs on it. The first-time flow is: make the template, pictures and icon, check and save privately, test automatically, send for review.
+- **Icon.** Every new template gets its own square icon (`assets/icon.png`, declared as `assets.icon`), shown as its thumbnail. It is the Space's own icon or a simple symbol in the Space's colours, with nothing personal and nothing borrowed, and the author is asked if they like it.
+- The example manifest now shows the state before the check has run, so its test result can never be copied. The site's "Submit for review" prompt is recognised alongside the older "publish version" prompt.
+
 ## 2.0.11 — 2026-12-10
 
 - Your Muse now explains each step of making a template in plain words, without Ohhana's internal terms. Template files are now named .oh.

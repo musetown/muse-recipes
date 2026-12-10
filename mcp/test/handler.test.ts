@@ -133,6 +133,7 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
       'upload_template',
       'update_template',
       'build_template',
+      'fresh_build_check',
       'submit_template',
       'my_templates',
     ]);
@@ -426,7 +427,7 @@ describe('public skill and template updates over MCP', () => {
     expect(skill.statusCode).toBe(200);
     expect(body(skill).result.structuredContent).toMatchObject({
       name: 'ohhana-templates',
-      version: '2.0.11',
+      version: '2.0.12',
     });
     const resource = await f.handler(request('resources/read', { uri: 'ohhana://skill' }), context);
     expect(resource.statusCode).toBe(200);

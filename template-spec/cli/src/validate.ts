@@ -74,6 +74,9 @@ export const LIMITS = {
   skill: 5 * MB,
   screenshot: 2 * MB,
   cover: 1 * MB,
+  icon: 512 * KB,
+  iconMinSide: 256,
+  iconMaxSide: 1024,
   demo: 5 * MB,
   demos: 15 * MB,
   screenshotsMin: 6,
@@ -500,6 +503,7 @@ function lintDates(m: Manifest, f: Findings) {
     spec: m.spec,
     assets: {
       cover: { alt: m.assets.cover.alt, caption: m.assets.cover.caption },
+      icon: { alt: m.assets.icon?.alt ?? '' },
       screenshots: m.assets.screenshots.map((s) => ({ alt: s.alt, caption: s.caption })),
     },
   };
@@ -724,7 +728,7 @@ function checkAssets(dir: string, m: Manifest, f: Findings): Set<string> {
 
   const image = (
     asset: { path: string; sha256: string | null; width: number | null; height: number | null },
-    what: 'screenshot' | 'cover',
+    what: 'screenshot' | 'cover' | 'icon',
   ) => {
     const bytes = load(
       asset.path,
@@ -733,7 +737,8 @@ function checkAssets(dir: string, m: Manifest, f: Findings): Set<string> {
       what === 'screenshot' ? 'screenshots' : undefined,
     );
     if (bytes === undefined) return;
-    const limit = what === 'cover' ? LIMITS.cover : LIMITS.screenshot;
+    const limit =
+      what === 'cover' ? LIMITS.cover : what === 'icon' ? LIMITS.icon : LIMITS.screenshot;
     if (bytes.length > limit)
       f.error('L13', `${asset.path} is ${size(bytes.length)}; the limit is ${size(limit)}`);
     const info = readImage(bytes);
@@ -762,6 +767,20 @@ function checkAssets(dir: string, m: Manifest, f: Findings): Set<string> {
       (info.width !== LIMITS.coverWidth || info.height !== LIMITS.coverHeight)
     ) {
       f.error('L13', `${asset.path} must be ${LIMITS.coverWidth}×${LIMITS.coverHeight}`);
+    }
+    if (what === 'icon') {
+      if (
+        info.width !== info.height ||
+        info.width < LIMITS.iconMinSide ||
+        info.width > LIMITS.iconMaxSide
+      )
+        f.error(
+          'ICON',
+          `${asset.path} is ${info.width}×${info.height}; the icon is square, ${LIMITS.iconMinSide}–${LIMITS.iconMaxSide} px a side`,
+        );
+      if (!asset.path.endsWith(`.${info.format}`)) present.delete(asset.path);
+      if (looksBlank(bytes, info))
+        f.error('ICON', `${asset.path} looks blank; the icon must be a real image`);
     }
     if (what === 'screenshot') {
       if (
@@ -792,6 +811,7 @@ function checkAssets(dir: string, m: Manifest, f: Findings): Set<string> {
   };
 
   image(m.assets.cover, 'cover');
+  if (m.assets.icon) image(m.assets.icon, 'icon');
   m.assets.screenshots.forEach((shot, i) => {
     const prefix = String(i + 1).padStart(2, '0');
     if (!shot.path.startsWith(`assets/screenshots/${prefix}-`)) {

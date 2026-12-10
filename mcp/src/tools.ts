@@ -167,6 +167,27 @@ export const TOOLS = [
     annotations: { ...annotations, readOnlyHint: true, idempotentHint: true },
   },
   {
+    name: 'fresh_build_check',
+    description:
+      'Run the fresh-build check on a saved draft, scored by Ohhana. Requires recipes:create and a claimed username. action=start with template_id and version returns run_id, the prompt (the only thing the test build may be made from), the two runs (answered, zero_answers), the questions, the checklist, the reference screenshots to compare, and the rules. Build each run in a new empty Space from the prompt alone, test every checklist item, then call action=finish with run_id, isolation (separate_session or clean_room, whichever was really used), muse_version and results: for each run, every checklist id mapped to true or false. Ohhana computes the result, records it in the draft and returns passed, differences and a message in plain words for the owner. Do it yourself as part of making the template; do not ask the owner to open another chat or to score anything. Never report a run that did not happen.',
+    inputSchema: object(
+      {
+        action: { enum: ['start', 'finish'] },
+        template_id: text,
+        version: text,
+        run_id: text,
+        isolation: { enum: ['separate_session', 'clean_room'] },
+        muse_version: { ...text, maxLength: 40 },
+        results: object({ answered: { type: 'object' }, zero_answers: { type: 'object' } }, [
+          'answered',
+          'zero_answers',
+        ]),
+      },
+      ['action', 'template_id', 'version'],
+    ),
+    annotations: { ...annotations, readOnlyHint: false, idempotentHint: false },
+  },
+  {
     name: 'submit_template',
     description:
       'Submit an owned validated draft. Requires recipes:create and a claimed username. The submitted version goes to review and is not live until a human reviewer approves it: the result has status in_review, and share_url is null until a version of the template has been approved. An update to a template that is already live is reviewed too; its share_url keeps serving the approved version until then. Relay the returned message to the owner, and never give or construct a share link while share_url is null.',

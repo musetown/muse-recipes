@@ -1,6 +1,13 @@
 {
-  "latest": "2.0.11",
+  "latest": "2.0.12",
   "releases": [
+    {
+      "version": "2.0.12",
+      "sha256": "cbb5c9a6e512800e0f52b7f1489635fec72e84a235cb0711be545b2263989e2d",
+      "released_at": "2026-12-10",
+      "supports_formats": ["1.0.0"],
+      "summary": "Your Muse now tests your template by itself: it rebuilds your Space fresh, checks it and tells you how it went, with nothing for you to set up. New templates also get their own icon."
+    },
     {
       "version": "2.0.11",
       "sha256": "eee103d1216d44d193e5101fe1412cd0e0837f9ae71575262a8e7576a987848a",
