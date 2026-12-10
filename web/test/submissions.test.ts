@@ -377,6 +377,27 @@ describe('manage template page', () => {
       ),
     ).not.toContain('evil.example');
   });
+  it('uses the template’s icon as its thumbnail and beside its name: private while unapproved, public after', () => {
+    const priv = 'https://ohhana.ai/delivery/icon-ticket';
+    const pub = `/assets/templates/example/1.0.0/${'a'.repeat(32)}/assets/thumbs/icon-256.webp`;
+    const draft = { ...template, share_url: null, icon_url: priv };
+    expect(submissionsList([draft])).toContain(
+      `<span class="submission-thumb submission-icon"><img class="template-icon" src="${priv}" alt="" /></span>`,
+    );
+    expect(manageTemplate(draft)).toContain(
+      `<div class="title-line"><img class="template-icon" src="${priv}" alt="" /><h1>`,
+    );
+    const live = { ...template, share_url: shareUrl, icon_url: pub };
+    expect(submissionsList([live])).toContain(`class="template-icon" src="${pub}"`);
+    expect(manageTemplate(live)).toContain(`class="template-icon" src="${pub}"`);
+    // No icon, or one from anywhere else: the screenshot or the letter, as before.
+    for (const icon_url of [null, undefined, 'https://evil.example/i.png', '/delivery/x']) {
+      const html =
+        submissionsList([{ ...template, icon_url }]) + manageTemplate({ ...template, icon_url });
+      expect(html).not.toContain('template-icon');
+      expect(html).not.toContain('submission-icon');
+    }
+  });
   it('says In review, with no link promised, while a first submission waits for a reviewer', () => {
     const waiting = {
       ...template,

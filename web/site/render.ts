@@ -48,6 +48,15 @@ export function safeImage(url: string) {
     ? url
     : undefined;
 }
+/** The public, resized copy of an approved version's icon; nothing else is ever linked as one. */
+export const PUBLIC_ICON =
+  /^\/assets\/templates\/[a-z0-9-]+\/\d+\.\d+\.\d+\/[a-f0-9]{32}\/assets\/thumbs\/icon-256\.webp$/;
+/** A template's icon as a small square tile; a template without one shows nothing in its place. */
+function icon(r: Recipe, size: number) {
+  return r.icon_url && PUBLIC_ICON.test(r.icon_url)
+    ? `<img class="template-icon" src="${escape(r.icon_url)}" alt="" width="${size}" height="${size}" loading="lazy" />`
+    : '';
+}
 function visual(r: Recipe) {
   const shot = r.screenshots.find((shot) => safeImage(shot.url));
   if (!shot) return placeholder(r);
@@ -93,7 +102,7 @@ function author(r: Recipe, linked = false) {
 /** `compact` is the small home card: picture, title, creator. Ratings and downloads stay on /browse and the template page. */
 function card(entry: Entry, preview: boolean, compact = false) {
   const r = entry.recipe;
-  return `<article class="recipe-card" data-card="${escape(JSON.stringify(searchCard(entry)))}"><a class="card-link" href="/s/${escape(r.short_id)}" aria-label="Explore ${escape(r.title)}"><div class="card-visual">${visual(r)}</div><div class="card-body"><div class="card-heading"><h3>${escape(r.title)}</h3>${preview ? '<span class="pill">Preview</span>' : ''}</div></div></a><div class="card-meta">${author(r, true)}${compact ? '' : `<div class="card-stats"><span><span class="star" aria-hidden="true">☆</span> ${escape(ratings(r))}</span><span>${escape(downloads(r))}</span></div>`}</div></article>`;
+  return `<article class="recipe-card" data-card="${escape(JSON.stringify(searchCard(entry)))}"><a class="card-link" href="/s/${escape(r.short_id)}" aria-label="Explore ${escape(r.title)}"><div class="card-visual">${visual(r)}</div><div class="card-body"><div class="card-heading"><span class="card-title">${icon(r, 28)}<h3>${escape(r.title)}</h3></span>${preview ? '<span class="pill">Preview</span>' : ''}</div></div></a><div class="card-meta">${author(r, true)}${compact ? '' : `<div class="card-stats"><span><span class="star" aria-hidden="true">☆</span> ${escape(ratings(r))}</span><span>${escape(downloads(r))}</span></div>`}</div></article>`;
 }
 function promptBlock(text: string, title: string, start = false) {
   return promptBox({
@@ -144,7 +153,7 @@ function detail(r: Recipe, preview: boolean) {
   const about = briefSections(r);
   return `<div class="breadcrumb"><a href="/browse">← All templates</a><span>${escape(categories[r.category] ?? r.category)}</span></div>
     <section class="gallery" aria-label="Template screenshots">${shots.length ? `<div class="gallery-track" tabindex="0" aria-label="Screenshots; scroll to see more">${shots.map((shot, i) => `<figure id="screenshot-${i + 1}"><img src="${escape(shot.url)}" alt="${escape(shot.alt)}" width="${shotSize(shot).width}" height="${shotSize(shot).height}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} /><figcaption>${escape(shot.caption)}</figcaption></figure>`).join('')}</div>${shots.length > 1 ? `<nav class="gallery-links" aria-label="Choose screenshot">${shots.map((_, i) => `<a href="#screenshot-${i + 1}" aria-label="Screenshot ${i + 1}">${i + 1}</a>`).join('')}</nav>` : ''}` : placeholder(r)}</section>
-    <header class="detail-heading"><div><div class="title-line"><h1>${escape(r.title)}</h1>${preview ? '<span class="pill">Preview</span>' : ''}</div><p class="detail-byline">${author(r, true)}<span>Free to use. Credit ${escape(r.author.display_name)}.</span></p><p class="detail-description">${escape(r.description)}</p><div class="detail-stats"><a href="#reviews"><span class="star" aria-hidden="true">☆</span> <span id="heading-rating">${escape(ratings(r))}</span> · 0 reviews</a><span>${escape(downloads(r))}</span><span>${r.installs} installs</span></div></div><div class="use-action"><a class="button" href="#master-prompt">Use this template <span aria-hidden="true">↗</span></a></div></header>
+    <header class="detail-heading"><div><div class="title-line">${icon(r, 56)}<h1>${escape(r.title)}</h1>${preview ? '<span class="pill">Preview</span>' : ''}</div><p class="detail-byline">${author(r, true)}<span>Free to use. Credit ${escape(r.author.display_name)}.</span></p><p class="detail-description">${escape(r.description)}</p><div class="detail-stats"><a href="#reviews"><span class="star" aria-hidden="true">☆</span> <span id="heading-rating">${escape(ratings(r))}</span> · 0 reviews</a><span>${escape(downloads(r))}</span><span>${r.installs} installs</span></div></div><div class="use-action"><a class="button" href="#master-prompt">Use this template <span aria-hidden="true">↗</span></a></div></header>
     ${preview ? '<p class="notice">Preview template · Real screenshots and fresh-paste verification are pending.</p>' : ''}
     ${r.listed === false ? '<p class="notice">Unlisted · shared by link. Not yet reviewed for listing on Ohhana.</p>' : ''}
     ${r.status === 'deprecated' ? '<p class="notice">This template is no longer maintained. Existing copies remain available.</p>' : ''}

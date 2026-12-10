@@ -1,4 +1,4 @@
-import { escape as e } from '../site/render';
+import { escape as e, PUBLIC_ICON } from '../site/render';
 import { briefParts, briefSections, missingBrief, type Brief } from '../site/about';
 import { promptBox } from '../site/prompt';
 
@@ -10,6 +10,7 @@ export interface Version {
   /** This version's own images: public thumbnails once it is live, else short-lived private links. */
   screenshots?: { url: string; alt: string }[];
   cover_url?: string | null;
+  icon_url?: string | null;
   validation?: { status: string; findings: { rule: string; message: string; severity: string }[] };
 }
 export interface Feedback {
@@ -33,6 +34,8 @@ export interface Template {
   /** Always the server's link. Never built here, so the link scheme has one owner. */
   share_url?: string | null;
   thumbnail_url?: string | null;
+  /** The template's icon, when it has one. */
+  icon_url?: string | null;
   /** Public 400px thumbnails of the live version's screenshots; empty when nothing is live. */
   screenshots?: { url: string; alt: string }[];
   current_version: string | null;
@@ -90,15 +93,27 @@ const PUBLIC_THUMB =
 /** A short-lived private link from our own origin, for a template with nothing live. */
 const PRIVATE_IMAGE = /^https:\/\/[a-z0-9.-]+\/delivery\/[A-Za-z0-9._-]+$/;
 /**
+ * The template's icon: the public copy once a version is approved, else the owner's
+ * private link (never lazy: it expires). Nothing when the template has none.
+ */
+const icon = (t: Template) =>
+  t.icon_url && PUBLIC_ICON.test(t.icon_url)
+    ? `<img class="template-icon" src="${e(t.icon_url)}" alt="" width="256" height="256" loading="lazy" />`
+    : t.icon_url && PRIVATE_IMAGE.test(t.icon_url)
+      ? `<img class="template-icon" src="${e(t.icon_url)}" alt="" />`
+      : '';
+/**
  * The public 400px thumbnail the API derives, or its private link for a template
  * that is not live (never lazy: the link expires). Anything else gets the placeholder.
  */
 const thumbnail = (t: Template) =>
-  t.thumbnail_url && PUBLIC_THUMB.test(t.thumbnail_url)
-    ? `<img src="${e(t.thumbnail_url)}" alt="" width="400" height="866" loading="lazy" />`
-    : t.thumbnail_url && PRIVATE_IMAGE.test(t.thumbnail_url)
-      ? `<img src="${e(t.thumbnail_url)}" alt="" />`
-      : `<span class="submission-initial" aria-hidden="true">${e(t.title.trim().charAt(0).toUpperCase())}</span>`;
+  icon(t)
+    ? icon(t)
+    : t.thumbnail_url && PUBLIC_THUMB.test(t.thumbnail_url)
+      ? `<img src="${e(t.thumbnail_url)}" alt="" width="400" height="866" loading="lazy" />`
+      : t.thumbnail_url && PRIVATE_IMAGE.test(t.thumbnail_url)
+        ? `<img src="${e(t.thumbnail_url)}" alt="" />`
+        : `<span class="submission-initial" aria-hidden="true">${e(t.title.trim().charAt(0).toUpperCase())}</span>`;
 const open = (t: Template) => !t.locked && !['deprecated', 'removed'].includes(t.status);
 
 /**
@@ -155,7 +170,7 @@ export function submissionsList(templates: Template[]): string {
   const rows = templates
     .map(
       (t) =>
-        `<li><a class="submission" href="${e(manageUrl(t.slug))}"><span class="submission-thumb">${thumbnail(t)}</span><span class="submission-body"><span class="submission-name"><strong>${e(t.title)}</strong>${pills(t)}</span>${t.description ? `<span class="submission-description">${e(t.description)}</span>` : ''}<span class="micro">${t.current_version ? `v${e(t.current_version)} · ` : ''}${counts(t)}</span></span><span class="submission-open" aria-hidden="true">→</span></a></li>`,
+        `<li><a class="submission" href="${e(manageUrl(t.slug))}"><span class="submission-thumb${icon(t) ? ' submission-icon' : ''}">${thumbnail(t)}</span><span class="submission-body"><span class="submission-name"><strong>${e(t.title)}</strong>${pills(t)}</span>${t.description ? `<span class="submission-description">${e(t.description)}</span>` : ''}<span class="micro">${t.current_version ? `v${e(t.current_version)} · ` : ''}${counts(t)}</span></span><span class="submission-open" aria-hidden="true">→</span></a></li>`,
     )
     .join('');
   return `<section class="submissions" aria-labelledby="submissions-title"><h2 id="submissions-title">Your submissions</h2>${templates.length ? `<ul class="submission-list">${rows}</ul>` : '<div class="empty-account"><p>No submissions yet.</p><p class="micro">Templates you create with Muse appear here with their status and feedback. <a href="/create">Create your first template</a>.</p></div>'}</section>`;
@@ -333,7 +348,7 @@ export function manageTemplate(t: Template, detail?: Detail): string {
     ...t.versions.flatMap((v, j) => (submittable(t, v) ? [submitDialog(t, v, j)] : [])),
   ].join('');
   return `<article class="manage"><a class="back-link" href="/account">← Your submitted templates</a>
-    <header class="manage-heading"><div class="title-line"><h1>${e(t.title)}</h1>${pills(t)}</div>${tagline ? `<p class="manage-tagline">${e(tagline)}</p>` : ''}${note ? `<p class="visibility-note">${e(note)}</p>` : ''}${t.locked ? '<p class="visibility-note">Uploads locked after two rejections. Contact support to appeal.</p>' : ''}</header>
+    <header class="manage-heading"><div class="title-line">${icon(t)}<h1>${e(t.title)}</h1>${pills(t)}</div>${tagline ? `<p class="manage-tagline">${e(tagline)}</p>` : ''}${note ? `<p class="visibility-note">${e(note)}</p>` : ''}${t.locked ? '<p class="visibility-note">Uploads locked after two rejections. Contact support to appeal.</p>' : ''}</header>
     ${feedback(t)}
     <section class="manage-gallery" id="manage-gallery" aria-label="Screenshots" aria-live="polite" data-keep="gallery">${gallery(t, shownVersion, hasOwn || !detail ? undefined : detail.screenshots)}</section>
     <div class="manage-layout"><div class="manage-main">

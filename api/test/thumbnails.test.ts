@@ -38,6 +38,53 @@ describe('thumbnail worker', () => {
     ])
       expect(thumbnailKeys(path)).toEqual([]);
   });
+  it('makes one public copy of an approved icon, and none for a draft, a cover or its own output', async () => {
+    const icon = `assets/templates/example/1.0.0/${'a'.repeat(32)}/assets/icon.png`;
+    const target = `assets/templates/example/1.0.0/${'a'.repeat(32)}/assets/thumbs/icon-256.webp`;
+    expect(thumbnailKeys(icon)).toEqual([{ width: 256, key: target }]);
+    expect(thumbnailKeys(icon.replace('.png', '.webp'))).toEqual([{ width: 256, key: target }]);
+    for (const path of [
+      'drafts/creator/example/1.0.0/assets/icon.png',
+      'assets/templates/example/1.0.0/assets/icon.png',
+      icon.replace('icon.png', 'cover.png'),
+      icon.replace('icon.png', 'logo.png'),
+      icon.replace('icon.png', 'icon.svg'),
+      target,
+    ])
+      expect(thumbnailKeys(path)).toEqual([]);
+    const bytes = await sharp({
+      create: { width: 512, height: 512, channels: 4, background: '#c33' },
+    })
+      .png()
+      .toBuffer();
+    const send = vi.fn().mockImplementation((command) =>
+      Promise.resolve(
+        command instanceof GetObjectCommand
+          ? {
+              ContentLength: bytes.length,
+              Body: Readable.from([bytes]),
+              ContentType: 'image/png',
+            }
+          : {},
+      ),
+    );
+    const run = createThumbnailHandler({ send } as unknown as S3Client, 'test-bucket', vi.fn());
+    await run(event(icon, bytes.length), context);
+    const writes = send.mock.calls
+      .map(([command]) => command as unknown)
+      .filter((command): command is PutObjectCommand => command instanceof PutObjectCommand);
+    expect(writes).toHaveLength(1);
+    expect(writes[0]!.input).toMatchObject({ Key: target, ContentType: 'image/webp' });
+    expect(await sharp(writes[0]!.input.Body as Buffer).metadata()).toMatchObject({
+      format: 'webp',
+      width: 256,
+      height: 256,
+    });
+    // A draft's icon is never read, let alone copied.
+    send.mockClear();
+    await run(event('drafts/creator/example/1.0.0/assets/icon.png', bytes.length), context);
+    expect(send).not.toHaveBeenCalled();
+  });
   it('preserves aspect ratio, generates real WebP at 400/800, strips metadata and does not upscale', async () => {
     for (const image of await resize(await png(), 'image/png')) {
       expect(await sharp(image.bytes).metadata()).toMatchObject({

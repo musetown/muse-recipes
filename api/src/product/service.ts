@@ -722,11 +722,28 @@ export class Products {
         alt: coverAsset.alt,
       };
     }
+    // The icon, private the same way until the version is approved.
+    const iconAsset = report.manifest?.assets.icon;
+    let icon: { url: string; alt: string } | null = null;
+    if (iconAsset && files[iconAsset.path]) {
+      await this.assets.write(
+        `${privatePrefix}${iconAsset.path}`,
+        files[iconAsset.path]!,
+        mime(iconAsset.path),
+      );
+      icon = {
+        url: delivery
+          ? await delivery(iconAsset.path)
+          : await this.assets.download(`${privatePrefix}${iconAsset.path}`),
+        alt: iconAsset.alt,
+      };
+    }
     return {
       slug,
       version,
       status: row.status,
       cover,
+      icon,
       moderation: row.moderation ?? null,
       validation: row.validation,
       manifest: report.manifest,

@@ -55,6 +55,7 @@ export function fixture(): Snapshot {
           spec: m.spec,
           slots: m.slots,
           brief: briefOf(m),
+          icon_url: null,
           screenshots: [],
           changelog: m.changelog,
           compatibility: m.compatibility,

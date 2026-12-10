@@ -25,6 +25,7 @@ export function discoveryView(recipe: Awaited<ReturnType<Catalog['get']>>) {
     template_format_version,
     license,
     brief,
+    icon_url,
   } = recipe;
   return {
     id,
@@ -50,6 +51,7 @@ export function discoveryView(recipe: Awaited<ReturnType<Catalog['get']>>) {
     template_format_version,
     license,
     brief: brief ?? null,
+    icon_url: icon_url ?? null,
     slots: recipe.slots.map(({ label, required, prompt_question }) => ({
       label,
       required,
