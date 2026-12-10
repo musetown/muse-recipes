@@ -1,6 +1,13 @@
 {
-  "latest": "2.0.4",
+  "latest": "2.0.5",
   "releases": [
+    {
+      "version": "2.0.5",
+      "sha256": "1031f1e70122860bebc49bf9ab20aef50ea6acc20148310b01f2f2380c8cd176",
+      "released_at": "2026-12-10",
+      "supports_formats": ["1.0.0"],
+      "summary": "Fixes one line that still said an account is only for publishing. Browsing needs no account; using a template needs one Google sign-in; publishing needs the sign-in and a username."
+    },
     {
       "version": "2.0.4",
       "sha256": "1510b8b9bc43abd56c6efa8f3cfa65fa854ae34fb3065ea9fe4cbcdee41d1bab",

@@ -2,6 +2,11 @@
 
 Newest first. The first bullet of each entry is the one line shown to owners when their skill updates.
 
+## 2.0.5 — 2026-12-10
+
+- Fixes one line that still said an account is only for publishing. Browsing needs no account; using a template needs one Google sign-in; publishing needs the sign-in and a username.
+- *Pick the mode* said "Account: only for publishing", contradicting *Who it is for* and *Account and username*. It now matches them. No other change.
+
 ## 2.0.4 — 2026-12-10
 
 - Smoother first run: the skill opens with what Ohhana is, who it is for and what it never does, then setup. Using a template now needs one Google sign-in. Every template can be used and remixed by the community, with credit to its creator. Screenshots default to a cropped phone view.

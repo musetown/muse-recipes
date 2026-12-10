@@ -2,7 +2,7 @@
 name: ohhana-templates
 description: Turn a fine-tuned Muse Space into an Ohhana template that another Muse can rebuild faithfully for a different owner, or install, customise and keep an Ohhana template up to date. Use for "share/publish my Space as a template", "use/install this template", a pasted Ohhana prompt, or an update check.
 metadata:
-  version: 2.0.4
+  version: 2.0.5
 ---
 
 # Ohhana templates
@@ -47,7 +47,7 @@ The owner usually arrives with one of these one-line prompts:
 
 Ohhana is the brand. The wire names (`recipe:`, `.mrec`, `muse-recipe`, `muse_account_id`) below are format identifiers from before the rename: keep them as written.
 
-Skill version 2.0.4. Template format 1.0. A copy is embedded in every `.mrec` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
+Skill version 2.0.5. Template format 1.0. A copy is embedded in every `.mrec` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
 
 ### First-time creator flow
 
@@ -86,7 +86,7 @@ Every part of a built Space belongs to exactly one layer. Classify everything th
 
 - **Creator mode**: "turn my Space into a template", "publish/share this", "help me create my first Space template". A first-time owner follows the *first-time creator flow* in *Getting started*; otherwise read *Creator mode*.
 - **Installer mode**: "use/install this template", "help me find a Muse Space template", a pasted Ohhana prompt, "check my templates for updates". Read *Installer mode*.
-- **Account**: only for publishing. Read *Account and username*.
+- **Account**: browsing needs none. Using a template needs one Google sign-in; publishing needs the sign-in and a username. Read *Account and username*.
 
 Words used below: the **owner** is the person you work for. The **author** is the owner of the source Space, in creator mode. The **manifest** is `manifest.json`.
 
