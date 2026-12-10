@@ -11,8 +11,9 @@ describe('static public pages', () => {
       const html = renderPage(path, snapshot);
       expect(html).toContain('<h1>');
       expect(html).toContain('<main id="main">');
-      expect(html).toContain(`property="og:url" content="https://ohhana.ai${path}"`);
-      expect(html).toContain(`rel="canonical" href="https://ohhana.ai${path}"`);
+      const canonical = path === '/upload' ? '/create' : path;
+      expect(html).toContain(`property="og:url" content="https://ohhana.ai${canonical}"`);
+      expect(html).toContain(`rel="canonical" href="https://ohhana.ai${canonical}"`);
       const title = /<title>(.*?)<\/title>/.exec(html)?.[1];
       expect(html).toContain(`property="og:title" content="${title}"`);
       expect(html).toContain('property="og:description"');
@@ -146,7 +147,7 @@ describe('M4B community marketplace', () => {
     }
     expect(home).toContain('Find Space templates for Muse, built by the community.');
     expect(home).toContain('<a class="button secondary" href="/browse">Browse more templates</a>');
-    expect(home).toContain('<a class="button" href="/upload">Get started</a>');
+    expect(home).toContain('<a class="button" href="/create">Get started</a>');
     expect(home.indexOf('Browse more templates')).toBeLessThan(home.indexOf('Get started'));
     expect(home).not.toContain(contributePrompt);
     expect(browse).toContain('All templates');
@@ -183,23 +184,39 @@ describe('M4B community marketplace', () => {
   });
 });
 
-describe('contribution and honest discovery', () => {
-  it('puts the short share prompt on Contribute (not home), without a Google sign-in hero', () => {
+describe('Create, not Contribute', () => {
+  it('names the section Create everywhere and serves it at /create, with /upload kept as the same page', () => {
+    const create = renderPage('/create', snapshot);
+    const upload = renderPage('/create', snapshot);
+    for (const path of [...routes(snapshot), '/account', '/submissions'])
+      expect(renderPage(path, snapshot).replace(/<[^>]*>/g, ' ')).not.toMatch(/contribut/i);
+    for (const html of [create, upload]) {
+      expect(html).toContain('<a href="/create" aria-current="page">Create</a>');
+      expect(html).toContain('Create a template');
+      expect(html).toContain('rel="canonical" href="https://ohhana.ai/create"');
+    }
+    expect(upload.replace(/\/upload/g, '')).toBe(create.replace(/\/create(?!")/g, ''));
+    expect(renderPage('/', snapshot)).not.toContain('href="/upload"');
+  });
+});
+
+describe('creation and honest discovery', () => {
+  it('puts the short share prompt on Create (not home), without a Google sign-in hero', () => {
     expect(contributePrompt).toBe(
       'Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me create my first Space template.',
     );
     expect(contributePrompt).not.toContain('\n');
-    const upload = renderPage('/upload', snapshot);
+    const upload = renderPage('/create', snapshot);
     expect(upload).toContain(`data-prompt="${escape(contributePrompt)}"`);
     expect(upload).toContain(`<pre id="contribute-prompt" tabindex="0"`);
     expect(upload).toContain('data-copy="contribute-prompt"');
     expect(renderPage('/', snapshot)).not.toContain('data-copy="contribute-prompt"');
-    for (const path of ['/', '/upload'])
+    for (const path of ['/', '/create'])
       expect(renderPage(path, snapshot)).not.toMatch(/Continue with Google|Sign in|Log in/);
   });
-  it('makes the prompt the only path on Contribute: no manual upload, no account workspace', () => {
-    const contribution = renderPage('/upload', snapshot);
-    expect(contribution).toContain('Share your best Spaces');
+  it('makes the prompt the only path on Create: no manual upload, no account workspace', () => {
+    const contribution = renderPage('/create', snapshot);
+    expect(contribution).toContain('Create a template<br /> from a Space you love.');
     expect(contribution).not.toMatch(
       /manual-upload|Already have a template file|data-product=|product-content|claim-username|Choose your username|\.mrec/i,
     );
@@ -207,12 +224,12 @@ describe('contribution and honest discovery', () => {
   it('renders an empty live catalog honestly: no cards, no motion, no browse-more, a way to share the first', () => {
     const html = renderPage('/', { source: 'api', entries: [] });
     expect(html).toContain('No templates published yet.');
-    expect(html).toContain('<a href="/upload">Share the first one</a>');
+    expect(html).toContain('<a href="/create">Create the first one</a>');
     expect(html).not.toMatch(
       /class="recipe-card"|class="showcase-track"|data-marquee|Browse more templates|Apartment Gym|\d+ downloads/,
     );
     expect(html).toContain('Find Space templates for Muse, built by the community.');
-    expect(html).toContain('href="/upload">Get started</a>');
+    expect(html).toContain('href="/create">Get started</a>');
   });
   it('moves the showcase only when there are enough real templates, never padding or repeating in markup', () => {
     const make = (n: number) => {

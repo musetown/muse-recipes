@@ -195,7 +195,7 @@ Onboarding prompt (exact text on /start — identical for everyone, no secrets, 
 
 > Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me find a Muse Space template.
 
-The contribute prompt (`/upload`, home share block, the skill's "Share prompt:" line) follows the same shape and starts the skill's first-time creator flow:
+The create prompt (the Create page at `/create`, with `/upload` kept as the same page; the skill's "Share prompt:" line) follows the same shape and starts the skill's first-time creator flow:
 
 > Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me create my first Space template.
 
@@ -635,3 +635,7 @@ M4C validation includes empty/single/populated catalog behavior, exact prompt co
 - Six alarms continue to implement the five §3.10 conditions. The fifth application Lambda (thumbnails) joins the project-only throttle sum. All retain regional SNS actions and 30-day logs. Production subscription confirmation and alarm triggering are not tested in this task.
 - GitHub main-only OIDC deployment uses direct, scoped CloudFormation calls for three stacks and the existing bootstrap execution roles, with project-prefixed bootstrap assets. No shared bootstrap deploy-role assumption. Existing execution-role authority remains an operator trust boundary. Build precedes stack/site deployment; each stack deploys separately. See `scripts/README.md` for initial role installation, variables, preserved settings and exact order.
 - Status reports live browser probes with unknown/degraded states and explicit authentication/write limitations. Takedown contact is an address only. The product smoke is dry by default and requires real human sign-ins, reviews and Muse application gates; it must not be run against production during M7 implementation.
+
+### Create, not Contribute (Yash, 2026-12-10)
+
+The section where people make templates is called **Create** in every user-facing place: nav "Create", the page hero "Create a template from a Space you love.", the home section "Create your own template." with "Get started", account "Create a template", and submissions "Create a new version with Muse". The page lives at `/create`. `/upload` still serves the same page with canonical `/create`, so old links keep working. MCP, OAuth and API routes are unchanged. `create` is a reserved username. Code identifiers such as `contributePrompt` and `.contribute-hero` keep their names for now. They are not user-facing, and other branches are editing those files.

@@ -117,12 +117,12 @@ function showcase(snapshot: Snapshot) {
     .sort((a, b) => a.ranks.popular - b.ranks.popular)
     .slice(0, SHOWCASE_LIMIT);
   if (!entries.length)
-    return `<div class="showcase-empty"><p class="showcase-empty-title">No templates published yet.</p><p>Templates appear here as people share them. <a href="/upload">Share the first one</a>.</p></div>`;
+    return `<div class="showcase-empty"><p class="showcase-empty-title">No templates published yet.</p><p>Templates appear here as people create them. <a href="/create">Create the first one</a>.</p></div>`;
   const motion = entries.length >= MARQUEE_MIN;
   return `<div class="showcase${motion ? '' : ' showcase-few'}"><div id="showcase-track" class="showcase-track" ${motion ? 'data-marquee' : ''} tabindex="0" role="region" aria-label="Community templates">${entries.map((entry) => card(entry, preview)).join('')}</div></div><div class="showcase-more"><a class="button secondary" href="/browse">Browse more templates</a>${motion ? '<button class="showcase-pause" type="button" data-marquee-toggle aria-controls="showcase-track" aria-pressed="false" hidden><span class="sr-only">Pause moving templates</span><svg aria-hidden="true" viewBox="0 0 16 16"><path class="icon-pause" d="M5.5 3.5v9M10.5 3.5v9"/><path class="icon-play" d="M5 3.2v9.6L13 8z"/></svg></button>' : ''}</div>`;
 }
 function home(snapshot: Snapshot) {
-  return `<section class="home-find"><div class="home-intro"><h1>Find Space templates for Muse, built by the community.</h1><p class="hero-description">Pick one and your Muse rebuilds it for you, customized to how you use it.</p></div>${showcase(snapshot)}</section><section class="home-create" aria-labelledby="home-create-title"><h2 id="home-create-title">Create your own template.</h2><p class="hero-description">Turn a Space you love into a template and share it with others.</p><a class="button" href="/upload">Get started</a></section>`;
+  return `<section class="home-find"><div class="home-intro"><h1>Find Space templates for Muse, built by the community.</h1><p class="hero-description">Pick one and your Muse rebuilds it for you, customized to how you use it.</p></div>${showcase(snapshot)}</section><section class="home-create" aria-labelledby="home-create-title"><h2 id="home-create-title">Create your own template.</h2><p class="hero-description">Turn a Space you love into a template and share it with others.</p><a class="button" href="/create">Get started</a></section>`;
 }
 function browse(snapshot: Snapshot) {
   const search = `<div class="search" role="search"><label class="sr-only" for="recipe-search">Search templates</label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="recipe-search" type="search" name="q" placeholder="Search templates" autocomplete="off" aria-controls="recipe-grid" /><kbd aria-hidden="true">/</kbd></div>`;
@@ -199,7 +199,7 @@ function detail(r: Recipe, preview: boolean) {
     <aside class="recipe-aside"><h2>Template information</h2><dl><div><dt>Created by</dt><dd>${author(r, true)}</dd></div><div><dt>Version</dt><dd>${escape(r.version)}</dd></div><div><dt>Updated</dt><dd>${escape(date(r.updated_at))}</dd></div><div><dt>Category</dt><dd>${escape(categories[r.category] ?? r.category)}</dd></div><div><dt>Compatibility</dt><dd>Muse ${escape(r.compatibility.muse_min_version)}+</dd></div><div><dt>License</dt><dd>${escape(r.license)}</dd></div></dl><p>Your copy starts empty. Your personal details stay in your Space.</p><a href="/report?template=${encodeURIComponent(r.slug)}">Report this template</a></aside></div>`;
 }
 function start() {
-  return `<div class="start-page"><header class="page-heading"><h1>Connect Muse</h1><p>Connect to Ohhana to browse, use, and upload templates.</p></header>${promptBlock(onboarding, 'Connect to Ohhana', true)}<p class="already">Already connected? <a href="/browse">Browse templates</a></p></div>`;
+  return `<div class="start-page"><header class="page-heading"><h1>Connect Muse</h1><p>Connect to Ohhana to browse, use, and create templates.</p></header>${promptBlock(onboarding, 'Connect to Ohhana', true)}<p class="already">Already connected? <a href="/browse">Browse templates</a></p></div>`;
 }
 function status(snapshot: Snapshot) {
   return `<div class="start-page"><header class="page-heading"><h1>Service Status</h1><p class="lede">Checks run from your browser when you open this page.</p>${snapshot.source === 'preview' ? '<p class="notice">Local preview · checks describe this origin, not production.</p>' : ''}</header><p id="status-summary" role="status" aria-live="polite">Live checks have not run yet.</p><section id="service-checks" class="health-list" aria-label="Service availability">${['Template catalog', 'Sign-in discovery', 'Muse connection'].map((name) => `<div><h2>${name}</h2><p>Not checked yet</p></div>`).join('')}</section><button id="refresh-status" type="button">Check again</button><noscript><p>JavaScript is required for live checks. Service health is unknown.</p></noscript><section class="detail-section"><h2>What these checks tell you</h2><p>These checks read the catalog, sign-in discovery metadata, and the Muse connection handshake. They do not sign in to Google, publish a template, or verify installs and updates. A successful check is not a guarantee that every feature is working.</p></section><p><a href="/report">Report an issue</a></p></div>`;
@@ -210,6 +210,7 @@ export function routes(snapshot: Snapshot): string[] {
     '/browse',
     '/start',
     '/status',
+    '/create',
     '/upload',
     '/account',
     '/submissions',
@@ -249,7 +250,15 @@ export function renderPage(
       ? legalPage(path)
       : snapshot.creator
         ? creatorProfile(snapshot)
-        : ['/upload', '/account', '/submissions', '/report', '/review', '/admin'].includes(path)
+        : [
+              '/create',
+              '/upload',
+              '/account',
+              '/submissions',
+              '/report',
+              '/review',
+              '/admin',
+            ].includes(path)
           ? productShell(path)
           : recipe
             ? detail(recipe, snapshot.source === 'preview')
@@ -263,7 +272,9 @@ export function renderPage(
                     ? status(snapshot)
                     : NOT_FOUND_BODY;
   const notFound = body === NOT_FOUND_BODY;
+  // /upload is the old address of the Create page: same page, one canonical URL.
+  const canonical = path === '/upload' ? '/create' : path;
   const image =
     (recipe?.screenshots[0] && safeImage(recipe.screenshots[0].url)) || '/brand/og-image.png';
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${escape(title)}</title><meta name="description" content="${escape(description)}" /><link rel="canonical" href="https://ohhana.ai${escape(path)}" /><meta property="og:type" content="website" /><meta property="og:site_name" content="${title}" /><meta property="og:title" content="${escape(title)}" /><meta property="og:description" content="${escape(description)}" /><meta property="og:url" content="https://ohhana.ai${escape(path)}" />${image ? `<meta property="og:image" content="https://ohhana.ai${escape(image)}" /><meta property="og:image:alt" content="${escape(recipe?.screenshots[0]?.alt ?? title)}" />` : ''}${snapshot.source === 'preview' || notFound ? '<meta name="robots" content="noindex" />' : ''}<meta name="color-scheme" content="light" /><link rel="manifest" href="/site.webmanifest" /><link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="icon" href="/favicon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin />${assets}</head><body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="/" aria-label="Ohhana home" title="${title}"><img src="/brand/ohhana.svg" alt="Ohhana" width="132" height="29" /></a><nav aria-label="Main navigation"><a href="/browse" ${path === '/browse' ? 'aria-current="page"' : ''}>Browse</a><a href="/upload" ${path === '/upload' ? 'aria-current="page"' : ''}>Contribute</a><details class="account-menu"><summary>Account</summary><div><a href="/account" ${path === '/account' ? 'aria-current="page"' : ''}>Your Account</a><a href="/submissions" ${path === '/submissions' ? 'aria-current="page"' : ''}>Submissions</a></div></details></nav></header><main id="main">${body}</main><footer class="site-footer"><div class="footer-about"><img class="footer-mark" src="/brand/mark.svg" alt="Ohhana" width="28" height="28" /><p>Community driven project, not affiliated with Meta.</p><small>Muse is a trademark of Meta.</small></div><div class="footer-links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/start">Connect Muse</a><a href="/report">Report an issue</a><a href="/status">${snapshot.source === 'preview' ? 'Preview · Service status' : 'Service status'}</a></div></footer></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${escape(title)}</title><meta name="description" content="${escape(description)}" /><link rel="canonical" href="https://ohhana.ai${escape(canonical)}" /><meta property="og:type" content="website" /><meta property="og:site_name" content="${title}" /><meta property="og:title" content="${escape(title)}" /><meta property="og:description" content="${escape(description)}" /><meta property="og:url" content="https://ohhana.ai${escape(canonical)}" />${image ? `<meta property="og:image" content="https://ohhana.ai${escape(image)}" /><meta property="og:image:alt" content="${escape(recipe?.screenshots[0]?.alt ?? title)}" />` : ''}${snapshot.source === 'preview' || notFound ? '<meta name="robots" content="noindex" />' : ''}<meta name="color-scheme" content="light" /><link rel="manifest" href="/site.webmanifest" /><link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="icon" href="/favicon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin />${assets}</head><body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="/" aria-label="Ohhana home" title="${title}"><img src="/brand/ohhana.svg" alt="Ohhana" width="132" height="29" /></a><nav aria-label="Main navigation"><a href="/browse" ${path === '/browse' ? 'aria-current="page"' : ''}>Browse</a><a href="/create" ${['/create', '/upload'].includes(path) ? 'aria-current="page"' : ''}>Create</a><details class="account-menu"><summary>Account</summary><div><a href="/account" ${path === '/account' ? 'aria-current="page"' : ''}>Your Account</a><a href="/submissions" ${path === '/submissions' ? 'aria-current="page"' : ''}>Submissions</a></div></details></nav></header><main id="main">${body}</main><footer class="site-footer"><div class="footer-about"><img class="footer-mark" src="/brand/mark.svg" alt="Ohhana" width="28" height="28" /><p>Community driven project, not affiliated with Meta.</p><small>Muse is a trademark of Meta.</small></div><div class="footer-links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/start">Connect Muse</a><a href="/report">Report an issue</a><a href="/status">${snapshot.source === 'preview' ? 'Preview · Service status' : 'Service status'}</a></div></footer></body></html>`;
 }
