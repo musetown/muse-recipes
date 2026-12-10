@@ -229,7 +229,7 @@ describe('creation and honest discovery', () => {
   });
   it('makes the prompt the only path on Create: no manual upload, no account workspace', () => {
     const contribution = renderPage('/create', snapshot);
-    expect(contribution).toContain('Create a template<br /> from a Space you love.');
+    expect(contribution).toContain('Create a template<br /> from your Space.');
     expect(contribution).not.toMatch(
       /manual-upload|Already have a template file|data-product=|product-content|claim-username|Choose your username|\.mrec/i,
     );
