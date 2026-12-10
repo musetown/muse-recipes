@@ -191,7 +191,7 @@ Step-by-step flow: (1) user visits `/start` (from a template page's "Use this te
 
 Draft onboarding prompt (exact text on /start — identical for everyone, no secrets, no per-user token, printable/linkable):
 
-> Connect to Muse Recipes so I can browse, install, and update Space templates.
+> Connect to Ohhana so I can browse, install, and update Space templates.
 > MCP server: `https://muse-recipes.com/mcp`
 > Connect to it now using OAuth sign-in (Google), then confirm who I'm signed in as, and tell me what template commands I can use.
 

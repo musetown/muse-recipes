@@ -81,7 +81,18 @@ describe('www redirect function', () => {
   });
 
   it('rewrites both slash variants, including account and review pages', () => {
-    for (const path of ['/start', '/status', '/upload', '/account', '/review']) {
+    for (const path of [
+      '/start',
+      '/status',
+      '/upload',
+      '/account',
+      '/submissions',
+      '/report',
+      '/review',
+      '/admin',
+      '/privacy',
+      '/terms',
+    ]) {
       for (const suffix of ['', '/'])
         expect(handler({ request: request('muse-recipes.com', path + suffix) })).toMatchObject({
           uri: path + '/index.html',

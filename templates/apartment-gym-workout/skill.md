@@ -203,7 +203,7 @@ Report the score as it is. A template may say "Verified reproduction — fidelit
 - [ ] Starts empty, confirmed in the fresh build.
 - [ ] The author has read `recipe.md` and agrees it contains nothing personal.
 
-Then upload: through the Muse Recipes connection (`upload_template`, or `update_template` for a new version of your own template), or hand the author the `.mrec` for the website. Tell the author the status, and that they can check it at any time with `my_templates`.
+Then upload: through the Ohhana connection (`upload_template`, or `update_template` for a new version of your own template), or hand the author the `.mrec` for the website. Tell the author the status, and that they can check it at any time with `my_templates`.
 
 ---
 
@@ -277,7 +277,7 @@ When the owner wants to change a slot value later, change it in the install reco
 
 ### 8. Connected install and update protocol
 
-Use these tools only through the owner's authenticated Muse Recipes connection. Slot answers are private to that account; never put them into a public bundle, screenshot, review, or shared log. Keep logged progress, stored Space data, open-choice answers and personalisations in the owner's Space, outside the template.
+Use these tools only through the owner's authenticated Ohhana connection. Slot answers are private to that account; never put them into a public bundle, screenshot, review, or shared log. Keep logged progress, stored Space data, open-choice answers and personalisations in the owner's Space, outside the template.
 
 - After the interview, call `use_template({slug, slot_values})`. This creates one install record and returns the template, but does not claim that a Space was built. Build and verify it, then call `use_template({slug, action:"complete", applied:true})`. Repeating the install does not add another use. A pasted prompt alone does not register an install; offer to connect it when the owner wants updates.
 - To change saved answers later, call `use_template({slug, action:"slots", slot_values})` with only the changed declared slot IDs, and apply those changes in the Space. Keep other answers and personalisations intact.

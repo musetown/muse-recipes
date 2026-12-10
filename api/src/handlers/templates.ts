@@ -70,7 +70,10 @@ export function createApiHandler(deps: Deps) {
           body,
         };
       }
-      if (/^\/api\/(account|uploads|my|review|engagement)(\/|$)/.test(path) && deps.products) {
+      if (
+        /^\/api\/(account|uploads|my|review|admin|reports|engagement)(\/|$)/.test(path) &&
+        deps.products
+      ) {
         return json(
           (status = 200),
           context.awsRequestId,

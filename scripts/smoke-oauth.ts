@@ -47,7 +47,7 @@ export async function signIn(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        client_name: `Muse Recipes conductor smoke (${label})`,
+        client_name: `Ohhana conductor smoke (${label})`,
         redirect_uris: [redirect],
         token_endpoint_auth_method: 'none',
         grant_types: ['authorization_code', 'refresh_token'],
