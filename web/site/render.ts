@@ -123,12 +123,12 @@ function showcase(snapshot: Snapshot) {
     .sort((a, b) => a.ranks.popular - b.ranks.popular)
     .slice(0, SHOWCASE_LIMIT);
   if (!entries.length)
-    return `<div class="showcase-empty"><p class="showcase-empty-title">No templates published yet.</p><p>Templates appear here as people create them. <a href="/create">Create the first one</a>.</p></div>`;
+    return `<div class="showcase-empty"><p class="showcase-empty-title">No templates yet.</p><p><a href="/create">Create the first one</a>.</p></div>`;
   const motion = entries.length >= MARQUEE_MIN;
   return `<div class="showcase${motion ? '' : ' showcase-few'}"><div id="showcase-track" class="showcase-track" ${motion ? 'data-marquee' : ''} tabindex="0" role="region" aria-label="Community templates">${entries.map((entry) => card(entry, preview)).join('')}</div></div><div class="showcase-more"><a class="button secondary" href="/browse">Browse more templates</a>${motion ? '<button class="showcase-pause" type="button" data-marquee-toggle aria-controls="showcase-track" aria-pressed="false" hidden><span class="sr-only">Pause moving templates</span><svg aria-hidden="true" viewBox="0 0 16 16"><path class="icon-pause" d="M5.5 3.5v9M10.5 3.5v9"/><path class="icon-play" d="M5 3.2v9.6L13 8z"/></svg></button>' : ''}</div>`;
 }
 function home(snapshot: Snapshot) {
-  return `<section class="home-find"><div class="home-intro"><h1>Find Space templates for Muse <span class="h1-line">Built by the community.</span></h1><p class="hero-description">Pick one and your Muse rebuilds it for you, customized to how you use it.</p></div>${showcase(snapshot)}</section><section class="home-create" aria-labelledby="home-create-title"><h2 id="home-create-title">Create your own template.</h2><p class="hero-description">Turn a Space you love into a template and share it with others.</p><a class="button" href="/create">Get started</a></section>`;
+  return `<section class="home-find"><div class="home-intro"><h1>Find Space templates for Muse <span class="h1-line">Built by the community.</span></h1><p class="hero-description">Pick one and your Muse builds it for you.</p></div>${showcase(snapshot)}</section><section class="home-create" aria-labelledby="home-create-title"><h2 id="home-create-title">Create your own template.</h2><p class="hero-description">Turn a Space you love into a template others can use.</p><a class="button" href="/create">Create your first template</a></section>`;
 }
 function browse(snapshot: Snapshot) {
   const search = `<div class="search" role="search"><label class="sr-only" for="recipe-search">Search templates</label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="recipe-search" type="search" name="q" placeholder="Search templates" autocomplete="off" aria-controls="recipe-grid" /><kbd aria-hidden="true">/</kbd></div>`;

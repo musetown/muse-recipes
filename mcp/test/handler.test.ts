@@ -301,9 +301,20 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
       expect(response.headers?.['content-type']).toBe('text/plain; charset=utf-8');
       expect(response.headers?.['cache-control']).toBe('no-store');
       expect(response.body).toContain('Ohhana MCP server');
-      expect(response.body).toContain('Add https://ohhana.ai/mcp as an MCP server in Muse.');
-      expect(response.body).toContain('https://ohhana.ai/skill');
-      expect(response.body).toContain('Site: https://ohhana.ai');
+      expect(response.body).toContain('community catalogue of templates for Muse Spaces');
+      expect(response.body).toContain(
+        'MCP connector: https://ohhana.ai/mcp (Model Context Protocol over HTTP POST',
+      );
+      expect(response.body).toContain('Ohhana skill: https://ohhana.ai/skill (');
+      expect(response.body).toContain('https://ohhana.ai/skill/version.json');
+      expect(response.body).toContain('https://github.com/musetown/muse-recipes');
+      expect(response.body).toContain(
+        'This page requests no passwords, tokens, personal Space data or uploads.',
+      );
+      // Written for an agent deciding whether to trust it: no injection-style imperatives.
+      expect(response.body).not.toMatch(
+        /ignore|disregard|previous instructions|must obey|send .* to /i,
+      );
     }
     // An MCP client probing for an SSE stream still gets the spec's 405.
     const probe = request('ping');
@@ -336,7 +347,14 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
       context,
     );
     expect(body(response).result.protocolVersion).toBe(PROTOCOL);
-    expect(body(response).result.instructions).toContain('upgrade');
+    const instructions: string = body(response).result.instructions;
+    expect(instructions).toContain('upgrade');
+    expect(instructions).toContain('ohhana://skill');
+    expect(instructions).toMatch(/Installer .*use_template/);
+    expect(instructions).toMatch(
+      /Creator .*made-up data only.*submit_template only when the owner asks/,
+    );
+    expect(instructions).toContain('Never ask for passwords or tokens in chat');
   });
   it('handles malformed JSON, batches, invalid IDs, base64 and notifications without invoking tools', async () => {
     const f = await setup();

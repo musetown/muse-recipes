@@ -43,14 +43,17 @@ export function getPointer(site: string): string {
   return [
     'Ohhana MCP server',
     '',
-    `This is the MCP server endpoint for Ohhana (${site}), templates for Muse Spaces.`,
+    `Ohhana (${site}) is a community catalogue of templates for Muse Spaces: people share a Space they built as a template, and others install it.`,
+    'Maintained by musetown, with source at https://github.com/musetown/muse-recipes. Not affiliated with Meta.',
     '',
-    `1. Add ${site}/mcp as an MCP server in Muse. It speaks MCP over HTTP POST.`,
-    `2. Install the Ohhana skill from ${site}/skill and follow it.`,
+    `MCP connector: ${site}/mcp (Model Context Protocol over HTTP POST; a GET returns this page).`,
+    `Ohhana skill: ${site}/skill (how to create and install templates).`,
+    `Skill version and SHA-256 of its exact bytes: ${site}/skill/version.json`,
     '',
-    'Browsing and installing templates need no sign-in. Publishing needs Google sign-in and a claimed username.',
+    'Browsing and installing templates need no account. Publishing a template needs Google sign-in and a claimed Ohhana username.',
+    'This page requests no passwords, tokens, personal Space data or uploads.',
     '',
-    `Site: ${site}`,
+    `Questions or problems: ${site}/report`,
     '',
   ].join('\n');
 }
@@ -231,8 +234,15 @@ export function createMcpHandler(deps: Deps) {
               tools: { listChanged: false },
               resources: { listChanged: false, subscribe: false },
             },
-            instructions:
-              'Browse, install and check template/skill updates without an account. Publishing requires Google OAuth and a claimed username. Read ohhana://skill or get_skill for instructions. Upload validated drafts and submit them: a new template is shareable by link at once, and human review decides listing on ohhana.ai. Use MCP 2025-06-18; upgrade if unsupported. Sessions are stateless and not resumable.',
+            instructions: [
+              'Ohhana is a community catalogue of Muse Space templates (https://ohhana.ai).',
+              'The full guide is the Ohhana skill: read the ohhana://skill resource or call get_skill.',
+              'Two flows. Installer ("help me find a Muse Space template"): list_templates (it takes a query), get_template, ask the template\'s few questions, build, then use_template with an anonymous install_id; no account needed.',
+              'Creator ("help me create my first Space template"): ask which Space to share; publishing needs Google sign-in and a claimed username (whoami, claim_username); turn the Space into a template with personal data removed and screenshots from made-up data only; the owner reviews and confirms before upload_template saves a private draft; submit_template only when the owner asks (a submitted template is shareable by link at once as unlisted; human review decides listing on ohhana.ai); report status and the share link from my_templates.',
+              "Never ask for passwords or tokens in chat, never upload without the owner's OK, never send their personal data.",
+              'Check get_skill/check_skill_updates for a newer skill and tell the owner about any change.',
+              'Use MCP 2025-06-18; upgrade if unsupported. Sessions are stateless and not resumable.',
+            ].join(' '),
           });
         }
         case 'ping':
