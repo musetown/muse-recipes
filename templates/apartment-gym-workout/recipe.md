@@ -4,7 +4,7 @@ Muse Recipe · fitness
 
 # Apartment Gym Workout
 
-**One prompt. Your own copy of the app.**
+**A workout app for an apartment gym and a home mat.**
 
 A date-aware workout app for an apartment gym: three strength days, a long gym-to-home session and a mat routine, with a guided player, a rest timer and form guides. You tell Muse your gym, your class days and your podcast, and it builds your own copy, starting empty.
 
@@ -1067,7 +1067,7 @@ A visual reference for layout, order, spacing and colour. Where a screenshot and
 
 Cover:
 
-- ![Apartment Gym Workout: one prompt, your own copy of the app.](assets/cover.png)
+- ![Title card: Apartment Gym Workout. A workout app for an apartment gym and a home mat. 5 sessions, 16 exercises, starts empty.](assets/cover.png)
   Marketplace card. A composed title card, not a screenshot.
 
 ## 10 Changelog
