@@ -69,7 +69,7 @@ describe('static public pages', () => {
   });
   it('uses a short onboarding prompt that delegates setup and updates to the shared skill', () => {
     const exact =
-      'Connect Ohhana so I can browse and install Muse Space templates. Fetch https://ohhana.ai/skill and follow it — it covers connecting the Ohhana MCP, installing templates, and keeping them updated.';
+      'Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me find a Muse Space template.';
     expect(onboarding).toBe(exact);
     const html = renderPage('/start', snapshot);
     expect(html).toContain(`data-prompt="${escape(exact)}">${escape(exact)}</pre>`);
@@ -186,7 +186,7 @@ describe('M4B community marketplace', () => {
 describe('contribution and honest discovery', () => {
   it('puts the short share prompt on Contribute (not home), without a Google sign-in hero', () => {
     expect(contributePrompt).toBe(
-      'Share my best Muse Space as a template on Ohhana. Fetch https://ohhana.ai/skill and follow it — it covers connecting the Ohhana MCP, templating my Space, and submitting it for review.',
+      'Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me create my first Space template.',
     );
     expect(contributePrompt).not.toContain('\n');
     const upload = renderPage('/upload', snapshot);

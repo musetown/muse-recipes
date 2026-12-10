@@ -1,6 +1,13 @@
 {
-  "latest": "2.0.1",
+  "latest": "2.0.2",
   "releases": [
+    {
+      "version": "2.0.2",
+      "sha256": "61d157a4e0f7caddfae5fdad5361f0789b663afe0b9525ebbc6ee3ad5346fb0c",
+      "released_at": "2026-12-10",
+      "supports_formats": ["1.0.0"],
+      "summary": "Privacy-critical: template screenshots now come only from a build seeded with fictional data, never the author's live Space, are checked image by image and confirmed by the author before upload. A one-line prompt now starts an explicit, ordered first-time creator flow."
+    },
     {
       "version": "2.0.1",
       "sha256": "f1c10a81f0336d890d9aaabf8469323d2b8f58390e378319555aab31ab700b90",
