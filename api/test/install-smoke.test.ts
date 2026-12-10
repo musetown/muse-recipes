@@ -58,7 +58,7 @@ describe('public install smoke', () => {
   it('also verifies preview JSON and recipe HTML when a listed template exists', async () => {
     const { request, log } = fixture(true);
     await verifyInstallBoundary('https://example.test', request, log);
-    expect(request).toHaveBeenCalledTimes(9);
+    expect(request).toHaveBeenCalledTimes(10);
     expect(log).toHaveBeenCalledWith('PASS Public template preview and recipe page');
     expect(log.mock.calls.some(([message]) => message.startsWith('SKIP'))).toBe(false);
   });

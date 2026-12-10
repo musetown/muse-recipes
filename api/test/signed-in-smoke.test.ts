@@ -75,7 +75,9 @@ function fixture() {
                   public_creator_id: `creator_${'b'.repeat(32)}`,
                 },
               };
-            } else if (path === '/api/my/templates') result = { templates: [] };
+            } else if (path === '/api/templates/example/preview')
+              result = { short_id: 'N5_XMpYDRX6vG2ueFgBf7A' };
+            else if (path === '/api/my/templates') result = { templates: [] };
             else if (path === '/api/uploads/presign') {
               status = state.presignFails ? 500 : 200;
               result = {

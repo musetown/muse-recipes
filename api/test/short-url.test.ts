@@ -54,8 +54,13 @@ describe('permanent template short URLs', () => {
     expect((await w.catalog.list({})).templates).toEqual([]);
     const revised = bundle('creator', (m) => {
       m.version = '1.2.0';
+      m.changelog.unshift({ ...m.changelog[0]!, version: '1.2.0' });
     });
-    await w.products.upload(w.principal('creator'), { bundle_base64: revised.toString('base64') });
+    await w.products.upload(
+      w.principal('creator'),
+      { template_id: 'pocket-budget', bundle_base64: revised.toString('base64') },
+      true,
+    );
     expect(w.get('TEMPLATE#pocket-budget', 'METADATA')?.shortId).toBe(m.shortId);
     expect((await w.products.myTemplates(w.principal('creator'))).templates[0]?.share_url).toBe(
       result.share_url,
