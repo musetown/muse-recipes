@@ -7,11 +7,12 @@ function mockRequest(failure?: 'challenge' | 'digest' | 'rpc'): typeof fetch {
   const release = readSkillRelease()!;
   return (url, init) => {
     expect(new Headers(init?.headers).has('authorization')).toBe(false);
-    const path = new URL(String(url)).pathname;
+    const path = new URL(url instanceof Request ? url.url : url).pathname;
     if (path === '/skill/version.json') return Promise.resolve(Response.json(release));
     if (path === '/skill')
       return Promise.resolve(new Response(failure === 'digest' ? 'wrong' : release.content));
-    const call = JSON.parse(String(init?.body)) as { params: { name: string } };
+    if (typeof init?.body !== 'string') throw new Error('Expected a JSON request body');
+    const call = JSON.parse(init.body) as { params: { name: string } };
     if (call.params.name === 'whoami')
       return Promise.resolve(
         new Response(JSON.stringify({ error: { message: 'missing_token' } }), {
