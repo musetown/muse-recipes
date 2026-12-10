@@ -1,4 +1,3 @@
-import sharp from 'sharp';
 import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
 import type { Files } from '@muse-recipes/template-spec/archive';
 export const MODEL = 'claude-sonnet-5-5';
@@ -41,27 +40,20 @@ export function sonnetModerator(
       const secret = await key();
       if (!secret) return pendingReview();
       // Include text plus binary screenshot metadata without sending image pixels.
-      const input = await Promise.all(
-        Object.entries(files).map(async ([name, bytes]) => {
-          if (/\.(json|txt|md)$/i.test(name))
-            return { name, text: Buffer.from(bytes).toString('utf8') };
-          if (/\.(png|jpe?g|webp)$/i.test(name)) {
-            const meta = await sharp(bytes).metadata();
-            return {
-              name,
-              width: meta.width,
-              height: meta.height,
-              metadata: {
-                exif: meta.exif?.toString('latin1'),
-                xmp: meta.xmp?.toString('utf8'),
-                iptc: meta.iptc?.toString('latin1'),
-                comments: meta.comments,
-              },
-            };
-          }
-          return { name, bytes: bytes.length };
-        }),
-      );
+      const input = Object.entries(files).map(([name, bytes]) => {
+        if (/\.(json|txt|md)$/i.test(name))
+          return { name, text: Buffer.from(bytes).toString('utf8') };
+        if (/\.(png|jpe?g|webp)$/i.test(name)) {
+          // No sharp here: only the thumbnail Lambda ships its native binary,
+          // and a static import crashed every product-Lambda request (prod
+          // 500s, 2026-12-10). Printable strings from the header carry the
+          // EXIF/XMP/IPTC text moderation needs to see.
+          const head = Buffer.from(bytes.subarray(0, 65536)).toString('latin1');
+          const strings = head.match(/[ -~]{4,}/g) ?? [];
+          return { name, bytes: bytes.length, metadata_strings: strings.slice(0, 200) };
+        }
+        return { name, bytes: bytes.length };
+      });
       const serialized = JSON.stringify(input);
       if (serialized.length > 180000) return pendingReview('input_too_large');
       const response = await request('https://api.anthropic.com/v1/messages', {
