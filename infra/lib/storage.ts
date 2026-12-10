@@ -1,6 +1,6 @@
 import { Duration, RemovalPolicy, aws_s3 as s3 } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
-import { ASSETS_BUCKET_NAME, SITE_BUCKET_NAME } from './config';
+import { ASSETS_BUCKET_NAME, SITE_BUCKET_NAME, SITE_URL } from './config';
 
 /**
  * The two buckets (DESIGN.md §3.7). Both are private, block all public access,
@@ -46,7 +46,7 @@ export class Storage extends Construct {
       bucketName: ASSETS_BUCKET_NAME,
       cors: [
         {
-          allowedOrigins: ['https://muse-recipes.com'],
+          allowedOrigins: [SITE_URL],
           allowedMethods: [s3.HttpMethods.POST, s3.HttpMethods.GET, s3.HttpMethods.HEAD],
           allowedHeaders: ['Content-Type'],
           maxAge: 900,

@@ -38,7 +38,7 @@ export class GoogleError extends Error {
 export interface GoogleClient {
   readonly clientId: string;
   readonly clientSecret: () => Promise<string>;
-  /** `https://muse-recipes.com/api/auth/google/callback`, as registered with Google. */
+  /** `https://ohhana.ai/api/auth/google/callback`, as registered with Google. */
   readonly redirectUri: string;
   readonly fetch: typeof fetch;
 }

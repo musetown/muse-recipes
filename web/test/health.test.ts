@@ -38,12 +38,13 @@ describe('status checks', () => {
     ])
       expect((await checkServices(origin, fetch)).every((c) => c.state === 'degraded')).toBe(true);
   });
-  it('has no pre-rendered healthy claims and provides clear limits and takedown contact', () => {
+  it('has no pre-rendered healthy claims and provides clear limits without a takedown email', () => {
     const html = renderPage('/status', { source: 'api', entries: [] });
     expect(html).toContain('Live checks have not run yet');
     expect(html).toContain('JavaScript is required');
     expect(html).toContain('They do not sign in to Google');
     expect(html).toContain('href="/report"');
+    expect(html).not.toContain('mailto:takedown@');
     expect(html).not.toContain('Live checks pending deployment');
   });
 });

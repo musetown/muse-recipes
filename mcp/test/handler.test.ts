@@ -8,7 +8,7 @@ import { createGuard } from '@muse-recipes/auth/guard';
 import { signJwt, JWT_TYPES } from '../../auth/src/lib/jwt';
 import { fixture } from '../../api/test/support/catalog';
 import { createMcpHandler, PROTOCOL } from '../src/handler';
-const issuer = 'https://muse-recipes.com';
+const issuer = 'https://ohhana.ai';
 const key = 'm3-test-signing-key-not-a-production-secret';
 const context = { awsRequestId: 'mcp-test-request' } as Context;
 function request(

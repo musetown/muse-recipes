@@ -36,10 +36,10 @@ describe('MuseRecipesProdStack', () => {
       'AWS::ApiGatewayV2::Stage': 1,
       // Edge
       'AWS::CloudFront::Distribution': 1,
-      'AWS::CloudFront::Function': 1,
+      'AWS::CloudFront::Function': 2,
       'AWS::CloudFront::OriginAccessControl': 1,
       'AWS::CloudFront::ResponseHeadersPolicy': 2,
-      'AWS::Route53::RecordSet': 4,
+      'AWS::Route53::RecordSet': 8,
       // Alarms
       'AWS::CloudWatch::Alarm': 5,
       'AWS::Logs::MetricFilter': 1,
@@ -88,9 +88,9 @@ describe('MuseRecipesProdStack', () => {
   it('outputs what a deploy and a sign-in test need', () => {
     const outputs = main.findOutputs('*');
     expect(outputs).toMatchObject({
-      SiteUrl: { Value: 'https://muse-recipes.com' },
+      SiteUrl: { Value: 'https://ohhana.ai' },
       GoogleRedirectUri: {
-        Value: 'https://muse-recipes.com/api/auth/google/callback',
+        Value: 'https://ohhana.ai/api/auth/google/callback',
       },
     });
     for (const name of [

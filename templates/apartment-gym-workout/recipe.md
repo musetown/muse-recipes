@@ -433,12 +433,12 @@ Build a fresh copy with empty owner data. Run every check below, capture the sam
 - [ ] done-stats (behaviour): The Done screen shows the exercises done, sets done and total time that match what was actually done.
 - [ ] visual-match (visual): The 480px shell, the colours in light and dark mode, the two typefaces, the dark featured card and the card layout match the design tokens and the screenshots.
 
-- Screenshot: assets/screenshots/01-home.png; views: home. Home tab, titled Train, in its empty state with the featured session card, an empty podcast card and Your week. Compare the date line, the dark featured card with its Start workout button, the podcast card and the five session cards. Not captured yet: comparison is blocked.
-- Screenshot: assets/screenshots/02-workouts.png; views: workouts. Workouts tab listing all five session cards. Compare the five cards: day, name, focus, minutes, exercise count and place on each. Not captured yet: comparison is blocked.
-- Screenshot: assets/screenshots/03-workout-detail.png; views: workout-detail. Workout detail for one session with chips, a warm-up row and numbered exercise rows. Compare the chips, the warm-up row, the numbered rows with play, info and reorder controls, and the safety line. Not captured yet: comparison is blocked.
-- Screenshot: assets/screenshots/04-player.png; views: player. Player mid-session with set circles, rep steppers, the rest timer and the session timer. Compare the counter, the progress segments, the set circles and rep steppers, the rest timer with Skip rest, and the Back and Next buttons. Not captured yet: comparison is blocked.
-- Screenshot: assets/screenshots/05-exercise-detail.png; views: exercise-detail. Form guide for one exercise with the demo panel, prescription grid, Find it, setup steps and key cue. Compare the demo panel, the four-cell prescription grid, the Find it card, the numbered setup steps and the key cue card. Not captured yet: comparison is blocked.
-- Screenshot: assets/screenshots/06-tips.png; views: tips. Tips tab, titled Form tips, with five session cue cards and the by-exercise list. Compare the five session cue cards and the by-exercise rows with one key cue each. Not captured yet: comparison is blocked.
+- Screenshot: assets/screenshots/01-home.png; views: home. Home tab, titled Train: date line, dark featured session card, podcast card with its contents redacted, start of Your week. Compare the date line, the dark featured card with its Start workout button and the podcast card's place. The podcast card's contents are covered by a labelled redaction block: they were the owner's own pick.
+- Screenshot: assets/screenshots/02-workouts.png; views: workouts. Workouts tab listing all five session cards. Compare the five cards: day, name, focus, minutes, exercise count and place on each.
+- Screenshot: assets/screenshots/03-workout-detail.png; views: workout-detail. Workout detail for one session with chips, a warm-up row and numbered exercise rows. Compare the chips, the warm-up row, the numbered rows with play, info and reorder controls, and the safety line.
+- Screenshot: assets/screenshots/04-player.png; views: player. Player mid-session with set circles, rep steppers, the rest timer and the session timer. Compare the counter, the progress segments, the set circles and rep steppers, the rest timer with Skip rest, and the Back and Next buttons.
+- Screenshot: assets/screenshots/05-exercise-detail.png; views: exercise-detail. Form guide for one exercise with the demo panel, prescription grid, Find it, setup steps and key cue. Compare the demo panel, the four-cell prescription grid, the Find it card, the numbered setup steps and the key cue card.
+- Screenshot: assets/screenshots/06-tips.png; views: tips. Tips tab, titled Form tips, with five session cue cards and the by-exercise list. Compare the five session cue cards and the by-exercise rows with one key cue each.
 
 Record the tested Muse version, date, failed checks and fidelity score. The publish bar is 80/100 with no critical check failed; never claim a score without a fresh-build comparison.
 
@@ -546,12 +546,12 @@ Build a fresh copy with empty owner data. Run every check below, capture the sam
 - [ ] done-stats (behaviour): The Done screen shows the exercises done, sets done and total time that match what was actually done.
 - [ ] visual-match (visual): The 480px shell, the colours in light and dark mode, the two typefaces, the dark featured card and the card layout match the design tokens and the screenshots.
 
-- Screenshot: assets/screenshots/01-home.png; views: home. Home tab, titled Train, in its empty state with the featured session card, an empty podcast card and Your week. Compare the date line, the dark featured card with its Start workout button, the podcast card and the five session cards. Not captured yet: comparison is blocked.
-- Screenshot: assets/screenshots/02-workouts.png; views: workouts. Workouts tab listing all five session cards. Compare the five cards: day, name, focus, minutes, exercise count and place on each. Not captured yet: comparison is blocked.
-- Screenshot: assets/screenshots/03-workout-detail.png; views: workout-detail. Workout detail for one session with chips, a warm-up row and numbered exercise rows. Compare the chips, the warm-up row, the numbered rows with play, info and reorder controls, and the safety line. Not captured yet: comparison is blocked.
-- Screenshot: assets/screenshots/04-player.png; views: player. Player mid-session with set circles, rep steppers, the rest timer and the session timer. Compare the counter, the progress segments, the set circles and rep steppers, the rest timer with Skip rest, and the Back and Next buttons. Not captured yet: comparison is blocked.
-- Screenshot: assets/screenshots/05-exercise-detail.png; views: exercise-detail. Form guide for one exercise with the demo panel, prescription grid, Find it, setup steps and key cue. Compare the demo panel, the four-cell prescription grid, the Find it card, the numbered setup steps and the key cue card. Not captured yet: comparison is blocked.
-- Screenshot: assets/screenshots/06-tips.png; views: tips. Tips tab, titled Form tips, with five session cue cards and the by-exercise list. Compare the five session cue cards and the by-exercise rows with one key cue each. Not captured yet: comparison is blocked.
+- Screenshot: assets/screenshots/01-home.png; views: home. Home tab, titled Train: date line, dark featured session card, podcast card with its contents redacted, start of Your week. Compare the date line, the dark featured card with its Start workout button and the podcast card's place. The podcast card's contents are covered by a labelled redaction block: they were the owner's own pick.
+- Screenshot: assets/screenshots/02-workouts.png; views: workouts. Workouts tab listing all five session cards. Compare the five cards: day, name, focus, minutes, exercise count and place on each.
+- Screenshot: assets/screenshots/03-workout-detail.png; views: workout-detail. Workout detail for one session with chips, a warm-up row and numbered exercise rows. Compare the chips, the warm-up row, the numbered rows with play, info and reorder controls, and the safety line.
+- Screenshot: assets/screenshots/04-player.png; views: player. Player mid-session with set circles, rep steppers, the rest timer and the session timer. Compare the counter, the progress segments, the set circles and rep steppers, the rest timer with Skip rest, and the Back and Next buttons.
+- Screenshot: assets/screenshots/05-exercise-detail.png; views: exercise-detail. Form guide for one exercise with the demo panel, prescription grid, Find it, setup steps and key cue. Compare the demo panel, the four-cell prescription grid, the Find it card, the numbered setup steps and the key cue card.
+- Screenshot: assets/screenshots/06-tips.png; views: tips. Tips tab, titled Form tips, with five session cue cards and the by-exercise list. Compare the five session cue cards and the by-exercise rows with one key cue each.
 
 Record the tested Muse version, date, failed checks and fidelity score. The publish bar is 80/100 with no critical check failed; never claim a score without a fresh-build comparison.
 
@@ -1052,12 +1052,18 @@ Fidelity is a measured score against this spec and these screenshots (structure 
 
 A visual reference for layout, order, spacing and colour. Where a screenshot and the spec disagree, the spec wins. Screenshots are never a source of data.
 
-- `assets/screenshots/01-home.png` — **not captured yet.** Compare the date line, the dark featured card with its Start workout button, the podcast card and the five session cards.
-- `assets/screenshots/02-workouts.png` — **not captured yet.** Compare the five cards: day, name, focus, minutes, exercise count and place on each.
-- `assets/screenshots/03-workout-detail.png` — **not captured yet.** Compare the chips, the warm-up row, the numbered rows with play, info and reorder controls, and the safety line.
-- `assets/screenshots/04-player.png` — **not captured yet.** Compare the counter, the progress segments, the set circles and rep steppers, the rest timer with Skip rest, and the Back and Next buttons.
-- `assets/screenshots/05-exercise-detail.png` — **not captured yet.** Compare the demo panel, the four-cell prescription grid, the Find it card, the numbered setup steps and the key cue card.
-- `assets/screenshots/06-tips.png` — **not captured yet.** Compare the five session cue cards and the by-exercise rows with one key cue each.
+- ![Home tab, titled Train: date line, dark featured session card, podcast card with its contents redacted, start of Your week.](assets/screenshots/01-home.png)
+  Compare the date line, the dark featured card with its Start workout button and the podcast card's place. The podcast card's contents are covered by a labelled redaction block: they were the owner's own pick.
+- ![Workouts tab listing all five session cards.](assets/screenshots/02-workouts.png)
+  Compare the five cards: day, name, focus, minutes, exercise count and place on each.
+- ![Workout detail for one session with chips, a warm-up row and numbered exercise rows.](assets/screenshots/03-workout-detail.png)
+  Compare the chips, the warm-up row, the numbered rows with play, info and reorder controls, and the safety line.
+- ![Player mid-session with set circles, rep steppers, the rest timer and the session timer.](assets/screenshots/04-player.png)
+  Compare the counter, the progress segments, the set circles and rep steppers, the rest timer with Skip rest, and the Back and Next buttons.
+- ![Form guide for one exercise with the demo panel, prescription grid, Find it, setup steps and key cue.](assets/screenshots/05-exercise-detail.png)
+  Compare the demo panel, the four-cell prescription grid, the Find it card, the numbered setup steps and the key cue card.
+- ![Tips tab, titled Form tips, with five session cue cards and the by-exercise list.](assets/screenshots/06-tips.png)
+  Compare the five session cue cards and the by-exercise rows with one key cue each.
 
 Cover:
 

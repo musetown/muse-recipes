@@ -350,6 +350,6 @@ export const handler = (event: LambdaFunctionURLEvent, context: Context) =>
     catalog: runtimeCatalog(),
     products: runtimeProducts(),
     guard: runtimeGuard,
-    issuer: process.env.AUTH_ISSUER ?? 'https://muse-recipes.com',
+    issuer: process.env.AUTH_ISSUER ?? 'https://ohhana.ai',
     log: (entry) => (entry.status === 500 ? console.error(entry) : console.info(entry)),
   })(event, context);

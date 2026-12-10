@@ -5,6 +5,29 @@ import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 
 describe('GitHub deployment entrypoints', () => {
+  it('loads the domain smoke command without network access or a module-format error', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ohhana-domain-smoke-test-'));
+    try {
+      const preload = join(dir, 'mock.mjs');
+      writeFileSync(
+        preload,
+        "globalThis.fetch = async () => { throw new Error('mock-network-blocked'); };\n",
+      );
+      const result = spawnSync(
+        process.execPath,
+        ['--import', 'tsx', '--import', preload, '../scripts/domain-smoke.ts'],
+        {
+          encoding: 'utf8',
+          timeout: 30000,
+        },
+      );
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('mock-network-blocked');
+      expect(result.stderr).not.toMatch(/TransformError|top-level await|Top-level await/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 35000);
   it('runs the exact credential command with mocked OIDC/STS and preserves the main-only gate', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ohhana-deploy-test-'));
     try {

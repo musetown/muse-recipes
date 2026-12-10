@@ -6,7 +6,7 @@ import type { AuthRequest, AuthResponse } from '../../src/lib/http';
 import type { DynamoAuthStore } from '../../src/lib/dynamo-store';
 import type { AuthDeps, LogEntry } from '../../src/routes/context';
 
-export const ISSUER = 'https://muse-recipes.com';
+export const ISSUER = 'https://ohhana.ai';
 /** Test values. Each is checked for in the logs: none may ever appear there. */
 export const SIGNING_KEY = 'test-signing-key-0123456789abcdefghijklmnop';
 export const GOOGLE_CLIENT_ID = '1234567890-test.apps.googleusercontent.com';

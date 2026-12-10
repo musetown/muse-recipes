@@ -25,7 +25,15 @@ describe('published catalog with mocked DynamoDB', () => {
       ),
     );
     expect(detail.slots).toHaveLength(5);
-    expect(detail.screenshots).toEqual([]); // no fabricated URLs for missing screenshots
+    // Only screenshots captured into the bundle (sha256 recorded) are listed.
+    expect(detail.screenshots.map((s) => s.url.split('/').pop())).toEqual([
+      '01-home.png',
+      '02-workouts.png',
+      '03-workout-detail.png',
+      '04-player.png',
+      '05-exercise-detail.png',
+      '06-tips.png',
+    ]);
     expect(detail.verification.fidelity_score).toBe(0);
     expect(JSON.stringify(list)).not.toMatch(/PK|SK|ownerSub|email/);
     expect(

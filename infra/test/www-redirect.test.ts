@@ -1,7 +1,7 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { wwwRedirectFunctionCode } from '../lib/www-redirect';
-import { only, synthesize } from './app';
+import { resourcesOf, synthesize } from './app';
 
 interface QueryValue {
   value: string;
@@ -20,7 +20,10 @@ interface Redirect {
 }
 type Handler = (event: { request: ViewerRequest }) => ViewerRequest | Redirect;
 
-const code = wwwRedirectFunctionCode({ apex: 'muse-recipes.com', www: 'www.muse-recipes.com' });
+const code = wwwRedirectFunctionCode({
+  apex: 'ohhana.ai',
+  redirects: ['www.ohhana.ai', 'muse-recipes.com', 'www.muse-recipes.com'],
+});
 
 // Run the exact source CloudFront would, the way its runtime does: as a script
 // that defines a global `handler`, in a context with nothing of Node in it.
@@ -35,31 +38,57 @@ function request(
 }
 
 describe('www redirect function', () => {
+  it('redirects legacy pages, API, MCP and OAuth paths before any path rewrite', () => {
+    for (const host of [
+      'muse-recipes.com',
+      'www.muse-recipes.com',
+      'www.ohhana.ai',
+      'WWW.OHHANA.AI',
+    ]) {
+      for (const uri of [
+        '/start',
+        '/api/templates',
+        '/mcp',
+        '/.well-known/oauth-authorization-server',
+      ]) {
+        const input = request(host, uri, { q: { value: '%2F%26%3D' } });
+        input.method = 'POST';
+        expect(handler({ request: input })).toEqual({
+          statusCode: 301,
+          statusDescription: 'Moved Permanently',
+          headers: { location: { value: `https://ohhana.ai${uri}?q=%2F%26%3D` } },
+        });
+      }
+    }
+  });
+
   it('is the code in the synthesized stack', () => {
-    const fn = only(synthesize().main, 'AWS::CloudFront::Function');
+    const fn = Object.values(resourcesOf(synthesize().main, 'AWS::CloudFront::Function')).find(
+      (r) => r.Properties.Name === 'muse-recipes-prod-www-redirect',
+    )!;
     expect(fn.Properties.FunctionCode).toBe(code);
   });
 
   it('sends www to the apex with a 301', () => {
-    expect(handler({ request: request('www.muse-recipes.com') })).toEqual({
+    expect(handler({ request: request('www.ohhana.ai') })).toEqual({
       statusCode: 301,
       statusDescription: 'Moved Permanently',
-      headers: { location: { value: 'https://muse-recipes.com/' } },
+      headers: { location: { value: 'https://ohhana.ai/' } },
     });
   });
 
   it('keeps the path', () => {
     const response = handler({
-      request: request('www.muse-recipes.com', '/recipe/apartment-gym-workout'),
+      request: request('www.ohhana.ai', '/recipe/apartment-gym-workout'),
     });
     expect(response).toMatchObject({
-      headers: { location: { value: 'https://muse-recipes.com/recipe/apartment-gym-workout' } },
+      headers: { location: { value: 'https://ohhana.ai/recipe/apartment-gym-workout' } },
     });
   });
 
   it('keeps the query string, repeated keys included, exactly as sent', () => {
     const response = handler({
-      request: request('www.muse-recipes.com', '/browse', {
+      request: request('www.ohhana.ai', '/browse', {
         q: { value: 'meal%20plan' },
         tag: { value: 'a', multiValue: [{ value: 'a' }, { value: 'b' }] },
         flag: { value: '' },
@@ -67,13 +96,13 @@ describe('www redirect function', () => {
     });
     expect(response).toMatchObject({
       headers: {
-        location: { value: 'https://muse-recipes.com/browse?q=meal%20plan&tag=a&tag=b&flag=' },
+        location: { value: 'https://ohhana.ai/browse?q=meal%20plan&tag=a&tag=b&flag=' },
       },
     });
   });
 
   it('rewrites apex pages to static directory indexes and keeps queries', () => {
-    const apex = request('muse-recipes.com', '/start', { a: { value: '1' } });
+    const apex = request('ohhana.ai', '/start', { a: { value: '1' } });
     expect(handler({ request: apex })).toMatchObject({
       uri: '/start/index.html',
       querystring: { a: { value: '1' } },
@@ -94,14 +123,14 @@ describe('www redirect function', () => {
       '/terms',
     ]) {
       for (const suffix of ['', '/'])
-        expect(handler({ request: request('muse-recipes.com', path + suffix) })).toMatchObject({
+        expect(handler({ request: request('ohhana.ai', path + suffix) })).toMatchObject({
           uri: path + '/index.html',
         });
     }
   });
 
   it('normalizes the dynamic browse route', () => {
-    expect(handler({ request: request('muse-recipes.com', '/browse/') })).toMatchObject({
+    expect(handler({ request: request('ohhana.ai', '/browse/') })).toMatchObject({
       uri: '/browse',
     });
   });
@@ -122,16 +151,12 @@ describe('www redirect function', () => {
       '/unknown',
       '/recipe/../../api',
     ]) {
-      expect(handler({ request: request('muse-recipes.com', path) })).toMatchObject({ uri: path });
+      expect(handler({ request: request('ohhana.ai', path) })).toMatchObject({ uri: path });
     }
   });
 
   it('passes any other host through, and a request with no Host header', () => {
-    for (const host of [
-      'd111111abcdef8.cloudfront.net',
-      'WWW.muse-recipes.com.evil.example',
-      undefined,
-    ]) {
+    for (const host of ['d111111abcdef8.cloudfront.net', 'WWW.ohhana.ai.evil.example', undefined]) {
       const other = request(host);
       expect(handler({ request: other })).toBe(other);
     }

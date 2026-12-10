@@ -3,7 +3,7 @@ import { base64url } from '../src/lib/encoding';
 import { JWT_TYPES, JwtError, signJwt, verifyJwt } from '../src/lib/jwt';
 
 const KEY = 'k'.repeat(32);
-const ISSUER = 'https://muse-recipes.com';
+const ISSUER = 'https://ohhana.ai';
 const NOW = 1_800_000_000;
 const claims = { iss: ISSUER, aud: `${ISSUER}/mcp`, sub: 'u1', iat: NOW, exp: NOW + 3600 };
 const options = { key: KEY, type: JWT_TYPES.access, issuer: ISSUER, now: NOW };
