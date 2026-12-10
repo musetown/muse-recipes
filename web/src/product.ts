@@ -229,30 +229,6 @@ interface ReportEntry {
   status: string;
   response: string | null;
 }
-async function reportPage() {
-  const { reports } = await api<{ reports: ReportEntry[] }>('/api/reports');
-  const template = new URLSearchParams(location.search).get('template') ?? '';
-  content!.innerHTML = `<form id="report-form"><label for="report-template">Template identifier (optional)</label><input id="report-template" maxlength="64" value="${e(template)}" /><label for="report-message">Issue and supporting details</label><textarea id="report-message" required maxlength="2000" rows="5" aria-describedby="report-help"></textarea><p class="micro" id="report-help">For rights complaints, identify the work and your authority to act. Do not include passwords, tokens, or unnecessary personal information. Reports are private to you and administrators.</p><button class="button" type="submit">Send report</button></form><section class="detail-section"><h2>Your Reports</h2>${reports.length ? reports.map((r) => `<article class="template-row"><p>${e(r.template_id ?? 'Account or service issue')} · ${e(r.status)}</p><p>${e(r.message)}</p>${r.response ? `<p>Admin response: ${e(r.response)}</p>` : ''}</article>`).join('') : '<p>No reports yet.</p>'}</section>`;
-  listen(document.getElementById('report-form'), 'submit', async (event) => {
-    event.preventDefault();
-    const submit = content!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-    submit.disabled = true;
-    try {
-      const template = (
-        document.getElementById('report-template') as HTMLInputElement
-      ).value.trim();
-      await api('/api/reports', {
-        ...(template ? { template_id: template } : {}),
-        message: (document.getElementById('report-message') as HTMLTextAreaElement).value,
-      });
-      await reportPage();
-      say('Report sent. An administrator will review it.');
-    } catch (error) {
-      say(error instanceof Error ? error.message : 'Could not send the report. Try again.');
-      submit.disabled = false;
-    }
-  });
-}
 async function adminReports() {
   const { reports } = await api<{ reports: ReportEntry[] }>('/api/admin/reports');
   const section = document.createElement('section');
@@ -271,9 +247,91 @@ async function adminReports() {
         response,
       });
       await reviewPage();
-      say('Report resolved. The response is available to the reporter.');
+      say('Report resolved.');
     }),
   );
+}
+async function adminFeedback() {
+  interface Entry {
+    feedback_id: string;
+    reporter_id: string;
+    user: { name: string; username: string | null };
+    type: string;
+    message: string;
+    context: Record<string, string>;
+    at: string;
+    status: string;
+    resolved_at: string | null;
+  }
+  const section = document.createElement('section');
+  section.className = 'detail-section';
+  section.innerHTML =
+    '<h2>Ohhana feedback</h2><p class="micro">Private bugs and feedback about Ohhana.</p>';
+  content!.append(section);
+  let cursor: string | null = null;
+  const seen = new Set<string>();
+  const load = async () => {
+    const page = await api<{ feedback: Entry[]; next_cursor: string | null }>(
+      `/api/admin/feedback${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`,
+    );
+    section.querySelector('[data-load-feedback]')?.remove();
+    for (const entry of page.feedback) {
+      if (seen.has(entry.feedback_id)) continue;
+      seen.add(entry.feedback_id);
+      const article = document.createElement('article');
+      article.className = 'template-row';
+      article.innerHTML = `<h3>${e(entry.type)} · ${e(entry.status)}</h3><p class="micro">${e(entry.user.username ? `@${entry.user.username}` : entry.user.name)} · ${e(entry.at)}</p><p>${e(entry.message)}</p>${Object.entries(
+        entry.context,
+      )
+        .map(([key, value]) => `<p class="micro">${e(key)}: ${e(value)}</p>`)
+        .join(
+          '',
+        )}${entry.resolved_at ? `<p class="micro">Resolved ${e(entry.resolved_at)}</p>` : ''}`;
+      if (entry.status === 'open') {
+        const resolve = document.createElement('button');
+        resolve.type = 'button';
+        resolve.className = 'button secondary';
+        resolve.textContent = 'Resolve feedback';
+        listen(resolve, 'click', async () => {
+          resolve.disabled = true;
+          try {
+            await api('/api/admin/feedback/resolve', {
+              feedback_id: entry.feedback_id,
+              reporter_id: entry.reporter_id,
+            });
+            article.querySelector('h3')!.textContent = `${entry.type} · resolved`;
+            resolve.remove();
+            say('Feedback resolved.');
+          } catch (error) {
+            say(error instanceof Error ? error.message : 'Could not resolve feedback.');
+            resolve.disabled = false;
+          }
+        });
+        article.append(resolve);
+      }
+      section.append(article);
+    }
+    cursor = page.next_cursor;
+    if (!seen.size && !cursor) section.insertAdjacentHTML('beforeend', '<p>No feedback yet.</p>');
+    if (cursor) {
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'button secondary';
+      more.dataset.loadFeedback = '';
+      more.textContent = 'Load more feedback';
+      listen(more, 'click', async () => {
+        more.disabled = true;
+        try {
+          await load();
+        } catch (error) {
+          say(error instanceof Error ? error.message : 'Could not load feedback.');
+          more.disabled = false;
+        }
+      });
+      section.append(more);
+    }
+  };
+  await load();
 }
 const labels: Record<string, string> = {
   coherent: 'The template is coherent and useful',
@@ -304,6 +362,7 @@ async function reviewPage() {
   );
   if (root!.dataset.product === 'admin') {
     await adminReports();
+    await adminFeedback();
     await publishedTemplates();
   }
 }
@@ -460,8 +519,7 @@ async function start() {
     }
     // Skill v2 advertises the claim contract with null. Older API deployments
     // omit the field, so existing account access survives the staged rollout.
-    if (root!.dataset.product === 'report') await reportPage();
-    else if (account.user.username === null) claimUsername();
+    if (account.user.username === null) claimUsername();
     else if (root!.dataset.product === 'submissions') await submissionsPage();
     else if (root!.dataset.product === 'admin') {
       if (account.user.role !== 'admin') {

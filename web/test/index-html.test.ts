@@ -22,7 +22,15 @@ describe('static public pages', () => {
         'property="og:site_name" content="Ohhana - Muse Spaces built by the community"',
       );
       expect(html).not.toContain('Muse Recipes');
-      expect(html).toContain('Community driven project, not affiliated with Meta.');
+      expect(html).toContain('Not affiliated with Meta.');
+      const footer = html.slice(html.indexOf('<footer'));
+      expect(footer).not.toMatch(/community driven|Connect Muse/i);
+      expect([...footer.matchAll(/href="([^"]+)"/g)].map((match) => match[1])).toEqual([
+        '/privacy',
+        '/terms',
+        '/report',
+        '/status',
+      ]);
       expect(html).toContain('name="robots" content="noindex"');
       expect(html).toContain('property="og:image" content="https://ohhana.ai/brand/og-image.png"');
       expect(html).not.toMatch(/<style\b|\sstyle="|\son\w+="/);
@@ -91,7 +99,7 @@ describe('static public pages', () => {
     for (const slot of r.slots) {
       for (const text of [slot.label, slot.prompt_question]) expect(html).toContain(escape(text));
     }
-    expect(html).toContain('Report this template');
+    expect(html).not.toContain('Report this template');
   });
   it('escapes recipe content, prompt attributes and unsafe image URLs', () => {
     const data = structuredClone(snapshot);
@@ -274,4 +282,15 @@ describe('creation and honest discovery', () => {
     );
     expect(many).not.toContain('href="/recipe/test-only-0"');
   });
+});
+
+it('offers a copyable Muse reporting prompt without a form', () => {
+  const html = renderPage('/report', snapshot);
+  expect(routes(snapshot)).toContain('/report');
+  expect(html).toContain('<h1>Report an issue</h1>');
+  expect(html).toContain('data-copy="report-prompt"');
+  expect(html).toContain(
+    'Help me describe an issue with Ohhana and report it through the Ohhana skill',
+  );
+  expect(html).not.toMatch(/<form|<textarea|<input|data-product="report"/);
 });

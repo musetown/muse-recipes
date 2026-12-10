@@ -125,6 +125,7 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
       'list_templates',
       'get_template',
       'whoami',
+      'submit_feedback',
       'check_for_updates',
       'rate_template',
       'my_installs',

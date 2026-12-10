@@ -1,4 +1,5 @@
 import { clientIp } from '../catalog/client-ip';
+import { Feedback } from './feedback';
 import type { Delivery } from './delivery';
 import { harvest, harvestUpdates, throttle } from '../catalog/rate-limit';
 import { Engagement } from './engagement';
@@ -22,7 +23,7 @@ export async function productRoute(
   const admin = event.rawPath.startsWith('/api/admin/');
   if (
     admin &&
-    !/^\/api\/admin\/(templates|takedown|reports(?:\/resolve)?|review(?:\/decision|\/[^/]+\/[^/]+)?)$/.test(
+    !/^\/api\/admin\/(templates|takedown|reports(?:\/resolve)?|feedback(?:\/resolve)?|review(?:\/decision|\/[^/]+\/[^/]+)?)$/.test(
       event.rawPath,
     )
   )
@@ -44,6 +45,7 @@ export async function productRoute(
               ? 'recipes:install'
               : method === 'GET' ||
                   path.startsWith('/api/account') ||
+                  path.startsWith('/api/feedback') ||
                   path.startsWith('/api/reports')
                 ? 'recipes:read'
                 : 'recipes:create',
@@ -63,6 +65,18 @@ export async function productRoute(
     throw new CatalogError(400, 'invalid_json', 'Send a JSON object.');
   }
   const engagement = new Engagement(service, deps.catalog);
+  if (admin && path.startsWith('/api/feedback')) {
+    await throttle(deps.catalog.store, clientIp(event), principal.sub);
+    const feedback = new Feedback(service);
+    if (path === '/api/feedback' && method === 'GET') {
+      const query = new URLSearchParams(event.rawQueryString);
+      if ([...query.keys()].some((key) => key !== 'cursor') || query.getAll('cursor').length > 1)
+        throw new CatalogError(400, 'invalid_arguments', 'Use one optional cursor.');
+      return feedback.list(principal, query.get('cursor') ?? undefined);
+    }
+    if (path === '/api/feedback/resolve' && method === 'POST')
+      return feedback.resolve(principal, input);
+  }
   if (path === '/api/reports' && method === 'GET') return service.reports(principal, admin);
   if (!admin && path === '/api/reports' && method === 'POST')
     return service.report(principal, input);

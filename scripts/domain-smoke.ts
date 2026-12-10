@@ -39,15 +39,7 @@ async function main() {
     assert.equal(post.headers.get('location'), `${origin}/mcp`);
     console.log(`PASS redirect ${host}/mcp POST 308`);
   }
-  for (const path of [
-    '/start',
-    '/connect.html',
-    '/admin',
-    '/report',
-    '/privacy',
-    '/terms',
-    '/submissions',
-  ]) {
+  for (const path of ['/start', '/connect.html', '/admin', '/privacy', '/terms', '/submissions']) {
     const response = await fetch(`${origin}${path}`, {
       redirect: 'error',
       signal: AbortSignal.timeout(15000),
@@ -61,6 +53,17 @@ async function main() {
       assert.ok(!html.includes('mailto:takedown@'));
     }
     console.log(`PASS canonical ${path}`);
+  }
+  for (const path of ['/report', '/report/', '/report/index.html']) {
+    const response = await fetch(`${origin}${path}`, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(15000),
+    });
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.ok(html.includes('data-copy="report-prompt"'));
+    assert.ok(!/<form|<textarea|<input/.test(html));
+    console.log(`PASS Muse report page ${path} 200`);
   }
   for (const [path, field, expected] of [
     ['/.well-known/oauth-authorization-server', 'issuer', origin],

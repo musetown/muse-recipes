@@ -46,6 +46,7 @@ describe('www redirect function', () => {
       'WWW.OHHANA.AI',
     ]) {
       for (const uri of [
+        '/report',
         '/start',
         '/api/templates',
         '/mcp',
@@ -114,11 +115,11 @@ describe('www redirect function', () => {
     for (const path of [
       '/start',
       '/status',
+      '/report',
       '/create',
       '/upload',
       '/account',
       '/submissions',
-      '/report',
       '/review',
       '/admin',
       '/privacy',
@@ -151,6 +152,7 @@ describe('www redirect function', () => {
       '/static/site.js',
       '/connect.html',
       '/unknown',
+      '/report/index.html',
       '/recipe/../../api',
     ]) {
       expect(handler({ request: request('ohhana.ai', path) })).toMatchObject({ uri: path });
