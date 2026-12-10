@@ -37,6 +37,7 @@ export interface Version {
 }
 export interface Profile {
   sub: string;
+  username?: string;
   name: string;
   email: string;
   picture?: string;

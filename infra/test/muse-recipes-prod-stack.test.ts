@@ -24,14 +24,14 @@ describe('MuseRecipesProdStack', () => {
       'AWS::DynamoDB::Table': 1,
       // Backend
       'AWS::Lambda::Function': 5,
-      'AWS::Lambda::Permission': 13,
+      'AWS::Lambda::Permission': 16,
       'AWS::Lambda::Url': 1,
       'AWS::IAM::Role': 6,
       'AWS::IAM::Policy': 6,
       'AWS::Logs::LogGroup': 5,
       'AWS::ApiGatewayV2::Api': 1,
       'AWS::ApiGatewayV2::Integration': 2,
-      'AWS::ApiGatewayV2::Route': 9,
+      'AWS::ApiGatewayV2::Route': 12,
       'AWS::Events::Rule': 1,
       'AWS::ApiGatewayV2::Stage': 1,
       // Edge

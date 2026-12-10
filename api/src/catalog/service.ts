@@ -236,6 +236,8 @@ export class Catalog {
       throw new CatalogError(401, 'invalid_token', 'Account unavailable.');
     return {
       id: profile.sub,
+      username: profile.username ?? null,
+      profile_url: profile.username ? `/@${profile.username}` : null,
       display_name: profile.name,
       email: profile.email,
       avatar: profile.picture ?? null,

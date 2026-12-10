@@ -199,6 +199,26 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
     });
     expect(JSON.stringify(f.log.mock.calls)).not.toContain('person@example.com');
   });
+  it('returns the claimed username and public profile URL', async () => {
+    const f = await setup();
+    f.put({
+      PK: 'USER#test-user',
+      SK: 'PROFILE',
+      sub: 'test-user',
+      name: 'Test Person',
+      email: 'person@example.com',
+      username: 'test-creator',
+      createdAt: '2026-12-01T00:00:00Z',
+    });
+    const who = await f.handler(
+      request('tools/call', { name: 'whoami' }, { token: token() }),
+      context,
+    );
+    expect(body(who).result.structuredContent).toMatchObject({
+      username: 'test-creator',
+      profile_url: '/@test-creator',
+    });
+  });
   it('rejects wrong audiences, expired JWTs and missing scopes', async () => {
     const f = await setup();
     for (const [value, status] of [
