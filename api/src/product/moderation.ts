@@ -40,8 +40,7 @@ export function sonnetModerator(
       const secret = await key();
       if (!secret) return pendingReview();
       // Include text plus binary screenshot metadata without sending image pixels.
-      const input = await Promise.all(
-        Object.entries(files).map(([name, bytes]) => {
+      const input = Object.entries(files).map(([name, bytes]) => {
           if (/\.(json|txt|md)$/i.test(name))
             return { name, text: Buffer.from(bytes).toString('utf8') };
           if (/\.(png|jpe?g|webp)$/i.test(name)) {
@@ -54,8 +53,7 @@ export function sonnetModerator(
             return { name, bytes: bytes.length, metadata_strings: strings.slice(0, 200) };
           }
           return { name, bytes: bytes.length };
-        }),
-      );
+      });
       const serialized = JSON.stringify(input);
       if (serialized.length > 180000) return pendingReview('input_too_large');
       const response = await request('https://api.anthropic.com/v1/messages', {
