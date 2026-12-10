@@ -149,8 +149,10 @@ describe('M4B community marketplace', () => {
       '<h1>Find Space templates for Muse <span class="h1-line">Built by the community.</span></h1>',
     );
     expect(home).toContain('<a class="button secondary" href="/browse">Browse more templates</a>');
-    expect(home).toContain('<a class="button" href="/create">Get started</a>');
-    expect(home.indexOf('Browse more templates')).toBeLessThan(home.indexOf('Get started'));
+    expect(home).toContain('<a class="button" href="/create">Create your first template</a>');
+    expect(home.indexOf('Browse more templates')).toBeLessThan(
+      home.indexOf('Create your first template'),
+    );
     expect(home).not.toContain(contributePrompt);
     expect(browse).toContain('All templates');
     expect(home).toContain('/account');
@@ -225,7 +227,7 @@ describe('creation and honest discovery', () => {
   });
   it('renders an empty live catalog honestly: no cards, no motion, no browse-more, a way to share the first', () => {
     const html = renderPage('/', { source: 'api', entries: [] });
-    expect(html).toContain('No templates published yet.');
+    expect(html).toContain('No templates yet.');
     expect(html).toContain('<a href="/create">Create the first one</a>');
     expect(html).not.toMatch(
       /class="recipe-card"|class="showcase-track"|data-marquee|Browse more templates|Apartment Gym|\d+ downloads/,
@@ -233,7 +235,7 @@ describe('creation and honest discovery', () => {
     expect(html).toContain(
       '<h1>Find Space templates for Muse <span class="h1-line">Built by the community.</span></h1>',
     );
-    expect(html).toContain('href="/create">Get started</a>');
+    expect(html).toContain('href="/create">Create your first template</a>');
   });
   it('moves the showcase only when there are enough real templates, never padding or repeating in markup', () => {
     const make = (n: number) => {
