@@ -67,20 +67,13 @@ describe('static public pages', () => {
     expect(detail).toContain('No written reviews yet');
     expect(detail).not.toContain('<textarea');
   });
-  it('uses the onboarding prompt verbatim from DESIGN §2.1, including its backticks', () => {
-    const design = readFileSync(new URL('../../DESIGN.md', import.meta.url), 'utf8');
-    const section = design.split('Draft onboarding prompt')[1]!.split('### 2.2')[0]!;
-    const exact = section
-      .split('\n')
-      .filter((line) => line.startsWith('> '))
-      .map((line) => line.slice(2))
-      .join('\n');
+  it('uses a short onboarding prompt that delegates setup and updates to the shared skill', () => {
+    const exact =
+      'Connect Ohhana so I can browse and install Muse Space templates. Fetch https://ohhana.ai/skill and follow it — it covers connecting the Ohhana MCP, installing templates, and keeping them updated.';
     expect(onboarding).toBe(exact);
-    expect(onboarding).toContain('Connect to Ohhana');
-    expect(onboarding).toContain('https://ohhana.ai/mcp');
-    expect(onboarding).toContain('https://ohhana.ai/skill/version.json');
-    expect(onboarding).toContain('Only uploading requires Google OAuth');
-    expect(renderPage('/start', snapshot)).toContain(`data-prompt="${escape(exact)}"`);
+    const html = renderPage('/start', snapshot);
+    expect(html).toContain(`data-prompt="${escape(exact)}">${escape(exact)}</pre>`);
+    expect(html).toContain('data-copy="prompt"');
   });
   it('renders all fixture slots, spec content and verification checks without JavaScript', () => {
     const r = snapshot.entries[0]!.recipe;
