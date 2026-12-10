@@ -43,6 +43,35 @@ describe('API read handler', () => {
     expect(get.statusCode).toBe(404);
     expect(head).toEqual({ ...get, body: '' });
   });
+  it.each(['/recipe/missing-template', '/nope', '/a/b/missing.html'])(
+    'GET %s is the HTML not-found page with a 404',
+    async (path) => {
+      const { handler } = await setup();
+      const response = await handler(request(path), context);
+      expect(response.statusCode).toBe(404);
+      expect(response.headers?.['content-type']).toBe('text/html; charset=utf-8');
+      expect(response.headers?.['cache-control']).toBe('no-store');
+      expect(response.body).toContain('<h1>Page not found.</h1>');
+      expect(response.body).toContain('<a href="/">Go to the home page</a>');
+      expect(response.body).toContain('<a href="/start">Connect Muse</a>');
+      expect(response.body).toContain('<meta name="robots" content="noindex" />');
+      expect(response.body).toContain('<title>Ohhana - Muse Spaces built by the community</title>');
+      expect(response.body).toContain('Community driven project, not affiliated with Meta.');
+      expect(response.body).not.toContain('not_found');
+    },
+  );
+  it('keeps JSON errors for /api/* and for non-GET requests to page paths', async () => {
+    const { handler } = await setup();
+    for (const [path, method] of [
+      ['/api/unknown', 'GET'],
+      ['/api/templates/missing-template', 'GET'],
+      ['/nope', 'POST'],
+    ] as const) {
+      const response = await handler(request(path, '', method), context);
+      expect(response.statusCode).toBe(404);
+      expect(JSON.parse(response.body ?? '')).toMatchObject({ error: 'not_found' });
+    }
+  });
   it('GET /api/templates returns the seeded Recipe #1 shape without credentials', async () => {
     const { handler } = await setup();
     const response = await handler(request(), context);

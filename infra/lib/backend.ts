@@ -72,6 +72,9 @@ export class Backend extends Construct {
     this.httpApi.addRoutes({ path: '/{username}', integration });
     for (const path of ['/', '/browse', '/index.html', '/skill'])
       this.httpApi.addRoutes({ path, integration });
+    // CloudFront falls back here when the site bucket has no such file
+    // (edge.ts), so the API can answer with the site's HTML not-found page.
+    this.httpApi.addRoutes({ path: '/{proxy+}', integration });
 
     // A Function URL, not API Gateway, so M3 can stream responses and is not
     // held to API Gateway's 30 s ceiling. It has to be public: CloudFront can

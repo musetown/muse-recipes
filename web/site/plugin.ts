@@ -21,7 +21,31 @@ export function recipePages(): Plugin {
         void (async () => {
           const path =
             new URL(request.url ?? '/', 'http://localhost').pathname.replace(/\/$/, '') || '/';
+          // Like production (S3, then the API's not-found page): a page request
+          // for a path the site does not have is a 404 page, not Vite's SPA
+          // fallback. Files and Vite's own modules still go to Vite.
+          const unknownPage =
+            ['GET', 'HEAD'].includes(request.method ?? 'GET') &&
+            (request.headers.accept ?? '').includes('text/html') &&
+            !/\.[a-z0-9]+$/i.test(path) &&
+            !/^\/(@|src\/|node_modules\/)/.test(path) &&
+            ![
+              '/',
+              '/browse',
+              '/start',
+              '/status',
+              '/upload',
+              '/account',
+              '/submissions',
+              '/report',
+              '/review',
+              '/admin',
+              '/privacy',
+              '/terms',
+            ].includes(path) &&
+            !path.startsWith('/recipe/');
           if (
+            !unknownPage &&
             ![
               '/browse',
               '/start',

@@ -1,6 +1,12 @@
 import { skillHttp } from '../skill';
 import { Engagement } from '../product/engagement';
-import { pageAssets, recipePage, marketplacePage, creatorPage } from '../product/pages';
+import {
+  pageAssets,
+  recipePage,
+  marketplacePage,
+  creatorPage,
+  notFoundPage,
+} from '../product/pages';
 import { runtimeProducts } from '../product/runtime';
 import { productRoute } from '../product/routes';
 import { ValidationError, type Products } from '../product/service';
@@ -22,6 +28,15 @@ interface Deps {
   issuer: string;
   log: (entry: Record<string, unknown>) => void;
 }
+const htmlPage = (statusCode: number, body: string) => ({
+  statusCode,
+  headers: {
+    'content-type': 'text/html; charset=utf-8',
+    'cache-control': 'no-store',
+  } as Record<string, string>,
+  body,
+});
+
 export function createApiHandler(deps: Deps) {
   const publicPrincipal = async (event: APIGatewayProxyEventV2) => {
     const headers = Object.fromEntries(
@@ -86,24 +101,37 @@ export function createApiHandler(deps: Deps) {
         ['GET', 'HEAD'].includes(event.requestContext.http.method)
       ) {
         await throttle(deps.catalog.store, event.requestContext.http.sourceIp, undefined);
-        const body =
-          (path.startsWith('/creator/') || path.startsWith('/@')) && deps.products
-            ? await creatorPage(
-                new Engagement(deps.products, deps.catalog),
-                path,
-                await deps.pageAssets(),
-              )
-            : await (path.startsWith('/recipe/') ? recipePage : marketplacePage)(
-                deps.catalog,
-                path === '/index.html' ? '/' : path.replace(/\/$/, '') || '/',
-                await deps.pageAssets(),
-              );
-        status = 200;
-        return {
-          statusCode: 200,
-          headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
-          body,
-        };
+        const assets = await deps.pageAssets();
+        let body: string;
+        try {
+          body =
+            (path.startsWith('/creator/') || path.startsWith('/@')) && deps.products
+              ? await creatorPage(new Engagement(deps.products, deps.catalog), path, assets)
+              : await (path.startsWith('/recipe/') ? recipePage : marketplacePage)(
+                  deps.catalog,
+                  path === '/index.html' ? '/' : path.replace(/\/$/, '') || '/',
+                  assets,
+                );
+        } catch (error) {
+          // A browser asked for a page: a missing or removed template or creator
+          // gets the site's not-found page, not the API's JSON error.
+          if (error instanceof CatalogError && [404, 410].includes(error.status))
+            return htmlPage((status = error.status), notFoundPage(assets));
+          throw error;
+        }
+        return htmlPage((status = 200), body);
+      }
+      // Any other page path that reaches the API (CloudFront falls back here
+      // when the site bucket has no such file) is a missing page. /api/* keeps
+      // its JSON errors.
+      if (
+        !path.startsWith('/api/') &&
+        path !== '/api' &&
+        deps.pageAssets &&
+        ['GET', 'HEAD'].includes(event.requestContext.http.method)
+      ) {
+        await throttle(deps.catalog.store, event.requestContext.http.sourceIp, undefined);
+        return htmlPage((status = 404), notFoundPage(await deps.pageAssets()));
       }
       if (
         /^\/api\/(account|uploads|my|review|admin|reports|engagement)(\/|$)/.test(path) &&
