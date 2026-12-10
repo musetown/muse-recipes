@@ -1,3 +1,4 @@
+import { expireInstallState } from './install-state';
 import { createHash, randomUUID } from 'node:crypto';
 import { pack, unpack, validateArchive, type Files } from '@muse-recipes/template-spec/archive';
 import { LIMITS, type Finding, type Report } from '@muse-recipes/template-spec/validate';
@@ -272,6 +273,7 @@ export class Products {
           createdAt: at,
           updatedAt: at,
           installCount: 0,
+          downloadCount: 0,
           ratingCount: 0,
           ratingSum: 0,
           ratingPriorMean: 3,
@@ -388,7 +390,18 @@ export class Products {
         validation: row.validation,
       });
     }
-    return { items, checklist: REVIEW_CHECKS };
+    const ratingFlags = [];
+    for (const row of await this.store.query('REVIEW#ratings', 'GSI3')) {
+      const m = await this.store.get<Template>(row.PK, 'METADATA');
+      if (m?.status === 'published' && m.ratingFlaggedAt)
+        ratingFlags.push({
+          slug: m.slug,
+          title: m.title,
+          flagged_at: m.ratingFlaggedAt,
+          rating_count: m.ratingCount,
+        });
+    }
+    return { items, checklist: REVIEW_CHECKS, rating_flags: ratingFlags };
   }
   async inspect(p: Principal, slug: string, version: string, reviewer = false) {
     await this.active(p.sub);
@@ -619,6 +632,12 @@ export class Products {
         version: row.version,
         pinned_version: row.pinnedVersion,
         installed_at: row.installedAt,
+        slot_values: row.slotValues ?? {},
+        archived_slot_values: expireInstallState(row, this.now().toISOString()).archivedSlotValues,
+        completed_at: row.completedAt ?? null,
+        updated_at: row.updatedAt ?? null,
+        previous_version: row.previousVersion ?? null,
+        rollback_until: row.rollbackUntil ?? null,
       }));
     return {
       generated_at: this.now().toISOString(),
@@ -650,6 +669,14 @@ export class Products {
   }
   /** Scheduled, idempotent purge. Never rely on DynamoDB TTL for account deletion. */
   async purgeDue() {
+    for (const candidate of await this.store.query('INSTALL#expiry', 'GSI3')) {
+      if (String(candidate.GSI3SK) > this.now().toISOString()) continue;
+      const row = await this.store.get(candidate.PK, candidate.SK);
+      if (row?.SK.startsWith('INSTALL#'))
+        await this.store.commit([
+          { before: row, after: expireInstallState(row, this.now().toISOString()) },
+        ]);
+    }
     for (const candidate of await this.store.query('DELETION#pending', 'GSI3')) {
       const job = await this.store.get(candidate.PK, candidate.SK);
       if (!job || String(job.purgeAt) > this.now().toISOString()) continue;
@@ -671,6 +698,21 @@ export class Products {
                       ...m,
                       ratingCount: Math.max(0, Number(m.ratingCount) - 1),
                       ratingSum: Math.max(0, Number(m.ratingSum) - Number(item.stars)),
+                      ...(m.ratingDistribution
+                        ? {
+                            ratingDistribution: {
+                              ...(m.ratingDistribution as Record<string, number>),
+                              [String(item.stars)]: Math.max(
+                                0,
+                                Number(
+                                  (m.ratingDistribution as Record<string, number>)[
+                                    String(item.stars)
+                                  ] ?? 0,
+                                ) - 1,
+                              ),
+                            },
+                          }
+                        : {}),
                     },
                   },
                 ]

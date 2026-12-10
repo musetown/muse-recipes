@@ -150,6 +150,7 @@ export class Edge extends Construct {
         '/browse': { ...passThrough, origin: apiOrigin, responseHeadersPolicy: siteHeaders },
         '/index.html': { ...passThrough, origin: apiOrigin, responseHeadersPolicy: siteHeaders },
         '/browse/': { ...passThrough, origin: apiOrigin, responseHeadersPolicy: siteHeaders },
+        '/creator/*': { ...passThrough, origin: apiOrigin, responseHeadersPolicy: siteHeaders },
         '/recipe/*': { ...passThrough, origin: apiOrigin, responseHeadersPolicy: siteHeaders },
         // The authorization server's and the resources' OAuth metadata, which
         // RFC 8414 and RFC 9728 put at the root. Only these: the rest of

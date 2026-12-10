@@ -1358,3 +1358,86 @@ pre {
     flex-wrap: wrap;
   }
 }
+
+/* M6 keeps contribution and rating surfaces quiet and readable. */
+.creator-link {
+  color: inherit;
+  text-decoration: none;
+}
+.creator-link:hover {
+  text-decoration: underline;
+}
+.creator-heading {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  margin: 64px 0 72px;
+}
+.creator-heading h1 {
+  margin: 8px 0 16px;
+}
+.creator-avatar {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  flex-shrink: 0;
+  border: 1px solid #dedede;
+  border-radius: 50%;
+  font-size: 26px;
+}
+.creator-counts {
+  margin-top: 24px;
+  color: #202020;
+}
+.rating-control {
+  padding: 24px 0;
+  border-bottom: 1px solid #e6e6e6;
+}
+.rating-buttons {
+  display: flex;
+  gap: 8px;
+}
+.rating-buttons[hidden] {
+  display: none;
+}
+.rating-buttons button {
+  border: 0;
+  background: transparent;
+  padding: 8px;
+  font-size: 30px;
+  cursor: pointer;
+  color: #1a1a1a;
+}
+.rating-buttons button:disabled {
+  color: #999;
+  cursor: default;
+}
+.rating-buttons button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.rating-distribution {
+  max-width: 360px;
+  margin: 24px 0;
+}
+.rating-distribution > div {
+  display: grid;
+  grid-template-columns: 60px 1fr 30px;
+  gap: 12px;
+  align-items: center;
+  font-size: 13px;
+}
+.rating-distribution meter {
+  width: 100%;
+}
+@media (max-width: 600px) {
+  .creator-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    margin: 40px 0 48px;
+  }
+  .creator-heading h1 {
+    overflow-wrap: anywhere;
+  }
+}

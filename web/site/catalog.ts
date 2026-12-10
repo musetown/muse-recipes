@@ -11,6 +11,13 @@ export interface Entry {
 }
 export interface Snapshot {
   source: 'preview' | 'api';
+  creator?: {
+    handle: string;
+    display_name: string;
+    member_since: string;
+    installs: number;
+    downloads: number | null;
+  };
   entries: Entry[];
 }
 

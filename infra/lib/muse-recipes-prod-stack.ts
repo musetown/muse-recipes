@@ -184,7 +184,7 @@ export class MuseRecipesProdStack extends Stack {
         resources: ['GSI2', 'GSI3'].map((index) => `${database.table.tableArn}/index/${index}`),
         conditions: {
           'ForAllValues:StringLike': {
-            'dynamodb:LeadingKeys': ['DELETION#pending', 'OWNER#*', 'ACTOR#*'],
+            'dynamodb:LeadingKeys': ['DELETION#pending', 'INSTALL#expiry', 'OWNER#*', 'ACTOR#*'],
           },
         },
       }),

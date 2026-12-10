@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { creatorId } from '../product/service';
 import { CatalogError, type CatalogStore, type Metadata } from './model';
 
 export { CatalogError } from './model';
@@ -23,7 +24,7 @@ export function versionOf(value: unknown): string {
   if (typeof value !== 'string' || !SEMVER.test(value)) throw invalid();
   return value;
 }
-function compareVersions(a: string, b: string): number {
+export function compareVersions(a: string, b: string): number {
   const left = versionOf(a).split('.').map(Number);
   const right = versionOf(b).split('.').map(Number);
   for (let i = 0; i < 3; i++) {
@@ -32,8 +33,8 @@ function compareVersions(a: string, b: string): number {
   }
   return 0;
 }
-const score = (m: Metadata) => (5 * m.ratingPriorMean + m.ratingSum) / (5 + m.ratingCount);
-function summary(m: Metadata) {
+const score = (m: Metadata, mean: number) => (5 * mean + m.ratingSum) / (5 + m.ratingCount);
+function summary(m: Metadata, mean: number) {
   return {
     id: m.id,
     slug: m.slug,
@@ -41,7 +42,10 @@ function summary(m: Metadata) {
     description: m.description,
     category: m.category,
     tags: m.tags,
-    author: { display_name: m.author.display_name },
+    author: {
+      display_name: m.author.display_name,
+      ...(m.ownerSub ? { handle: creatorId(m.ownerSub) } : {}),
+    },
     recipe_number: m.recipeNumber,
     version: m.currentVersion,
     updated_at: m.updatedAt,
@@ -49,7 +53,12 @@ function summary(m: Metadata) {
     downloads: m.downloadCount ?? null,
     rating: {
       count: m.ratingCount,
-      average: m.ratingCount >= 3 ? Math.round(score(m) * 10) / 10 : null,
+      average: m.ratingCount >= 3 ? Math.round(score(m, mean) * 10) / 10 : null,
+      ...(m.ratingCount >= 10 &&
+      m.ratingDistribution &&
+      Object.values(m.ratingDistribution).reduce((a, b) => a + b, 0) === m.ratingCount
+        ? { distribution: m.ratingDistribution }
+        : {}),
     },
   };
 }
@@ -103,6 +112,21 @@ function matches(m: Metadata, opts: ListOptions) {
 export class Catalog {
   constructor(readonly store: CatalogStore) {}
 
+  async publicMetadata() {
+    const indexed = await this.store.published();
+    const rows: Metadata[] = [];
+    for (let i = 0; i < indexed.length; i += 20) {
+      const batch = await Promise.all(
+        indexed.slice(i, i + 20).map((r) => this.store.metadata(r.slug)),
+      );
+      for (const row of batch) if (row?.status === 'published') rows.push(row);
+    }
+    return rows;
+  }
+  private mean(rows: Metadata[]) {
+    const n = rows.reduce((sum, row) => sum + row.ratingCount, 0);
+    return n ? rows.reduce((sum, row) => sum + row.ratingSum, 0) / n : 3;
+  }
   async list(input: unknown) {
     const opts = listOptions(input);
     const fingerprint = createHash('sha256')
@@ -132,13 +156,15 @@ export class Catalog {
         throw invalid();
       }
     }
-    const rows = (await this.store.published()).filter((m) => matches(m, opts));
+    const all = await this.publicMetadata(),
+      mean = this.mean(all);
+    const rows = all.filter((m) => matches(m, opts));
     rows.sort((a, b) => {
       const order =
         opts.sort === 'popular'
           ? b.installCount - a.installCount
           : opts.sort === 'rating'
-            ? score(b) - score(a)
+            ? score(b, mean) - score(a, mean)
             : opts.sort === 'updated'
               ? b.updatedAt.localeCompare(a.updatedAt)
               : b.createdAt.localeCompare(a.createdAt);
@@ -150,7 +176,7 @@ export class Catalog {
       offset += batch.length;
       // GSI propagation is asynchronous. Re-read each result before exposing it.
       const fresh = await Promise.all(batch.map((row) => this.store.metadata(row.slug)));
-      for (const row of fresh) if (row && matches(row, opts)) templates.push(summary(row));
+      for (const row of fresh) if (row && matches(row, opts)) templates.push(summary(row, mean));
     }
     return {
       templates,
@@ -177,7 +203,7 @@ export class Catalog {
       throw new CatalogError(404, 'not_found', 'Template version not found.');
     const manifest = record.manifest;
     return {
-      ...summary(m),
+      ...summary(m, this.mean(await this.publicMetadata())),
       version: record.version,
       latest_version: m.currentVersion,
       status: m.status,

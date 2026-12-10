@@ -1,3 +1,6 @@
+import { throttle } from '../catalog/rate-limit';
+import { Engagement } from './engagement';
+import type { Catalog } from '../catalog/service';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { authorizeApi } from '@muse-recipes/auth/middleware';
 import type { Guard } from '@muse-recipes/auth/guard';
@@ -6,7 +9,7 @@ import { CatalogError } from '../catalog/model';
 import { object, slugOf, versionOf } from '../catalog/service';
 export async function productRoute(
   event: APIGatewayProxyEventV2,
-  deps: { guard: () => Guard; issuer: string; products: Products },
+  deps: { guard: () => Guard; issuer: string; products: Products; catalog: Catalog },
 ) {
   const path = event.rawPath,
     method = event.requestContext.http.method;
@@ -17,7 +20,13 @@ export async function productRoute(
     { method, headers: event.headers, cookies: event.cookies },
     {
       scope:
-        method === 'GET' || path.startsWith('/api/account') ? 'recipes:read' : 'recipes:create',
+        path === '/api/engagement/rate'
+          ? 'recipes:rate'
+          : path === '/api/engagement/use' || path === '/api/engagement/updates'
+            ? 'recipes:install'
+            : method === 'GET' || path.startsWith('/api/account')
+              ? 'recipes:read'
+              : 'recipes:create',
       role: reviewer ? 'reviewer' : 'user',
     },
   );
@@ -33,6 +42,21 @@ export async function productRoute(
   } catch {
     throw new CatalogError(400, 'invalid_json', 'Send a JSON object.');
   }
+  const engagement = new Engagement(service, deps.catalog);
+  if (path.startsWith('/api/engagement/') || path === '/api/my/installs')
+    await throttle(
+      deps.catalog.store,
+      event.requestContext.http.sourceIp,
+      principal.sub,
+      path === '/api/engagement/use' || path === '/api/engagement/updates',
+    );
+  if (path === '/api/engagement/rate' && method === 'POST')
+    return engagement.rate(principal, input);
+  if (path === '/api/engagement/use' && method === 'POST') return engagement.use(principal, input);
+  if (path === '/api/engagement/updates' && method === 'POST') return deps.catalog.updates(input);
+  if (path === '/api/my/installs' && method === 'GET') return engagement.myInstalls(principal);
+  const rating = /^\/api\/engagement\/rating\/([^/]+)$/.exec(path);
+  if (rating && method === 'GET') return engagement.ratingState(principal, slugOf(rating[1]));
   if (path === '/api/account' && method === 'GET') {
     const profile = await service.active(principal.sub);
     return {

@@ -3,6 +3,8 @@ import type { Manifest } from '@muse-recipes/template-spec/types';
 export interface Metadata {
   PK: string;
   SK: 'METADATA';
+  ownerSub?: string;
+  ratingDistribution?: Record<string, number>;
   id: string;
   slug: string;
   title: string;

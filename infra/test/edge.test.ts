@@ -104,6 +104,7 @@ describe('Edge', () => {
         '/browse',
         '/index.html',
         '/browse/',
+        '/creator/*',
         '/recipe/*',
         '/.well-known/oauth-*',
         '/assets/*',

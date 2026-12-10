@@ -60,6 +60,10 @@ export async function authorizeMcpTool(guard: Guard, tool: string, authorization
     'update_template',
     'submit_template',
     'my_templates',
+    'use_template',
+    'rate_template',
+    'my_installs',
+    'check_for_updates',
   ].includes(tool)
     ? await guard.verifyCurrent(bearerToken(authorization), 'mcp')
     : await guard.verify(bearerToken(authorization), 'mcp');

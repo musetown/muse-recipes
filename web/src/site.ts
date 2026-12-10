@@ -1,3 +1,4 @@
+import './rating';
 import './product';
 import { copyPrompt } from './copy';
 import { selectCards, type SearchCard } from './browse';

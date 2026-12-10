@@ -1,3 +1,4 @@
+import type { Engagement } from './engagement';
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { renderPage } from '../../../web/site/render';
 import type { Catalog } from '../catalog/service';
@@ -60,4 +61,21 @@ export async function marketplacePage(catalog: Catalog, path: string, assets: st
     cursor = page.next_cursor;
   } while (cursor);
   return renderPage(path, { source: 'api', entries }, assets);
+}
+
+export async function creatorPage(engagement: Engagement, path: string, assets: string) {
+  const profile = await engagement.creator(path.replace(/^\/creator\//, '').replace(/\/$/, ''));
+  const { templates, ...creator } = profile;
+  return renderPage(
+    `/creator/${creator.handle}`,
+    {
+      source: 'api',
+      creator,
+      entries: templates.map((recipe, i) => ({
+        recipe,
+        ranks: { popular: i, rating: i, newest: i, updated: i },
+      })),
+    },
+    assets,
+  );
 }

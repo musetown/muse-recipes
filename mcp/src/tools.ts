@@ -56,6 +56,44 @@ export const TOOLS = [
     ),
     annotations,
   },
+  {
+    name: 'rate_template',
+    description:
+      'Set or replace your one star rating per template. Accounts must be 24 hours old; creators cannot rate their own. Stars only. Requires recipes:rate.',
+    inputSchema: object(
+      { template_id: text, stars: { type: 'integer', minimum: 1, maximum: 5 }, version: text },
+      ['template_id', 'stars'],
+    ),
+    annotations: { ...annotations, readOnlyHint: false },
+  },
+  {
+    name: 'my_installs',
+    description:
+      'Owner-only install versions, slot answers, pins, rollback windows and update availability. Requires recipes:read. Never share its private slot answers.',
+    inputSchema: object({}),
+    annotations,
+  },
+  {
+    name: 'use_template',
+    description:
+      'Requires recipes:install. Default install creates one record per template and returns content for the Space build. Complete acknowledges a successful build. Update/rollback prepare content and return operation_id without advancing the installed version. Apply safely in the actual Space, then confirm with operation_id, applied=true and safety=preserves_user_data. Auto-apply patch/minor/major unless pinned; ask if safety is uncertain or user data would change. Rollback lasts 30 days and pins the restored version. Pin/unpin opt out/in; slots changes only declared private answers. Never send logged data or personalisations.',
+    inputSchema: object(
+      {
+        slug: text,
+        version: text,
+        action: {
+          enum: ['install', 'complete', 'update', 'rollback', 'confirm', 'pin', 'unpin', 'slots'],
+        },
+        slot_values: { type: 'object', additionalProperties: true },
+        source: { enum: ['mcp', 'copy_link', 'download'] },
+        operation_id: text,
+        applied: { type: 'boolean' },
+        safety: { enum: ['preserves_user_data'] },
+      },
+      ['slug'],
+    ),
+    annotations: { ...annotations, readOnlyHint: false, idempotentHint: false },
+  },
   ...['upload_template', 'update_template'].map((name) => ({
     name,
     description:
@@ -84,4 +122,4 @@ export const TOOLS = [
     annotations,
   },
 ];
-export const DEFERRED_TOOLS = ['use_template', 'rate_template', 'my_installs'];
+export const DEFERRED_TOOLS: string[] = [];
