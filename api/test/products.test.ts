@@ -361,7 +361,7 @@ describe('M5 private writes, review and account lifecycle', () => {
       code: 'not_found',
     });
   }, 15000);
-  it('gives the account page each submission with its description and public thumbnail, and the same public screenshots as the template page', async () => {
+  it('gives the account page each submission with its description and public thumbnail, the same public screenshots as the template page, and the bundle’s four-part brief', async () => {
     const w = await world();
     await mcp(w, 'upload_template', { bundle_base64: bundle().toString('base64') }, 'creator');
     const mine = async () =>
@@ -396,11 +396,35 @@ describe('M5 private writes, review and account lifecycle', () => {
     expect(shots[0]!.url).toBe(live.thumbnail_url);
     const preview = await w.catalog.preview({ slug: 'pocket-budget' });
     expect(preview.screenshots.map((shot) => shot.url)).toEqual(shots.map((shot) => shot.url));
-    // No brief in this bundle: nothing extra on the page.
-    expect(preview.brief).toBeNull();
+    // The bundle's brief reaches the public preview whole: all four parts, nothing else.
+    expect(preview.brief).toEqual({
+      what_it_does:
+        'Tracks a month of spending against a target, across your accounts and categories.',
+      how_to_use: [
+        'Add an entry whenever you spend or receive money.',
+        'Open Overview to see the month against your target.',
+      ],
+      caveats: ['It does not connect to a bank; every entry is typed in.'],
+      customization: [
+        'Your Muse asks for your currency and your monthly target.',
+        'It asks which day your week starts on.',
+      ],
+    });
     expect(String(live.share_url)).toMatch(/^https:\/\/ohhana\.ai\/s\/[A-Za-z0-9_-]+$/);
     const page = (await api(w, new URL(String(live.share_url)).pathname)).body!;
-    expect(page).not.toContain('About this template');
+    expect(page).toContain('<h2>About this template</h2>');
+    expect(page).toContain(
+      '<h3>What it does</h3><p>Tracks a month of spending against a target, across your accounts and categories.</p>',
+    );
+    expect(page).toContain(
+      '<h3>How people use it</h3><ul><li>Add an entry whenever you spend or receive money.</li><li>Open Overview to see the month against your target.</li></ul>',
+    );
+    expect(page).toContain(
+      '<h3>Caveats</h3><p>It does not connect to a bank; every entry is typed in.</p>',
+    );
+    expect(page).toContain(
+      '<h3>How your Muse customizes it</h3><ul><li>Your Muse asks for your currency and your monthly target.</li><li>It asks which day your week starts on.</li></ul>',
+    );
     expect(page).not.toContain('Screenshots coming soon');
     for (const shot of shots) expect(page).toContain(`<img src="${shot.url}"`);
     expect(page).not.toMatch(/remix/i);
