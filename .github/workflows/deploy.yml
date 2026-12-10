@@ -35,6 +35,7 @@ jobs:
       CDK_DEFAULT_ACCOUNT: ${{ vars.AWS_ACCOUNT_ID }}
       DEPLOY_ROLE: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
       OHHANA_HOSTED_ZONE_ID: ${{ vars.OHHANA_HOSTED_ZONE_ID }}
+      ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
