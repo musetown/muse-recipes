@@ -1801,12 +1801,6 @@ h1 em {
   border-top: 1px solid var(--rule);
   font-size: 12px;
 }
-.footer-about {
-  display: grid;
-  grid-template-columns: 28px 1fr;
-  column-gap: 12px;
-  align-items: center;
-}
 .footer-links {
   display: flex;
   flex-wrap: wrap;
@@ -1941,15 +1935,17 @@ h1 em {
   .detail-description {
     font-size: 15px;
   }
+  /* One line on a phone too: the note, then the links. Wraps only on very narrow screens. */
   .site-footer {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 0 12px;
     margin-top: 24px;
-    padding: 24px 0;
+    padding: 12px 0;
   }
   .footer-links {
-    gap: 8px 20px;
+    flex-wrap: nowrap;
+    gap: 14px;
+    white-space: nowrap;
   }
 }
 @media (max-width: 360px) {
