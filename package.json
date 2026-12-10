@@ -24,7 +24,7 @@
     "synth": "npm run synth --workspace infra",
     "build": "npm run build --workspace web",
     "ci": "npm run secrets:scan && npm run lint && npm run typecheck && npm run test && npm run synth && npm run build",
-    "muse-recipe": "tsx template-spec/cli/src/main.ts",
+    "ohhana": "tsx template-spec/cli/src/main.ts",
     "validate:templates": "tsx template-spec/cli/src/main.ts validate templates/apartment-gym-workout",
     "secrets:scan": "tsx scripts/secrets-scan.ts",
     "smoke:prod": "tsx scripts/prod-smoke.ts",

@@ -1,6 +1,6 @@
 # Validation rules — template format 1.0
 
-What `muse-recipe validate <template-dir>` checks. The same rules run on the platform at upload (M5). A local pass does not guarantee a platform pass if the bundle changed in between.
+What `ohhana validate <template-dir>` checks. The same rules run on the platform at upload (M5). A local pass does not guarantee a platform pass if the bundle changed in between.
 
 The executable form of every rule is in `template-spec/cli/src/validate.ts`; each has tests in `template-spec/cli/test/validate.test.ts`, run against a template that is not a workout app. The rules are generic: none knows what kind of Space a template describes.
 
@@ -31,7 +31,7 @@ Also `META`: `id` is `recipe:<slug>`; `spec.app.name` equals `name`; `updated_at
 
 ## Generation check — `GENERATION`, `SKILL`
 
-- `prompt.txt` and `recipe.md` exist and are byte-identical to what `muse-recipe build` generates from the manifest. A hand-edited or stale file fails, and the message gives the first differing line.
+- `prompt.txt` and `recipe.md` exist and are byte-identical to what `ohhana build` generates from the manifest. A hand-edited or stale file fails, and the message gives the first differing line.
 - `skill.md` exists and its SHA-256 matches an approved release in `template-spec/skill/versions.json` compatible with the template format. New builds embed the current release; later skill updates do not invalidate an approved embedded skill.
 - `spec.playbook` is required: concrete install, build, operate, update, do-not-change and troubleshooting instructions. The generated Template Skill section in both prompt and recipe must match the manifest, including derived slot questions/defaults, checklist and screenshot references.
 

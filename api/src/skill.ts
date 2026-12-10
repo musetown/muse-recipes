@@ -1,4 +1,6 @@
 import {
+  manifestExample,
+  manifestSchema,
   readSkillRelease,
   skillChangelog,
   skillRegistry,
@@ -54,11 +56,29 @@ export function skillHttp(
   const pinned = /^\/skill\/v\/(\d+\.\d+\.\d+)\/SKILL\.md$/.exec(path);
   if (
     !pinned &&
-    !['/skill', '/skill/', '/skill/SKILL.md', '/skill/version.json', '/skill/changelog'].includes(
-      path,
-    )
+    ![
+      '/skill',
+      '/skill/',
+      '/skill/SKILL.md',
+      '/skill/version.json',
+      '/skill/changelog',
+      '/skill/manifest-schema.json',
+      '/skill/manifest-example.json',
+    ].includes(path)
   )
     throw new CatalogError(404, 'not_found', 'Skill endpoint not found.');
+  if (path === '/skill/manifest-schema.json' || path === '/skill/manifest-example.json') {
+    const payload = path.endsWith('schema.json') ? manifestSchema() : manifestExample();
+    const etag = `"${skillHash(payload)}"`;
+    const headers = {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'public, max-age=0, must-revalidate',
+      'x-content-type-options': 'nosniff',
+      etag,
+    };
+    if (ifNoneMatch === etag) return { statusCode: 304, headers, body: '' };
+    return { statusCode: 200, headers, body: method === 'HEAD' ? '' : payload };
+  }
   const release = getSkill(pinned ? { version: pinned[1] } : {});
   const { content } = release;
   const metadata = Object.fromEntries(

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://muse-recipes.com/schema/template-1.0.json",
-  "title": "Muse Recipe template manifest (template format 1.0)",
+  "title": "Ohhana template manifest (template format 1.0)",
   "description": "manifest.json of a .mrec bundle. The manifest is the single source of truth: recipe.md and prompt.txt are generated from it. A template is a scaffold + build instructions + design language, not a fixed copy. The format fixes no number of slots and no content shape: views, collections and behaviour are described in the Space's own terms. Closed schema: unknown fields are errors. Rules a schema cannot express (L01-L15, integrity, generation, privacy) are in lint-rules.md.",
   "type": "object",
   "additionalProperties": false,
@@ -601,7 +601,7 @@
       "maxLength": 200
     },
     "sha256": {
-      "description": "SHA-256 of the file bytes, lowercase hex. null = the file is not in the bundle yet; `muse-recipe build` fills it in when the file exists, and a null blocks validation.",
+      "description": "SHA-256 of the file bytes, lowercase hex. null = the file is not in the bundle yet; `ohhana build` fills it in when the file exists, and a null blocks validation.",
       "anyOf": [{ "type": "string", "pattern": "^[a-f0-9]{64}$" }, { "type": "null" }]
     },
     "dimension": { "anyOf": [{ "type": "integer", "minimum": 1 }, { "type": "null" }] },

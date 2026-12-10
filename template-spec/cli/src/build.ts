@@ -1,5 +1,5 @@
 /**
- * `muse-recipe build` (DESIGN.md §1.2): the only way recipe.md, prompt.txt and
+ * `ohhana build` (DESIGN.md §1.2): the only way recipe.md, prompt.txt and
  * skill.md come to exist. It reads manifest.json, records what the asset files
  * really are (SHA-256, pixel size), and regenerates the three files.
  */
@@ -57,4 +57,54 @@ export function buildBundle(dir: string): BuildResult {
   writeIfChanged(dir, 'recipe.md', renderRecipe(manifest, prompt), written);
   writeIfChanged(dir, 'skill.md', readFileSync(SKILL_PATH, 'utf8'), written);
   return { written, errors: [] };
+}
+
+/**
+ * Fills in only what a bundle lacks: missing generated files, and asset hashes and
+ * sizes still null. Files that are present are left alone for the validator to judge.
+ * Used at upload, so a creator without the CLI can send manifest.json and assets only.
+ */
+export function completeBundle(dir: string): string[] {
+  const manifestPath = join(dir, 'manifest.json');
+  if (!existsSync(manifestPath)) return [];
+  if (validateBundle(dir).findings.some((f) => f.rule === 'SCHEMA')) return [];
+  const original = readFileSync(manifestPath, 'utf8');
+  const manifest = JSON.parse(original) as Manifest;
+  const recorded = JSON.parse(original) as Manifest;
+  recordAssets(dir, recorded);
+  let changed = false;
+  const images = [manifest.assets.cover, ...manifest.assets.screenshots];
+  const measured = [recorded.assets.cover, ...recorded.assets.screenshots];
+  for (const [i, image] of images.entries()) {
+    for (const key of ['sha256', 'width', 'height'] as const) {
+      if (image[key] === null && measured[i]![key] !== null) {
+        (image as unknown as Record<string, unknown>)[key] = measured[i]![key];
+        changed = true;
+      }
+    }
+  }
+  for (const [i, demo] of (manifest.assets.demos ?? []).entries()) {
+    const sha = recorded.assets.demos![i]!.sha256;
+    if (demo.sha256 === null && sha !== null) {
+      demo.sha256 = sha;
+      changed = true;
+    }
+  }
+  const written: string[] = [];
+  if (changed) {
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+    written.push('manifest.json');
+  }
+  const prompt = renderPrompt(manifest);
+  const generated: [string, () => string][] = [
+    ['prompt.txt', () => prompt],
+    ['recipe.md', () => renderRecipe(manifest, prompt)],
+    ['skill.md', () => readFileSync(SKILL_PATH, 'utf8')],
+  ];
+  for (const [name, content] of generated) {
+    if (existsSync(join(dir, name))) continue;
+    writeFileSync(join(dir, name), content());
+    written.push(name);
+  }
+  return written;
 }

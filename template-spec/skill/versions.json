@@ -1,6 +1,13 @@
 {
-  "latest": "2.0.9",
+  "latest": "2.0.10",
   "releases": [
+    {
+      "version": "2.0.10",
+      "sha256": "f1899cc10fa2c36f36fef4f7eb753db405fbd23658b59cf011cb1c9b1106ab54",
+      "released_at": "2026-12-10",
+      "supports_formats": ["1.0.0"],
+      "summary": "Creating a template now needs nothing installed: your Muse builds and validates through the Ohhana connection. Screenshots come from a clean copy of your actual Space in your own theme, never a mock-up, and the skill carries a full example manifest."
+    },
     {
       "version": "2.0.9",
       "sha256": "9d297144caadf5bf579644f1f0b6cb01dd3c3755ef672b564a9525010cc887a3",

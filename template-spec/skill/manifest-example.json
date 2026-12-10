@@ -1,0 +1,391 @@
+{
+  "id": "recipe:pocket-budget",
+  "slug": "pocket-budget",
+  "name": "Pocket Budget",
+  "tagline": "One prompt. Your own budget tracker.",
+  "version": "1.1.0",
+  "template_format_version": "1.0.0",
+  "author": {
+    "display_name": "@sample-creator",
+    "muse_account_id": "creator_0123456789abcdef"
+  },
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-02-01T00:00:00Z",
+  "license": "CC-BY-4.0",
+  "categories": ["finance"],
+  "tags": ["budget"],
+  "description": "A monthly budget tracker with accounts and spending categories. It starts empty.",
+  "brief": {
+    "what_it_does": "Tracks a month of spending against a target, across your accounts and categories.",
+    "how_to_use": [
+      "Add an entry whenever you spend or receive money.",
+      "Open Overview to see the month against your target."
+    ],
+    "caveats": ["It does not connect to a bank; every entry is typed in."],
+    "customization": [
+      "Your Muse asks for your currency and your monthly target.",
+      "It asks which day your week starts on."
+    ]
+  },
+  "compatibility": {
+    "muse_min_version": "2026.12",
+    "space_runtime": "static",
+    "requires": []
+  },
+  "slots": [
+    {
+      "id": "YOUR_CURRENCY",
+      "placeholder": "{{YOUR_CURRENCY}}",
+      "label": "Your currency",
+      "type": "enum",
+      "required": true,
+      "default": "USD",
+      "example": "EUR",
+      "options": ["USD", "EUR", "GBP"],
+      "description": "The currency every amount is shown in.",
+      "prompt_question": "Which currency do you budget in?",
+      "sensitive": false
+    },
+    {
+      "id": "MONTHLY_TARGET",
+      "placeholder": "{{MONTHLY_TARGET}}",
+      "label": "Monthly spending target",
+      "type": "integer",
+      "required": false,
+      "default": null,
+      "example": 2000,
+      "min": 0,
+      "description": "What you aim to spend in a month, in whole units.",
+      "prompt_question": "What is your monthly spending target?",
+      "sensitive": false
+    },
+    {
+      "id": "ONE_OFF_NOTES",
+      "placeholder": "{{ONE_OFF_NOTES}}",
+      "label": "One-off notes",
+      "type": "override_map",
+      "required": false,
+      "default": {},
+      "example": {
+        "2026-03-01": "Example only: rent is due."
+      },
+      "description": "A note shown on a single date.",
+      "prompt_question": "Any date that needs a note?",
+      "sensitive": false
+    }
+  ],
+  "ambiguities": [
+    {
+      "id": "week-start",
+      "description": "The source Space starts weeks on Monday in one view and Sunday in another.",
+      "options": ["Monday", "Sunday"],
+      "resolution": "user_choice_at_install",
+      "prompt_question": "Should weeks start on Monday or Sunday?"
+    }
+  ],
+  "spec": {
+    "playbook": {
+      "install": ["Ask for the currency first: every amount in the build depends on it."],
+      "build": [
+        "Tokens and the shell.",
+        "Overview in its empty state.",
+        "Accounts and the account detail.",
+        "The add-entry form and the totals."
+      ],
+      "operate": [
+        "When the owner says they spent money, add an entry; never edit a total directly."
+      ],
+      "update": [
+        "Owners often rename categories: treat a rename as a personalisation. Entries are keyed by category id; never rename an id."
+      ],
+      "do_not_change": ["No confirm dialog on deleting an entry: undo exists."],
+      "troubleshooting": [
+        {
+          "symptom": "Totals do not change after adding an entry.",
+          "action": "Totals are computed from entries on every render; remove any stored total and recheck the totals check."
+        }
+      ]
+    },
+    "app": {
+      "name": "Pocket Budget",
+      "kind": "budget tracker",
+      "form_factor": "responsive",
+      "tabs": ["Overview", "Accounts"],
+      "starts_empty": true,
+      "summary": "Tracks spending against a monthly target, shown in {{YOUR_CURRENCY}}."
+    },
+    "design_tokens": {
+      "colors": [
+        {
+          "id": "accent",
+          "value": "#0B6E4F",
+          "usage": "buttons and totals"
+        }
+      ],
+      "typography": [
+        {
+          "id": "text",
+          "value": "Inter",
+          "usage": "everything"
+        }
+      ],
+      "metrics": [
+        {
+          "id": "radius",
+          "value": "12px",
+          "usage": "cards"
+        }
+      ]
+    },
+    "views": [
+      {
+        "id": "overview",
+        "title": "Overview",
+        "kind": "tab",
+        "description": "This month at a glance.",
+        "elements": [
+          "Spent so far against {{MONTHLY_TARGET}}.",
+          "The note for today: {{ONE_OFF_NOTES}}."
+        ]
+      },
+      {
+        "id": "accounts",
+        "title": "Accounts",
+        "kind": "tab",
+        "description": "Every account.",
+        "elements": ["One row per account type."]
+      },
+      {
+        "id": "account-detail",
+        "title": "Account",
+        "kind": "screen",
+        "description": "One account.",
+        "elements": ["Entries, newest first."]
+      },
+      {
+        "id": "add-entry",
+        "title": "Add entry",
+        "kind": "overlay",
+        "description": "A form for one entry.",
+        "elements": ["Amount, category, date."]
+      }
+    ],
+    "collections": [
+      {
+        "id": "account-types",
+        "title": "Account types",
+        "item_noun": "account type",
+        "standalone": true,
+        "fields": [
+          {
+            "id": "icon",
+            "label": "Icon",
+            "type": "text",
+            "required": true
+          },
+          {
+            "id": "categories",
+            "label": "Categories",
+            "type": "refs",
+            "required": true,
+            "ref_collection": "categories"
+          }
+        ],
+        "items": [
+          {
+            "id": "everyday",
+            "name": "Everyday",
+            "values": {
+              "icon": "wallet",
+              "categories": [
+                {
+                  "ref": "food"
+                },
+                {
+                  "ref": "transport"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "categories",
+        "title": "Categories",
+        "item_noun": "category",
+        "standalone": false,
+        "fields": [
+          {
+            "id": "colour",
+            "label": "Colour",
+            "type": "text",
+            "required": true
+          },
+          {
+            "id": "hints",
+            "label": "Hints",
+            "type": "list",
+            "required": true
+          }
+        ],
+        "items": [
+          {
+            "id": "food",
+            "name": "Food",
+            "values": {
+              "colour": "green",
+              "hints": ["Groceries", "Eating out"]
+            }
+          },
+          {
+            "id": "transport",
+            "name": "Transport",
+            "values": {
+              "colour": "blue",
+              "hints": ["Fares"]
+            }
+          }
+        ]
+      }
+    ],
+    "behaviour": [
+      {
+        "id": "totals",
+        "title": "Totals",
+        "rules": ["Totals are computed from entries."]
+      }
+    ],
+    "persistence": {
+      "scope": "per month",
+      "storage": "local storage",
+      "survives_refresh": ["entries"],
+      "rules": ["Entries are never deleted automatically."]
+    },
+    "checklist": [
+      {
+        "id": "loads",
+        "category": "builds",
+        "check": "The app loads with no errors."
+      },
+      {
+        "id": "empty",
+        "category": "starts_empty",
+        "check": "There are no entries."
+      },
+      {
+        "id": "tabs",
+        "category": "structure",
+        "check": "Tabs are Overview and Accounts."
+      },
+      {
+        "id": "items",
+        "category": "content",
+        "check": "Both categories are present."
+      },
+      {
+        "id": "totals",
+        "category": "behaviour",
+        "check": "Adding an entry changes the total."
+      },
+      {
+        "id": "look",
+        "category": "visual",
+        "check": "The accent colour matches."
+      }
+    ]
+  },
+  "assets": {
+    "cover": {
+      "path": "assets/cover.png",
+      "sha256": null,
+      "width": null,
+      "height": null,
+      "alt": "Pocket Budget",
+      "caption": "Marketplace card."
+    },
+    "screenshots": [
+      {
+        "path": "assets/screenshots/01-overview.png",
+        "sha256": null,
+        "width": null,
+        "height": null,
+        "alt": "The overview view.",
+        "caption": "Compare the overview view.",
+        "views": ["overview"]
+      },
+      {
+        "path": "assets/screenshots/02-accounts.png",
+        "sha256": null,
+        "width": null,
+        "height": null,
+        "alt": "The accounts view.",
+        "caption": "Compare the accounts view.",
+        "views": ["accounts"]
+      },
+      {
+        "path": "assets/screenshots/03-account-detail.png",
+        "sha256": null,
+        "width": null,
+        "height": null,
+        "alt": "The account-detail view.",
+        "caption": "Compare the account-detail view.",
+        "views": ["account-detail"]
+      },
+      {
+        "path": "assets/screenshots/04-add-entry.png",
+        "sha256": null,
+        "width": null,
+        "height": null,
+        "alt": "The add-entry view.",
+        "caption": "Compare the add-entry view.",
+        "views": ["add-entry"]
+      },
+      {
+        "path": "assets/screenshots/05-categories.png",
+        "sha256": null,
+        "width": null,
+        "height": null,
+        "alt": "The categories view.",
+        "caption": "Compare the categories view.",
+        "views": ["overview"]
+      },
+      {
+        "path": "assets/screenshots/06-settings.png",
+        "sha256": null,
+        "width": null,
+        "height": null,
+        "alt": "The settings view.",
+        "caption": "Compare the settings view.",
+        "views": ["accounts"]
+      }
+    ]
+  },
+  "changelog": [
+    {
+      "version": "1.1.0",
+      "date": "2026-02-01",
+      "type": "feature",
+      "summary": "Added the Transport category."
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-01-01",
+      "type": "feature",
+      "summary": "First version."
+    }
+  ],
+  "verification": {
+    "fidelity_score": 91,
+    "grade": "A",
+    "checked_at": "2026-02-01",
+    "muse_version": "2026.12",
+    "method": "fresh-paste",
+    "scores": {
+      "structure": 95,
+      "content": 95,
+      "behaviour": 85,
+      "visual": 85
+    },
+    "failed_checks": []
+  }
+}

@@ -31,7 +31,7 @@ const copy = mkdtempSync(join(tmpdir(), 'mrec-recipe1-'));
 afterAll(() => rmSync(copy, { recursive: true, force: true }));
 
 describe('Recipe #1 — Apartment Gym Workout', () => {
-  it('is committed exactly as `muse-recipe build` writes it', () => {
+  it('is committed exactly as `ohhana build` writes it', () => {
     cpSync(dir, copy, { recursive: true });
     expect(buildBundle(copy)).toEqual({ written: [], errors: [] });
   });

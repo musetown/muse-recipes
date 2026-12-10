@@ -3,7 +3,13 @@ import { usernameOf, requireUsername } from './usernames';
 import { expireInstallState } from './install-state';
 import { createHash, randomUUID } from 'node:crypto';
 import { newShortId, shortKey } from '../catalog/short-id';
-import { pack, unpack, validateArchive, type Files } from '@muse-recipes/template-spec/archive';
+import {
+  completeArchive,
+  pack,
+  unpack,
+  validateArchive,
+  type Files,
+} from '@muse-recipes/template-spec/archive';
 import { LIMITS, type Finding, type Report } from '@muse-recipes/template-spec/validate';
 import { renderPrompt, renderRecipe } from '@muse-recipes/template-spec/generate';
 import type { Manifest } from '@muse-recipes/template-spec/types';
@@ -211,8 +217,12 @@ export class Products {
         return fail(400, 'invalid_bundle', 'bundle_base64: invalid base64.');
       bytes = Buffer.from(encoded, 'base64');
     }
-    let validated;
+    let validated, generated: string[];
     try {
+      // A bundle of manifest.json and assets alone is complete: write what it lacks.
+      const completed = completeArchive(bytes);
+      bytes = Buffer.from(completed.bytes);
+      generated = completed.generated;
       validated = validateArchive(bytes);
     } catch {
       throw new ValidationError([
@@ -347,7 +357,14 @@ export class Products {
       ],
       p.sub,
     );
-    return { template_id: m.id, slug, version, status: 'draft', validation: row.validation };
+    return {
+      template_id: m.id,
+      slug,
+      version,
+      status: 'draft',
+      validation: row.validation,
+      generated,
+    };
   }
   async submit(p: Principal, input: unknown) {
     const username = requireUsername(await this.active(p.sub));

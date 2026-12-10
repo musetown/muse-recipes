@@ -1,5 +1,5 @@
 /**
- * `muse-recipe validate` (DESIGN.md §1.9): schema, lint L01–L15, integrity,
+ * `ohhana validate` (DESIGN.md §1.9): schema, lint L01–L15, integrity,
  * generation check, privacy scan, prompt-injection scan.
  *
  * Rules are documented in ../../schema/lint-rules.md. Each finding names its
@@ -685,7 +685,10 @@ function checkAssets(dir: string, m: Manifest, f: Findings): Set<string> {
     }
     const bytes = readFileSync(full);
     if (hash === null) {
-      f.error('INTEGRITY', `${path}: sha256 is null. Run \`muse-recipe build\` to record it`);
+      f.error(
+        'INTEGRITY',
+        `${path}: sha256 is null. Record it with \`ohhana build\`, or upload the bundle and Ohhana records it`,
+      );
     } else if (hash !== sha256(bytes)) {
       f.error('INTEGRITY', `${path}: sha256 does not match the file's bytes`);
     }
@@ -877,21 +880,27 @@ export function validateBundle(dir: string): Report {
     ['recipe.md', recipe, expectedRecipe],
   ] as const) {
     if (actual === undefined) {
-      f.error('GENERATION', `${name} not found. Run \`muse-recipe build\``);
+      f.error(
+        'GENERATION',
+        `${name} not found. Generate it with build_template or \`ohhana build\`, or upload without the generated files and Ohhana writes them`,
+      );
     } else if (actual !== expected) {
       f.error(
         'GENERATION',
-        `${name} is not what manifest.json generates (${firstDifference(expected, actual)}). It was hand-edited or is stale: edit the manifest and run \`muse-recipe build\``,
+        `${name} is not what manifest.json generates (${firstDifference(expected, actual)}). It was hand-edited or is stale: edit the manifest, then leave this file out of the upload so Ohhana writes it, or run \`ohhana build\``,
       );
     }
   }
   const skill = checkTextFile(dir, 'skill.md', LIMITS.skill, f);
   if (skill === undefined) {
-    f.error('SKILL', 'skill.md not found. Run `muse-recipe build`');
+    f.error(
+      'SKILL',
+      'skill.md not found. Leave it out of the upload and Ohhana adds it, or run `ohhana build`',
+    );
   } else if (!acceptedEmbeddedSkill(skill, m.template_format_version)) {
     f.error(
       'SKILL',
-      'skill.md does not match a released skill compatible with this template format. Run `muse-recipe build`',
+      'skill.md does not match a released skill compatible with this template format. Leave it out of the upload and Ohhana adds it, or run `ohhana build`',
     );
   }
 
