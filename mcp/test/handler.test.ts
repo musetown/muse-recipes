@@ -146,7 +146,7 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
       request('tools/call', { name: 'get_template', arguments: { slug: 'apartment-gym-workout' } }),
       context,
     );
-    expect(body(get).result.structuredContent.slots).toHaveLength(4);
+    expect(body(get).result.structuredContent.slots).toHaveLength(5);
     expect(body(get).result.structuredContent.master_prompt).toBe(f.seed.version.masterPrompt);
     expect(f.guard).not.toHaveBeenCalled();
   });

@@ -24,7 +24,7 @@ describe('published catalog with mocked DynamoDB', () => {
         'utf8',
       ),
     );
-    expect(detail.slots).toHaveLength(4);
+    expect(detail.slots).toHaveLength(5);
     expect(detail.screenshots).toEqual([]); // no fabricated URLs for missing screenshots
     expect(detail.verification.fidelity_score).toBe(0);
     expect(JSON.stringify(list)).not.toMatch(/PK|SK|ownerSub|email/);
