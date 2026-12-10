@@ -19,6 +19,8 @@ export const HASHED_DIR = 'static';
 export const CACHE_HASHED = 'public, max-age=31536000, immutable';
 /** Everything else (HTML, the favicon) is checked against the origin on every use. */
 export const CACHE_REVALIDATE = 'no-cache';
+/** Pages say their encoding in the header too; `aws s3 sync` alone sends bare `text/html`. */
+export const HTML_CONTENT_TYPE = 'text/html; charset=utf-8';
 
 export interface SiteDeployTarget {
   /** The Vite build output directory. */
@@ -35,8 +37,9 @@ export type Command = readonly string[];
  *
  * 1. Hashed files first, so a page never refers to a file that is not there yet.
  *    Old ones are left in place for pages still open in someone's browser.
- * 2. Everything else, removing what the build no longer contains.
- * 3. Invalidate CloudFront, so the new HTML is served at once.
+ * 2. Everything else except pages, removing what the build no longer contains.
+ * 3. Pages, with an explicit UTF-8 content type, removing pages the build dropped.
+ * 4. Invalidate CloudFront, so the new HTML is served at once.
  */
 export function siteDeployCommands(target: SiteDeployTarget): Command[] {
   const { distDir, bucket, distributionId } = target;
@@ -55,6 +58,24 @@ export function siteDeployCommands(target: SiteDeployTarget): Command[] {
       `s3://${bucket}`,
       '--exclude',
       `${HASHED_DIR}/*`,
+      '--exclude',
+      '*.html',
+      '--cache-control',
+      CACHE_REVALIDATE,
+      '--delete',
+    ],
+    [
+      ...sync,
+      distDir,
+      `s3://${bucket}`,
+      '--exclude',
+      '*',
+      '--include',
+      '*.html',
+      '--exclude',
+      `${HASHED_DIR}/*`,
+      '--content-type',
+      HTML_CONTENT_TYPE,
       '--cache-control',
       CACHE_REVALIDATE,
       '--delete',
