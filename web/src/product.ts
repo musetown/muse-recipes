@@ -258,16 +258,16 @@ async function managePage(account: Account, slug: string) {
       for (const copy of box.querySelectorAll<HTMLButtonElement>('[data-copy]'))
         copy.addEventListener('click', () => void copyPrompt(copy));
     }
-    t.versions.forEach((v, j) => {
-      act(`inspect-${j}`, async () => {
-        showInspection(
-          v.version === detail?.version
-            ? detail
-            : await api<Inspection>(`/api/my/templates/${t.slug}/${v.version}`),
-          false,
+    // The file itself, by a short-lived private link; nothing about its contents is shown here.
+    t.versions.forEach((v, j) =>
+      act(`download-${j}`, async () => {
+        const { bundle_url: url } = await api<Inspection>(
+          `/api/my/templates/${t.slug}/${v.version}`,
         );
-      });
-    });
+        if (!/^(https:\/\/|\/)[^\s"'<>]*$/.test(url)) throw new Error('Could not get the file.');
+        location.assign(url);
+      }),
+    );
   };
   render();
   const version = describedVersion(t);

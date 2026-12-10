@@ -41,7 +41,7 @@ const detail: Detail = {
   version: '1.0.0',
   manifest: {
     tagline: 'An example tagline.',
-    description: 'The bundle’s own description.',
+    description: 'The template’s own description.',
     slots: [{ label: 'Your gym' }, { label: 'Your podcast' }],
     changelog: [{ version: '1.0.0', summary: 'First version.' }],
   },
@@ -84,7 +84,7 @@ describe('manage template page', () => {
     );
     expect(html).toContain('<h1>&lt;Example&gt;</h1>');
     expect(html).toContain('<p class="manage-tagline">An example tagline.</p>');
-    expect(html).toContain('The bundle’s own description.');
+    expect(html).toContain('The template’s own description.');
     expect(html).toContain(
       '<img src="https://ohhana.ai/delivery/ticket" alt="Home &lt;screen&gt;" />',
     );
@@ -160,7 +160,14 @@ describe('manage template page', () => {
     expect(asked).toContain('<span class="pill">Needs revision</span>');
     expect(asked).toContain('Ohhana feedback');
     expect(asked).toContain('&lt;script&gt;note&lt;/script&gt;');
-    expect(asked).toContain('<code>prompt.txt:2</code> &lt;img src=x&gt;');
+    // The reviewer's point, in their words; not the file and line it was attached to.
+    expect(asked).toContain('<li>&lt;img src=x&gt;</li>');
+    expect(asked).not.toContain('prompt.txt');
+    expect(asked).toContain(
+      '<button type="button" id="download-0" class="secondary">Download template file</button>',
+    );
+    // Creators never see how a template is packaged or checked.
+    expect(asked).not.toMatch(/bundle|manifest|checksum|slot|\.oh\b/i);
     expect(asked).toContain(
       '<button type="button" data-dialog="address-feedback">Address feedback</button>',
     );
