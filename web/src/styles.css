@@ -1835,15 +1835,7 @@ h1 em {
   display: grid;
   grid-template-columns: 28px 1fr;
   column-gap: 12px;
-}
-.footer-mark {
-  grid-row: span 2;
-  align-self: center;
-}
-.footer-about small {
-  display: block;
-  margin-top: 4px;
-  font-size: 11px;
+  align-items: center;
 }
 .footer-links {
   display: flex;
@@ -2102,6 +2094,15 @@ body {
 .showcase-track .recipe-card[data-clone] {
   animation: none;
 }
+/* Nothing published yet: blank frames the size of a card's picture. */
+.showcase-slot .card-visual {
+  border-style: dashed;
+  border-color: #dcdcdc;
+  background: none;
+}
+.showcase:has(.showcase-slot) {
+  margin-bottom: 14px;
+}
 /* One quiet link, so the only filled button on the screen is Create's. */
 .showcase-more {
   position: relative;
@@ -2165,10 +2166,6 @@ body {
   background: var(--surface);
   text-align: center;
 }
-.home-find-empty + .home-create {
-  margin-top: 36px;
-  padding-block: 64px 60px;
-}
 .home-create h2 {
   font-size: clamp(30px, 3vw, 42px);
   font-weight: 600;
@@ -2183,15 +2180,11 @@ body {
   font-size: 17px;
 }
 .home-create .button {
+  gap: 8px;
   min-height: 48px;
   margin-top: 22px;
   padding-inline: 32px;
   font-size: 15px;
-}
-.home-create-note {
-  margin-top: 14px;
-  color: var(--muted);
-  font-size: 13px;
 }
 @media (prefers-reduced-motion: no-preference) {
   .home-intro h1 {
@@ -2242,10 +2235,6 @@ body {
     padding: 24px 20px 22px;
     border-radius: 20px;
   }
-  .home-find-empty + .home-create {
-    margin-top: 24px;
-    padding-block: 40px 36px;
-  }
   .home-create h2 {
     font-size: clamp(24px, 7vw, 28px);
   }
@@ -2257,9 +2246,5 @@ body {
   .home-create .button {
     width: 100%;
     margin-top: 16px;
-  }
-  .home-create-note {
-    margin-top: 12px;
-    font-size: 12px;
   }
 }
