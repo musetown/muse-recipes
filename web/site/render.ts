@@ -1,7 +1,6 @@
 import { thumbnailKeys } from '../../api/src/thumbnail/keys';
 import { productShell } from './product';
 import { legalPage } from './legal';
-import { contributionPrompt } from './contribute';
 import { categories, type SearchCard } from '../src/browse';
 import type { Entry, Recipe, Snapshot } from './catalog';
 
@@ -100,50 +99,29 @@ function card(entry: Entry, preview: boolean) {
 function promptBlock(text: string, title: string, start = false) {
   return `<section class="prompt-card" aria-labelledby="prompt-title"><div class="prompt-toolbar"><h2 id="prompt-title">${title}</h2><button type="button" data-copy="prompt">Copy prompt</button></div><p id="copy-status" class="copy-status" role="status" aria-live="polite">${start ? 'Paste this into a Muse chat to connect.' : 'Paste into Muse. It will ask a few questions and build your Space.'}</p><pre id="prompt" tabindex="0" data-prompt="${escape(text)}">${escape(text)}</pre><noscript><p>Select the prompt above and copy it manually.</p></noscript></section>`;
 }
-function shelf(id: string, title: string, description: string, entries: Entry[], preview: boolean) {
-  return `<section class="template-shelf" aria-labelledby="${id}-title"><div class="shelf-heading"><div><h2 id="${id}-title">${escape(title)}</h2>${description ? `<p>${escape(description)}</p>` : ''}</div><div class="shelf-controls" data-carousel-controls="${id}" hidden><button type="button" data-step="-1" aria-controls="${id}" aria-label="Previous templates: ${escape(title)}">←</button><button type="button" data-step="1" aria-controls="${id}" aria-label="Next templates: ${escape(title)}">→</button></div></div><div id="${id}" class="template-carousel" data-carousel tabindex="0" aria-label="${escape(title)} templates">${entries.map((entry) => card(entry, preview)).join('')}</div></section>`;
-}
-function discovery(snapshot: Snapshot) {
-  const entries = snapshot.entries,
-    preview = snapshot.source === 'preview';
-  if (!entries.length) return `<p class="catalog-empty">No published templates yet.</p>`;
-  const recent = [...entries].sort((a, b) => a.ranks.newest - b.ranks.newest).slice(0, 8);
-  let html = shelf(
-    'recent-templates',
-    preview ? 'Preview template' : 'New templates',
-    preview ? 'Screenshots and build verification pending.' : '',
-    recent,
-    preview,
-  );
-  const popular = entries
-    .filter((e) => e.recipe.installs > 0)
+/** Cards that rotate on home: most used first, then newest. Never padded, never invented. */
+const SHOWCASE_LIMIT = 12;
+/** Below this many templates the row stays still: a loop of two or three cards reads as duplicates. */
+export const MARQUEE_MIN = 4;
+function showcase(snapshot: Snapshot) {
+  const preview = snapshot.source === 'preview';
+  const entries = [...snapshot.entries]
     .sort((a, b) => a.ranks.popular - b.ranks.popular)
-    .slice(0, 8);
-  if (popular.length >= 3) html += shelf('popular-templates', 'Most used', '', popular, preview);
-  const groups = [...new Set(entries.map((e) => e.recipe.category))]
-    .map((category) => ({
-      category,
-      entries: entries.filter((e) => e.recipe.category === category),
-    }))
-    .filter((group) => group.entries.length >= 2);
-  if (groups.length >= 2)
-    for (const group of groups.slice(0, 3))
-      html += shelf(
-        `category-${group.category}`,
-        categories[group.category] ?? group.category,
-        '',
-        group.entries.slice(0, 8),
-        preview,
-      );
-  return html;
+    .slice(0, SHOWCASE_LIMIT);
+  if (!entries.length)
+    return `<div class="showcase-empty"><p class="showcase-empty-title">No templates published yet.</p><p>Templates appear here as people share them. <a href="/upload">Share the first one</a>.</p></div>`;
+  const motion = entries.length >= MARQUEE_MIN;
+  return `<div class="showcase${motion ? '' : ' showcase-few'}"><div id="showcase-track" class="showcase-track" ${motion ? 'data-marquee' : ''} tabindex="0" role="region" aria-label="Community templates">${entries.map((entry) => card(entry, preview)).join('')}</div></div><div class="showcase-more"><a class="button secondary" href="/browse">Browse more templates</a>${motion ? '<button class="showcase-pause" type="button" data-marquee-toggle aria-controls="showcase-track" aria-pressed="false" hidden><span class="sr-only">Pause moving templates</span><svg aria-hidden="true" viewBox="0 0 16 16"><path class="icon-pause" d="M5.5 3.5v9M10.5 3.5v9"/><path class="icon-play" d="M5 3.2v9.6L13 8z"/></svg></button>' : ''}</div>`;
 }
-function browse(snapshot: Snapshot, home = false) {
+function home(snapshot: Snapshot) {
+  return `<section class="home-find"><div class="home-intro"><h1>Find Space templates for Muse, built by the community.</h1><p class="hero-description">Pick one and your Muse rebuilds it for you, customized to how you use it.</p></div>${showcase(snapshot)}</section><section class="home-create" aria-labelledby="home-create-title"><h2 id="home-create-title">Create your own template.</h2><p class="hero-description">Turn a Space you love into a template and share it with others.</p><a class="button" href="/upload">Get started</a></section>`;
+}
+function browse(snapshot: Snapshot) {
   const search = `<div class="search" role="search"><label class="sr-only" for="recipe-search">Search templates</label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="recipe-search" type="search" name="q" placeholder="Search templates" autocomplete="off" aria-controls="recipe-grid" /><kbd aria-hidden="true">/</kbd></div>`;
-  return `${home ? `<section class="discovery-hero"><div class="discovery-intro"><h1>Find Space templates for Muse</h1><p class="hero-description">Muse Spaces built by the community</p>${search}</div></section><section class="hero-contribute" aria-label="Share a template"><p>Ask your Muse to create a template for a Space you love and share it with the community.</p>${contributionPrompt()}</section>` : `<header class="browse-heading"><h1>Browse Templates</h1></header>${search}`}
-    ${home ? `<div id="discovery-shelves">${discovery(snapshot)}</div>` : ''}
-    <section id="search-results" ${home ? 'hidden' : ''}><div class="results-line"><h2>${home ? 'Search results' : 'All templates'}</h2><p id="result-count" role="status">${snapshot.entries.length} ${snapshot.entries.length === 1 ? 'template' : 'templates'}</p></div><div id="recipe-grid" class="recipe-grid">${snapshot.entries.map((entry) => card(entry, snapshot.source === 'preview')).join('')}</div><div id="empty-results" class="empty" ${snapshot.entries.length ? 'hidden' : ''}><p>${snapshot.entries.length ? 'No matching templates.' : 'No published templates yet.'}</p>${snapshot.entries.length ? '<button id="clear-search" class="plain" type="button">Clear search</button>' : ''}</div></section>
-    <noscript><p class="collection-note">${home ? '<a href="/browse">Browse all templates</a>.' : 'All templates are shown above.'} Enable JavaScript for instant search. Prompts can be selected and copied by hand.</p></noscript>
-    ${!home && snapshot.source === 'preview' ? '<p class="collection-note">Preview template. Screenshots and build verification pending.</p>' : ''}`;
+  return `<header class="browse-heading"><h1>Browse Templates</h1></header>${search}
+    <section id="search-results"><div class="results-line"><h2>All templates</h2><p id="result-count" role="status">${snapshot.entries.length} ${snapshot.entries.length === 1 ? 'template' : 'templates'}</p></div><div id="recipe-grid" class="recipe-grid">${snapshot.entries.map((entry) => card(entry, snapshot.source === 'preview')).join('')}</div><div id="empty-results" class="empty" ${snapshot.entries.length ? 'hidden' : ''}><p>${snapshot.entries.length ? 'No matching templates.' : 'No published templates yet.'}</p>${snapshot.entries.length ? '<button id="clear-search" class="plain" type="button">Clear search</button>' : ''}</div></section>
+    <noscript><p class="collection-note">All templates are shown above. Enable JavaScript for instant search. Prompts can be selected and copied by hand.</p></noscript>
+    ${snapshot.source === 'preview' ? '<p class="collection-note">Preview template. Screenshots and build verification pending.</p>' : ''}`;
 }
 function numberedSpec(r: Recipe) {
   const s = r.spec;
@@ -268,7 +246,7 @@ export function renderPage(
           : recipe
             ? detail(recipe, snapshot.source === 'preview')
             : path === '/'
-              ? browse(snapshot, true)
+              ? home(snapshot)
               : path === '/browse'
                 ? browse(snapshot)
                 : path === '/start'
@@ -279,5 +257,5 @@ export function renderPage(
   const notFound = body === NOT_FOUND_BODY;
   const image =
     (recipe?.screenshots[0] && safeImage(recipe.screenshots[0].url)) || '/brand/og-image.png';
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${escape(title)}</title><meta name="description" content="${escape(description)}" /><link rel="canonical" href="https://ohhana.ai${escape(path)}" /><meta property="og:type" content="website" /><meta property="og:site_name" content="${title}" /><meta property="og:title" content="${escape(title)}" /><meta property="og:description" content="${escape(description)}" /><meta property="og:url" content="https://ohhana.ai${escape(path)}" />${image ? `<meta property="og:image" content="https://ohhana.ai${escape(image)}" /><meta property="og:image:alt" content="${escape(recipe?.screenshots[0]?.alt ?? title)}" />` : ''}${snapshot.source === 'preview' || notFound ? '<meta name="robots" content="noindex" />' : ''}<meta name="color-scheme" content="light" /><link rel="manifest" href="/site.webmanifest" /><link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="icon" href="/favicon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin />${assets}</head><body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="/" aria-label="Ohhana home" title="${title}"><img src="/brand/ohhana.svg" alt="Ohhana" width="132" height="29" /></a><nav aria-label="Main navigation"><a href="/browse" ${['/', '/browse'].includes(path) ? 'aria-current="page"' : ''}>Browse</a><a href="/upload" ${path === '/upload' ? 'aria-current="page"' : ''}>Contribute</a><details class="account-menu"><summary>Account</summary><div><a href="/account" ${path === '/account' ? 'aria-current="page"' : ''}>Your Account</a><a href="/submissions" ${path === '/submissions' ? 'aria-current="page"' : ''}>Submissions</a></div></details></nav></header><main id="main">${body}</main><footer class="site-footer"><div class="footer-about"><img class="footer-mark" src="/brand/mark.svg" alt="Ohhana" width="28" height="28" /><p>Community driven project, not affiliated with Meta.</p><small>Muse is a trademark of Meta.</small></div><div class="footer-links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/start">Connect Muse</a><a href="/report">Report an issue</a><a href="/status">${snapshot.source === 'preview' ? 'Preview · Service status' : 'Service status'}</a></div></footer></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${escape(title)}</title><meta name="description" content="${escape(description)}" /><link rel="canonical" href="https://ohhana.ai${escape(path)}" /><meta property="og:type" content="website" /><meta property="og:site_name" content="${title}" /><meta property="og:title" content="${escape(title)}" /><meta property="og:description" content="${escape(description)}" /><meta property="og:url" content="https://ohhana.ai${escape(path)}" />${image ? `<meta property="og:image" content="https://ohhana.ai${escape(image)}" /><meta property="og:image:alt" content="${escape(recipe?.screenshots[0]?.alt ?? title)}" />` : ''}${snapshot.source === 'preview' || notFound ? '<meta name="robots" content="noindex" />' : ''}<meta name="color-scheme" content="light" /><link rel="manifest" href="/site.webmanifest" /><link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="icon" href="/favicon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin />${assets}</head><body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="/" aria-label="Ohhana home" title="${title}"><img src="/brand/ohhana.svg" alt="Ohhana" width="132" height="29" /></a><nav aria-label="Main navigation"><a href="/browse" ${path === '/browse' ? 'aria-current="page"' : ''}>Browse</a><a href="/upload" ${path === '/upload' ? 'aria-current="page"' : ''}>Contribute</a><details class="account-menu"><summary>Account</summary><div><a href="/account" ${path === '/account' ? 'aria-current="page"' : ''}>Your Account</a><a href="/submissions" ${path === '/submissions' ? 'aria-current="page"' : ''}>Submissions</a></div></details></nav></header><main id="main">${body}</main><footer class="site-footer"><div class="footer-about"><img class="footer-mark" src="/brand/mark.svg" alt="Ohhana" width="28" height="28" /><p>Community driven project, not affiliated with Meta.</p><small>Muse is a trademark of Meta.</small></div><div class="footer-links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/start">Connect Muse</a><a href="/report">Report an issue</a><a href="/status">${snapshot.source === 'preview' ? 'Preview · Service status' : 'Service status'}</a></div></footer></body></html>`;
 }
