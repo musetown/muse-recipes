@@ -51,9 +51,9 @@ Also `META`: `id` is `recipe:<slug>`; `spec.app.name` equals `name`; `updated_at
 | **L10** | An ambiguity has no `resolution`; a `resolved` one lacks `resolved_value` or `reason`; a `user_choice_at_install` one points at a slot that is not declared, or has neither a `slot` nor a `prompt_question`; an ambiguity id is repeated. |
 | **L11** | The newest changelog entry is not for `version`; entries are not newest-first with strictly increasing versions; a `breaking` entry sits on a minor or patch bump; a major bump's entry is not `breaking`; an entry is dated before the version it follows. Warning: a `feature` entry on a patch bump. |
 | **L12** | **Draft:** no fresh-paste test is recorded; or the score is below 80; or a failed check is in a critical category (`builds`, `starts_empty`, `content`, `behaviour`). **Error:** the record is half-filled; a score is claimed with no recorded run; `grade` does not match the score; `fidelity_score` is not the weighted sum of `scores` (30/30/20/20); `failed_checks` names a check that is not in `spec.checklist`. |
-| **L13** | A size limit is exceeded: bundle 25 MB, `manifest.json` 500 KB, `recipe.md` 500 KB, `prompt.txt` 200 KB, screenshot 2 MB, cover 1 MB, demo 5 MB, all demos 15 MB. A screenshot is under 800×600. The cover is not 1200×630. (Screenshot count is L06.) |
+| **L13** | A size limit is exceeded: bundle 25 MB, `manifest.json` 500 KB, `recipe.md` 500 KB, `prompt.txt` 200 KB, screenshot 2 MB, cover 1 MB, demo 5 MB, all demos 15 MB. A screenshot's short side is under 600 px or its long side under 800 px (default capture: 390×844 CSS px at 2×, 780×1688). Warning: screenshots in one set differ in aspect ratio. The cover is not 1200×630. (Screenshot count is L06.) |
 | **L14** | `spec.app.starts_empty` is not `true`, or `prompt.txt` does not contain the starts-empty rule. |
-| **L15** | An email address appears in any string in the manifest. (The licence list is enforced by the schema.) |
+| **L15** | An email address appears in any string in the manifest. (The licence is enforced by the schema: every template is `CC-BY-4.0`, the one community licence.) |
 
 Two further lint groups have no L-number in DESIGN.md §1.9:
 

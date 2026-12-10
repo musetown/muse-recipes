@@ -187,7 +187,8 @@ export interface Manifest {
   author: { display_name: string; muse_account_id: string; profile_url?: string };
   created_at: string;
   updated_at: string;
-  license: 'CC-BY-4.0' | 'CC0-1.0';
+  /** One community license for every template: free to use and remix, with credit. Never a creator choice; absent means COMMUNITY_LICENSE. */
+  license?: typeof COMMUNITY_LICENSE;
   categories: string[];
   tags?: string[];
   description: string;
@@ -230,3 +231,6 @@ export function gradeFor(score: number): 'A' | 'B' | 'C' | 'D' {
   if (score >= 70) return 'C';
   return 'D';
 }
+
+/** Every Ohhana template is shared under this license (legal name; user-facing copy says "free to use and remix, with credit"). */
+export const COMMUNITY_LICENSE = 'CC-BY-4.0';

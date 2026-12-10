@@ -76,6 +76,12 @@ function downloads(r: Recipe) {
     ? 'Downloads not recorded yet'
     : `${r.downloads.toLocaleString('en-US')} downloads`;
 }
+/** Screenshot size for layout; older records without it fall back to the default phone capture (390×844 at 2×). */
+function shotSize(shot: { width?: number | null; height?: number | null }) {
+  return shot.width && shot.height
+    ? { width: shot.width, height: shot.height }
+    : { width: 780, height: 1688 };
+}
 function author(r: Recipe, linked = false) {
   const initials = r.author.display_name
     .trim()
@@ -172,8 +178,8 @@ function numberedSpec(r: Recipe) {
 function detail(r: Recipe, preview: boolean) {
   const shots = r.screenshots.filter((shot) => safeImage(shot.url));
   return `<div class="breadcrumb"><a href="/browse">← All templates</a><span>${escape(categories[r.category] ?? r.category)}</span></div>
-    <section class="gallery" aria-label="Template screenshots">${shots.length ? `<div class="gallery-track" tabindex="0" aria-label="Screenshots; scroll to see more">${shots.map((shot, i) => `<figure id="screenshot-${i + 1}"><img src="${escape(shot.url)}" alt="${escape(shot.alt)}" width="800" height="600" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} /><figcaption>${escape(shot.caption)}</figcaption></figure>`).join('')}</div>${shots.length > 1 ? `<nav class="gallery-links" aria-label="Choose screenshot">${shots.map((_, i) => `<a href="#screenshot-${i + 1}" aria-label="Screenshot ${i + 1}">${i + 1}</a>`).join('')}</nav>` : ''}` : placeholder(r)}</section>
-    <header class="detail-heading"><div><div class="title-line"><h1>${escape(r.title)}</h1>${preview ? '<span class="pill">Preview</span>' : ''}</div><p class="detail-byline">${author(r, true)}<span>Free · ${escape(r.license)}</span></p><p class="detail-description">${escape(r.description)}</p><div class="detail-stats"><a href="#reviews"><span class="star" aria-hidden="true">☆</span> <span id="heading-rating">${escape(ratings(r))}</span> · 0 reviews</a><span>${escape(downloads(r))}</span><span>${r.installs} installs</span></div></div><div class="use-action"><a class="button" href="#master-prompt">Use this template <span aria-hidden="true">↗</span></a></div></header>
+    <section class="gallery" aria-label="Template screenshots">${shots.length ? `<div class="gallery-track" tabindex="0" aria-label="Screenshots; scroll to see more">${shots.map((shot, i) => `<figure id="screenshot-${i + 1}"><img src="${escape(shot.url)}" alt="${escape(shot.alt)}" width="${shotSize(shot).width}" height="${shotSize(shot).height}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} /><figcaption>${escape(shot.caption)}</figcaption></figure>`).join('')}</div>${shots.length > 1 ? `<nav class="gallery-links" aria-label="Choose screenshot">${shots.map((_, i) => `<a href="#screenshot-${i + 1}" aria-label="Screenshot ${i + 1}">${i + 1}</a>`).join('')}</nav>` : ''}` : placeholder(r)}</section>
+    <header class="detail-heading"><div><div class="title-line"><h1>${escape(r.title)}</h1>${preview ? '<span class="pill">Preview</span>' : ''}</div><p class="detail-byline">${author(r, true)}<span>Free to use and remix. Credit ${escape(r.author.display_name)}.</span></p><p class="detail-description">${escape(r.description)}</p><div class="detail-stats"><a href="#reviews"><span class="star" aria-hidden="true">☆</span> <span id="heading-rating">${escape(ratings(r))}</span> · 0 reviews</a><span>${escape(downloads(r))}</span><span>${r.installs} installs</span></div></div><div class="use-action"><a class="button" href="#master-prompt">Use this template <span aria-hidden="true">↗</span></a></div></header>
     ${preview ? '<p class="notice">Preview template · Real screenshots and fresh-paste verification are pending.</p>' : ''}
     ${r.listed === false ? '<p class="notice">Unlisted · shared by link. Not yet reviewed for listing on Ohhana.</p>' : ''}
     ${r.status === 'deprecated' ? '<p class="notice">This template is no longer maintained. Existing copies remain available.</p>' : ''}
@@ -197,7 +203,7 @@ function detail(r: Recipe, preview: boolean) {
           `<article class="change"><strong>v${escape(change.version)}</strong><span class="micro">${escape(date(change.date))} · ${escape(change.type)}</span><p>${escape(change.summary)}</p></article>`,
       )
       .join('')}</details></section></div>
-    <aside class="recipe-aside"><h2>Template information</h2><dl><div><dt>Created by</dt><dd>${author(r, true)}</dd></div><div><dt>Version</dt><dd>${escape(r.version)}</dd></div><div><dt>Updated</dt><dd>${escape(date(r.updated_at))}</dd></div><div><dt>Category</dt><dd>${escape(categories[r.category] ?? r.category)}</dd></div><div><dt>Compatibility</dt><dd>Muse ${escape(r.compatibility.muse_min_version)}+</dd></div><div><dt>License</dt><dd>${escape(r.license)}</dd></div></dl><p>Your copy starts empty. Your personal details stay in your Space.</p><a href="/report?template=${encodeURIComponent(r.slug)}">Report this template</a></aside></div>`;
+    <aside class="recipe-aside"><h2>Template information</h2><dl><div><dt>Created by</dt><dd>${author(r, true)}</dd></div><div><dt>Version</dt><dd>${escape(r.version)}</dd></div><div><dt>Updated</dt><dd>${escape(date(r.updated_at))}</dd></div><div><dt>Category</dt><dd>${escape(categories[r.category] ?? r.category)}</dd></div><div><dt>Compatibility</dt><dd>Muse ${escape(r.compatibility.muse_min_version)}+</dd></div><div><dt>License</dt><dd>Free to use and remix, with credit (<a href="/terms#licence">${escape(r.license.replaceAll('-', ' '))}</a>)</dd></div></dl><p>Your copy starts empty. Your personal details stay in your Space.</p><a href="/report?template=${encodeURIComponent(r.slug)}">Report this template</a></aside></div>`;
 }
 function start() {
   return `<div class="start-page"><header class="page-heading"><h1>Connect Muse</h1><p>Connect to Ohhana to browse, use, and create templates.</p></header>${promptBlock(onboarding, 'Connect to Ohhana', true)}<p class="already">Already connected? <a href="/browse">Browse templates</a></p></div>`;

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { COMMUNITY_LICENSE } from '@muse-recipes/template-spec/types';
 import { creatorId } from '../product/service';
 import {
   CatalogError,
@@ -251,13 +252,15 @@ export class Catalog {
           url: `/${record.assetPrefix ?? `assets/templates/${slug}/${record.version}`}/${asset.path}`,
           alt: asset.alt,
           caption: asset.caption,
+          width: asset.width,
+          height: asset.height,
         })),
       changelog: manifest.changelog,
       compatibility: manifest.compatibility,
       template_format_version: manifest.template_format_version,
       ambiguities: manifest.ambiguities ?? [],
       verification: manifest.verification,
-      license: manifest.license,
+      license: manifest.license ?? COMMUNITY_LICENSE,
     };
   }
 

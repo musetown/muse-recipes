@@ -106,7 +106,9 @@ describe('static public pages', () => {
     const r = data.entries[0]!.recipe;
     r.title = '<script>alert("bad")</script>';
     r.master_prompt = '" onmouseover="bad()\n<&';
-    r.screenshots = [{ url: 'javascript:bad()', alt: 'bad', caption: 'bad' }];
+    r.screenshots = [
+      { url: 'javascript:bad()', alt: 'bad', caption: 'bad', width: null, height: null },
+    ];
     const html = renderPage(`/recipe/${r.slug}`, data);
     expect(html).not.toContain(r.title);
     expect(html).toContain(escape(r.title));
@@ -122,11 +124,16 @@ describe('static public pages', () => {
         url: '/assets/templates/apartment-gym-workout/1.0.1/assets/screenshots/01-home.png',
         alt: 'Actual screenshot',
         caption: 'Supplied by API',
+        width: 780,
+        height: 1688,
       },
     ];
     r.rating = { count: 2, average: 4.8 };
     let html = renderPage(`/recipe/${r.slug}`, data);
     expect(html).toContain('property="og:image"');
+    expect(html).toContain('width="780" height="1688"');
+    expect(html).toContain(`Free to use and remix. Credit ${escape(r.author.display_name)}.`);
+    expect(html).toContain('<a href="/terms#licence">CC BY 4.0</a>');
     expect(html).toContain('Not enough ratings yet · 2 ratings');
     expect(html).not.toContain('4.8 / 5');
     r.rating.count = 3;
@@ -167,6 +174,8 @@ describe('M4B community marketplace', () => {
       url: `/assets/templates/apartment-gym-workout/1.0.1/assets/screenshots/0${i}-home.png`,
       alt: `Screenshot ${i}`,
       caption: `View ${i}`,
+      width: null,
+      height: null,
     }));
     const html = renderPage(`/recipe/${recipe.slug}`, data);
     expect(html.indexOf('class="gallery"')).toBeLessThan(html.indexOf('<h1>'));

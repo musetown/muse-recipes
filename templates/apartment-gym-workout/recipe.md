@@ -22,7 +22,7 @@ A date-aware workout app for an apartment gym: three strength days, a long gym-t
 | Exercise library | 16 × exercise |
 | Starts empty | Yes |
 | Needs Muse | 2026.12 or newer |
-| Licence | CC-BY-4.0 |
+| Licence | Free to use and remix, with credit (CC-BY-4.0) |
 | Author | Ohhana |
 | Fidelity | Not verified yet. No fresh-paste test has been recorded, so this template is a draft and cannot be published. |
 

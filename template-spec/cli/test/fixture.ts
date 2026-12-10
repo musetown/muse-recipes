@@ -57,7 +57,7 @@ export function baseManifest(): Manifest {
     author: { display_name: 'Test Author', muse_account_id: 'acct_test_1' },
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-02-01T00:00:00Z',
-    license: 'CC0-1.0',
+    license: 'CC-BY-4.0',
     categories: ['finance'],
     tags: ['budget'],
     description: 'A monthly budget tracker with accounts and spending categories. It starts empty.',

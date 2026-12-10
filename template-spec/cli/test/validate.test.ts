@@ -1,4 +1,4 @@
-import { appendFileSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildBundle } from '../src/build';
@@ -37,9 +37,11 @@ describe('schema', () => {
     expect(messages(report, 'SCHEMA').join()).toContain('"price"');
   });
 
-  it('rejects a licence outside CC-BY-4.0 / CC0-1.0 (L15)', () => {
-    const report = check({ manifest: (m) => Object.assign(m, { license: 'MIT' }) });
-    expect(rules(report)).toContain('SCHEMA');
+  it('rejects any licence but the community CC-BY-4.0, including CC0', () => {
+    for (const license of ['MIT', 'CC0-1.0']) {
+      const report = check({ manifest: (m) => Object.assign(m, { license }) });
+      expect(rules(report)).toContain('SCHEMA');
+    }
   });
 
   it('rejects template format 2.0.0', () => {
@@ -211,7 +213,28 @@ describe('screenshots (L06, L13, integrity)', () => {
         writeFileSync(join(dir, 'assets/cover.png'), png(1000, 500));
       },
     });
-    expect(messages(report, 'L13')).toHaveLength(2);
+    const errors = report.findings.filter((f) => f.rule === 'L13' && f.severity === 'error');
+    expect(errors.map((f) => f.message)).toEqual([
+      expect.stringContaining('cover.png must be 1200×630'),
+      expect.stringContaining('05-categories.png is 390×844'),
+    ]);
+  });
+
+  it('accepts the default phone capture (780×1688) and warns when a set mixes aspect ratios', () => {
+    const phone = check({
+      before: (dir) => {
+        for (const name of readdirSync(join(dir, 'assets/screenshots')))
+          writeFileSync(join(dir, 'assets/screenshots', name), png(780, 1688));
+      },
+    });
+    expect(phone.findings.filter((f) => f.rule === 'L13')).toEqual([]);
+    const mixed = check({
+      before: (dir) =>
+        writeFileSync(join(dir, 'assets/screenshots/05-categories.png'), png(780, 1688)),
+    });
+    expect(mixed.findings.filter((f) => f.rule === 'L13')).toEqual([
+      expect.objectContaining({ severity: 'warning' }),
+    ]);
   });
 
   it('scans image metadata for personal data', () => {

@@ -2,6 +2,16 @@
 
 Newest first. The first bullet of each entry is the one line shown to owners when their skill updates.
 
+## 2.0.4 — 2026-12-10
+
+- Smoother first run: the skill opens with what Ohhana is, who it is for and what it never does, then setup. Using a template now needs one Google sign-in. Every template can be used and remixed by the community, with credit to its creator. Screenshots default to a cropped phone view.
+- **Onboarding.** A first-time Muse that fetched the skill read setup and self-update steps before learning what Ohhana is, and could stop to ask permission. The first screen is now *What this is* (Ohhana, not affiliated with Meta), *Who it is for*, *What this skill never does* (no secrets, no personal data sent, fictional-only screenshots approved by the owner, nothing shared without the owner, no Space changes without a request, only ohhana.ai, no unchecked self-update), then *Getting started* (was *First time here*) with the same ordered creator flow. Same protections, plainer framing.
+- **Who runs it, and where it connects.** The skill names its maintainer (musetown) and source (https://github.com/musetown/muse-recipes), as GET /mcp does, and lists every destination it uses: ohhana.ai, Google sign-in in the owner's browser, and Ohhana's file storage only through signed links ohhana.ai issues.
+- **Sign-in to use a template.** Browsing stays free with no account. Using a template (`get_template`, `use_template`) needs one Google sign-in on the Ohhana connection, asked once when first needed; no username. Publishing still needs a username. Slot answers stay in the owner's local install record unless they ask for account sync. Installs registered earlier keep working.
+- **Community use and remix.** Creators are no longer asked to pick terms. Every template can be used by others and remixed, with credit to its creator. A Space built from another Ohhana template keeps that creator's credit in its description.
+- **Screenshots.** Default capture is a phone viewport, 390×844 at 2× (780×1688), cropped to the app shell with no empty side margins, one viewport and aspect ratio for the whole set. The 1200×630 cover is separate.
+- `https://ohhana.ai/mcp` is described as it now behaves: a plain GET returns a short note pointing here; the MCP server itself uses POST.
+
 ## 2.0.3 — 2026-12-10
 
 - Submitting a new template makes it shareable by link at once as unlisted; review decides whether it is listed on ohhana.ai. The skill relays the share link and the new visibility states.
