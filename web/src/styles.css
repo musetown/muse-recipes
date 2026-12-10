@@ -1573,7 +1573,9 @@ h1 em {
   margin-left: 12px;
 }
 .prompt-short .prompt-text {
-  padding: 7px 0 9px;
+  /* First line's centre = the copy button's centre (36 px, 44 px on touch). */
+  --prompt-control: 36px;
+  padding-block: calc((var(--prompt-control) - 1.5em) / 2);
   font-size: 16px;
   line-height: 1.5;
   letter-spacing: -0.005em;
@@ -1642,9 +1644,21 @@ h1 em {
 .prompt-copy[data-state='copied'] {
   color: var(--ink);
 }
-.prompt-copy-label {
-  min-width: 3.3em;
-  text-align: left;
+.prompt-copy-labels {
+  display: grid;
+  line-height: 1;
+}
+.prompt-copy-labels > span {
+  grid-area: 1 / 1;
+  /* Centre on the capitals, not the line box (which carries descender room). */
+  text-box: trim-both cap alphabetic;
+}
+.prompt-copy-done,
+.prompt-copy[data-state='copied'] .prompt-copy-idle {
+  visibility: hidden;
+}
+.prompt-copy[data-state='copied'] .prompt-copy-done {
+  visibility: visible;
 }
 .prompt-icon {
   flex-shrink: 0;
@@ -1660,7 +1674,7 @@ h1 em {
 }
 .prompt-copy[data-state='copied'] .prompt-icon-check {
   display: block;
-  stroke-width: 1.7;
+  stroke-width: 1.6;
 }
 .prompt-hint {
   margin-top: 12px;
@@ -1694,6 +1708,9 @@ h1 em {
 @media (pointer: coarse) {
   .prompt-copy {
     min-height: 44px;
+  }
+  .prompt-short .prompt-text {
+    --prompt-control: 44px;
   }
   .prompt-short,
   .prompt-head {
