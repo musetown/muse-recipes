@@ -86,8 +86,9 @@ describe('Google auth infrastructure', () => {
       ).Statement;
       const isAuth = f === fn;
       const isPurge = String(f.Properties.FunctionName).endsWith('account-purge');
+      const isThumbnail = String(f.Properties.FunctionName).endsWith('thumbnails');
       const secret = statements.find((s) => s.Action === 'ssm:GetParameter');
-      if (isPurge) expect(secret).toBeUndefined();
+      if (isPurge || isThumbnail) expect(secret).toBeUndefined();
       else {
         expect(JSON.stringify(secret?.Resource)).toContain(PARAMETERS.signingKey);
         expect(JSON.stringify(secret?.Resource).includes(PARAMETERS.googleClientSecret)).toBe(
@@ -97,6 +98,11 @@ describe('Google auth infrastructure', () => {
       expect(JSON.stringify(statements)).not.toMatch(/dynamodb:(Scan|BatchWriteItem)|s3:\*|ssm:\*/);
       for (const statement of statements) expect(statement.Resource).not.toBe('*');
       const writes = statements.find((s) => JSON.stringify(s.Action).includes('dynamodb:PutItem'));
+      if (isThumbnail) {
+        expect(writes).toBeUndefined();
+        expect(JSON.stringify(statements)).not.toMatch(/dynamodb:|ssm:|drafts\//);
+        continue;
+      }
       expect(writes).toBeDefined();
       if (isAuth) expect(writes?.Action).toEqual([...TABLE_ACTIONS]);
       else {

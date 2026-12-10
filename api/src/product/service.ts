@@ -98,7 +98,8 @@ export class Products {
     return template;
   }
   async prepare(p: Principal, input: unknown) {
-    await this.active(p.sub);
+    const profile = await this.active(p.sub);
+    if (profile.uploadBlocked) return fail(403, 'upload_blocked', 'Uploads are disabled.');
     const args = object(input);
     if (
       !Number.isInteger(args.bytes) ||

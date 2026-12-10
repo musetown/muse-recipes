@@ -307,3 +307,8 @@ The homepage pairs a discovery hero and one quick search with a short copyable c
 Contribute (`/upload`) starts with “Share your best Spaces with the community” and “Share my best Muse Space as a template on muse-recipes.com”. Copy it into Muse to start. The hero does not ask for sign-in. Existing file uploads remain under “Already have a template file?”; opening it loads account state. The Account sign-in flow remains available.
 
 M4C screenshots: `/home/hatch/workspace/muse-recipes/m4c-screenshots/` (outside git), covering desktop/mobile home, contribution and canonical detail preview. A future approved deploy must update the web assets/`page-assets.json` and API bundle with the shared renderer. M4C does not merge, deploy or publish a template.
+
+M7 launch hardening and conductor deployment/runbook: [scripts/README.md](scripts/README.md).
+`npm run secrets:scan` is part of CI. `npm run smoke:prod` prints the dry-run
+account-gated checklist without network access; execution requires explicit flags
+and real human sign-in/review/Muse gates. M7 code does not deploy itself from a PR.

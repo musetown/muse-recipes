@@ -32,11 +32,18 @@ export class S3Assets implements Assets {
         Key: key,
         Body: bytes,
         ContentType: type,
-        CacheControl: 'no-store',
+        CacheControl: key.startsWith('assets/') ? 'public, max-age=86400, immutable' : 'no-store',
       }),
     );
   }
   upload(key: string, bytes: number) {
+    if (
+      !/^drafts\/creator_[a-f0-9]{32}\/[a-f0-9]{32}\.mrec$/.test(key) ||
+      !Number.isInteger(bytes) ||
+      bytes < 1 ||
+      bytes > 25 * 1024 * 1024
+    )
+      throw new Error('Invalid private upload');
     return createPresignedPost(this.client, {
       Bucket: this.bucket,
       Key: key,

@@ -1,0 +1,70 @@
+name: Deploy production
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: muse-recipes-production
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'musetown/muse-recipes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run ci
+  deploy:
+    needs: validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'musetown/muse-recipes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: us-west-1
+      CDK_DEFAULT_ACCOUNT: ${{ vars.AWS_ACCOUNT_ID }}
+      DEPLOY_ROLE: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # No deployment unless the conductor has installed the role and set both variables.
+      - name: Validate deployment configuration
+        run: |
+          set -euo pipefail
+          [[ "$CDK_DEFAULT_ACCOUNT" =~ ^[0-9]{12}$ ]]
+          [[ "$DEPLOY_ROLE" == "arn:aws:iam::${CDK_DEFAULT_ACCOUNT}:role/muse-recipes-prod-github-deploy" ]]
+      - name: Build fresh site before any deployment
+        run: npm run build
+        env:
+          MUSE_CATALOG_ORIGIN: https://muse-recipes.com
+      - name: Assume main-only OIDC role
+        run: node --import tsx scripts/github-credentials.ts
+      - name: Preserve production settings
+        run: node --import tsx scripts/deploy-settings.ts
+      - name: Deploy stacks individually
+        run: |
+          set -euo pipefail
+          cd infra
+          npx cdk deploy MuseRecipesProdCert --exclusively --method direct --require-approval never --context "muse-recipes:createGithubProvider=$CREATE_GITHUB_PROVIDER" --context "alertEmail=$ALERT_EMAIL" --context "muse-recipes:mcpReservedConcurrency=$MCP_CONCURRENCY" --context "muse-recipes:costAllocationTagActive=$COST_TAG_ACTIVE"
+          npx cdk deploy MuseRecipesProd --exclusively --method direct --require-approval never --context "muse-recipes:createGithubProvider=$CREATE_GITHUB_PROVIDER" --context "alertEmail=$ALERT_EMAIL" --context "muse-recipes:mcpReservedConcurrency=$MCP_CONCURRENCY" --context "muse-recipes:costAllocationTagActive=$COST_TAG_ACTIVE"
+          npx cdk deploy MuseRecipesProdGlobal --exclusively --method direct --require-approval never --context "muse-recipes:createGithubProvider=$CREATE_GITHUB_PROVIDER" --context "alertEmail=$ALERT_EMAIL" --context "muse-recipes:mcpReservedConcurrency=$MCP_CONCURRENCY" --context "muse-recipes:costAllocationTagActive=$COST_TAG_ACTIVE"
+      - name: Upload site and invalidate CloudFront
+        run: npm run deploy:site --workspace web -- --execute
+      - name: Public smoke checks (no account writes)
+        run: node --import tsx scripts/public-smoke.ts

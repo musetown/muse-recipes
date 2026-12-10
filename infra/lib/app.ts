@@ -1,4 +1,4 @@
-import { type App, type Environment } from 'aws-cdk-lib';
+import { DefaultStackSynthesizer, type App, type Environment } from 'aws-cdk-lib';
 import { CertificateStack } from './certificate-stack';
 import { CONTEXT, DOMAIN_NAME, GLOBAL_REGION, PRIMARY_REGION, STACK_NAMES } from './config';
 import { GlobalStack } from './global-stack';
@@ -20,7 +20,7 @@ export interface MuseRecipesStacks {
  * AWS forces the split: CloudFront takes its certificate from us-east-1 and
  * reports its metrics there, while the product lives in us-west-1. The stacks
  * pass values across regions through CDK's cross-region references, so
- * `cdk deploy --all` deploys them in order with nothing copied by hand.
+ * deploy each stack individually in this order; never use `cdk deploy --all`.
  *
  * Settings come from CDK context: committed defaults in `cdk.json`, the alert
  * email from `-c alertEmail=<address>`.
@@ -34,16 +34,26 @@ export function defineStacks(app: App): MuseRecipesStacks {
   });
   const alertEmail = optionalString(app.node.tryGetContext(CONTEXT.alertEmail));
 
+  const synthesizer = () =>
+    new DefaultStackSynthesizer({
+      deployRoleArn: '',
+      fileAssetPublishingRoleArn: '',
+      lookupRoleArn: '',
+      useLookupRoleForStackOperations: false,
+      bucketPrefix: 'muse-recipes/',
+    });
   const certificate = new CertificateStack(app, STACK_NAMES.certificate, {
     description: `Muse Recipes production: TLS certificate for ${DOMAIN_NAME}`,
     env: env(GLOBAL_REGION),
     crossRegionReferences: true,
+    synthesizer: synthesizer(),
   });
 
   const main = new MuseRecipesProdStack(app, STACK_NAMES.main, {
     description: `Muse Recipes production (${DOMAIN_NAME})`,
     env: env(PRIMARY_REGION),
     crossRegionReferences: true,
+    synthesizer: synthesizer(),
     certificate: certificate.certificate,
     hostedZone: certificate.hostedZone,
     alertEmail,
@@ -57,6 +67,7 @@ export function defineStacks(app: App): MuseRecipesStacks {
     description: 'Muse Recipes production: CloudFront alarm and cost anomaly alerts',
     env: env(GLOBAL_REGION),
     crossRegionReferences: true,
+    synthesizer: synthesizer(),
     distribution: main.distribution,
     alertEmail,
     costAllocationTagActive: flag(app.node.tryGetContext(CONTEXT.costAllocationTagActive)),

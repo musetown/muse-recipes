@@ -1,3 +1,4 @@
+import './status';
 import './rating';
 import './product';
 import './carousel';
