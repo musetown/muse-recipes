@@ -41,7 +41,7 @@ export function sonnetModerator(
       if (!secret) return pendingReview();
       // Include text plus binary screenshot metadata without sending image pixels.
       const input = await Promise.all(
-        Object.entries(files).map(async ([name, bytes]) => {
+        Object.entries(files).map(([name, bytes]) => {
           if (/\.(json|txt|md)$/i.test(name))
             return { name, text: Buffer.from(bytes).toString('utf8') };
           if (/\.(png|jpe?g|webp)$/i.test(name)) {
