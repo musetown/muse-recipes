@@ -135,6 +135,29 @@ describe('MuseRecipesProdStack', () => {
       );
   });
 
+  // Regression (submit_template 500, 2026-12-10): submit publishes share files to
+  // assets/templates/ from whichever function serves it. MCP lacked the write.
+  it('lets both the API and MCP functions publish share files under assets/templates/', () => {
+    const functions = resourcesOf(main, 'AWS::Lambda::Function');
+    const writes = (functionName: string) => {
+      const fn = Object.values(functions).find((f) => f.Properties.FunctionName === functionName);
+      const role = (fn?.Properties.Role as { 'Fn::GetAtt': [string, string] })['Fn::GetAtt'][0];
+      return Object.values(resourcesOf(main, 'AWS::IAM::Policy'))
+        .filter((p) => JSON.stringify(p.Properties.Roles).includes(`"${role}"`))
+        .flatMap(
+          (p) =>
+            (p.Properties.PolicyDocument as { Statement: Record<string, unknown>[] }).Statement,
+        )
+        .filter((s) => s.Effect === 'Allow' && [s.Action].flat().includes('s3:PutObject'))
+        .map((s) => JSON.stringify(s.Resource));
+    };
+    for (const name of ['muse-recipes-prod-api', 'muse-recipes-prod-mcp']) {
+      const resources = writes(name);
+      expect(resources.some((r) => r.includes('/assets/templates/*'))).toBe(true);
+      // Scoped: no bucket-wide write.
+      expect(resources.every((r) => !/AssetsBucket[^"]*"[^/]*\/\*"/.test(r))).toBe(true);
+    }
+  });
   it('outputs what a deploy and a sign-in test need', () => {
     const outputs = main.findOutputs('*');
     expect(outputs).toMatchObject({

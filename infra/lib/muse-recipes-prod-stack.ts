@@ -155,12 +155,15 @@ export class MuseRecipesProdStack extends Stack {
         }),
       );
     }
-    backend.apiFunction.addToRolePolicy(
-      new iam.PolicyStatement({
-        actions: ['s3:PutObject'],
-        resources: [storage.assetsBucket.arnForObjects('assets/templates/*')],
-      }),
-    );
+    // Submitting publishes the template's share files under assets/templates/
+    // (unlisted share link). Both the website (API) and MCP submit_template do it.
+    for (const fn of [backend.apiFunction, backend.mcpFunction])
+      fn.addToRolePolicy(
+        new iam.PolicyStatement({
+          actions: ['s3:PutObject'],
+          resources: [storage.assetsBucket.arnForObjects('assets/templates/*')],
+        }),
+      );
     backend.apiFunction.addEnvironment('SITE_BUCKET', storage.siteBucket.bucketName);
     backend.apiFunction.addToRolePolicy(
       new iam.PolicyStatement({
