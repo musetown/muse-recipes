@@ -38,7 +38,7 @@ export function createApiHandler(deps: Deps) {
       throw error;
     }
   };
-  return async (event: APIGatewayProxyEventV2, context: Context) => {
+  const handle = async (event: APIGatewayProxyEventV2, context: Context) => {
     let status = 500;
     const started = Date.now();
     try {
@@ -48,7 +48,7 @@ export function createApiHandler(deps: Deps) {
           path.startsWith('/creator/') ||
           ['/', '/browse', '/browse/', '/index.html'].includes(path)) &&
         deps.pageAssets &&
-        event.requestContext.http.method === 'GET'
+        ['GET', 'HEAD'].includes(event.requestContext.http.method)
       ) {
         await throttle(deps.catalog.store, event.requestContext.http.sourceIp, undefined);
         const body =
@@ -174,6 +174,11 @@ export function createApiHandler(deps: Deps) {
         durationMs: Date.now() - started,
       });
     }
+  };
+  return async (event: APIGatewayProxyEventV2, context: Context) => {
+    const response = await handle(event, context);
+    // HEAD follows the same page lookup and errors as GET, without a response body.
+    return event.requestContext.http.method === 'HEAD' ? { ...response, body: '' } : response;
   };
 }
 export const handler = (event: APIGatewayProxyEventV2, context: Context) =>

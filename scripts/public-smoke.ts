@@ -4,6 +4,14 @@ async function main() {
   if (new URL(origin).origin !== origin || !origin.startsWith('https://'))
     throw new Error('SMOKE_ORIGIN must be an HTTPS origin');
   for (const path of ['/', '/start']) {
+    const head = await fetch(`${origin}${path}`, {
+      method: 'HEAD',
+      redirect: 'error',
+      signal: AbortSignal.timeout(15000),
+    });
+    if (head.status !== 200 || !(head.headers.get('content-type') ?? '').includes('text/html'))
+      throw new Error(`Page HEAD smoke failed: ${path}`);
+    console.log(`PASS HEAD ${path}`);
     const response = await fetch(`${origin}${path}`, {
       redirect: 'error',
       signal: AbortSignal.timeout(15000),

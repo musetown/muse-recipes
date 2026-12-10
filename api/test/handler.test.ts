@@ -15,6 +15,7 @@ async function setup() {
   const log = vi.fn();
   const handler = createApiHandler({
     catalog: f.catalog,
+    pageAssets: () => Promise.resolve(''),
     issuer: 'https://ohhana.ai',
     guard: () => {
       throw new Error('Public reads must not load secrets');
@@ -24,6 +25,24 @@ async function setup() {
   return { ...f, handler, log };
 }
 describe('API read handler', () => {
+  it.each(['/', '/browse', '/browse/', '/index.html', '/recipe/apartment-gym-workout'])(
+    'HEAD %s has the GET status and headers without a body',
+    async (path) => {
+      const { handler } = await setup();
+      const get = await handler(request(path), context);
+      const head = await handler(request(path, '', 'HEAD'), context);
+      expect(get.statusCode).toBe(200);
+      expect(get.body).toContain('<html');
+      expect(head).toEqual({ ...get, body: '' });
+    },
+  );
+  it('HEAD preserves missing-page errors without a body', async () => {
+    const { handler } = await setup();
+    const get = await handler(request('/recipe/missing-template'), context);
+    const head = await handler(request('/recipe/missing-template', '', 'HEAD'), context);
+    expect(get.statusCode).toBe(404);
+    expect(head).toEqual({ ...get, body: '' });
+  });
   it('GET /api/templates returns the seeded Recipe #1 shape without credentials', async () => {
     const { handler } = await setup();
     const response = await handler(request(), context);
