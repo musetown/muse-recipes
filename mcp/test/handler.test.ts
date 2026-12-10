@@ -424,7 +424,7 @@ describe('public skill and template updates over MCP', () => {
     expect(skill.statusCode).toBe(200);
     expect(body(skill).result.structuredContent).toMatchObject({
       name: 'ohhana-templates',
-      version: '2.0.6',
+      version: '2.0.7',
     });
     const resource = await f.handler(request('resources/read', { uri: 'ohhana://skill' }), context);
     expect(resource.statusCode).toBe(200);

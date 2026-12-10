@@ -17,6 +17,7 @@ export async function fixture() {
   const put = <T extends { PK: string; SK: string }>(item: T) =>
     items.set(key(item.PK, item.SK), structuredClone(item));
   put(seed.metadata);
+  put({ PK: `SHORT#${seed.metadata.shortId}`, SK: 'LOOKUP', slug: seed.metadata.slug });
   put(seed.version);
   let denied = false;
   const send = vi.fn((command: unknown) => {

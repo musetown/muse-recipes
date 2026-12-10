@@ -191,7 +191,11 @@ export async function runSignedInSmoke(config: SignedInConfig, io: SignedInIO) {
     throw new Error(
       'Rating eligibility differs from config; inspect account age and template owner',
     );
-  await browser.goto(`/recipe/${config.rating.slug}`);
+  const ratingTemplate = await api<{ short_id: string }>(
+    `/api/templates/${config.rating.slug}/preview`,
+  );
+  const ratingUrl = `/s/${ratingTemplate.short_id}`;
+  await browser.goto(ratingUrl);
   if (rating.can_rate) {
     const selector = `[data-stars="${config.rating.stars}"]`;
     await browser.wait(
@@ -209,7 +213,7 @@ export async function runSignedInSmoke(config: SignedInConfig, io: SignedInIO) {
     );
     const saved = await api<{ stars: number }>(ratingPath);
     if (saved.stars !== config.rating.stars) throw new Error('Rating did not persist');
-    await browser.goto(`/recipe/${config.rating.slug}`);
+    await browser.goto(ratingUrl);
     await browser.wait(
       `document.querySelector(${JSON.stringify(selector)})?.getAttribute('aria-pressed') === 'true'`,
       'rating after reload',

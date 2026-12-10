@@ -69,7 +69,10 @@ describe('signed-in install boundary', () => {
       expect(result.statusCode).toBe(401);
       expect(result.headers?.['www-authenticate']).toContain('oauth-protected-resource');
     }
-    for (const path of [`/recipe/${slug}`, `/api/templates/${slug}/preview`]) {
+    for (const path of [
+      `/s/${(await w.catalog.get({ slug })).short_id}`,
+      `/api/templates/${slug}/preview`,
+    ]) {
       const result = await api(event(path), context);
       expect(result.statusCode).toBe(200);
       expect(result.body).not.toContain((await w.catalog.get({ slug })).master_prompt);
@@ -214,10 +217,10 @@ describe('harvest detection', () => {
     const w = await setup(),
       api = createApiHandler(w.deps);
     for (let i = 0; i < 20; i++) {
-      const path = i % 2 ? '/recipe/unknown-template' : '/api/templates/unknown-template/preview';
+      const path = i % 2 ? '/s/AAAAAAAAAAAAAAAAAAAAAA' : '/api/templates/unknown-template/preview';
       expect((await api(event(path), context)).statusCode).toBe(404);
     }
-    const denied = await api(event('/recipe/unknown-template'), context);
+    const denied = await api(event('/s/AAAAAAAAAAAAAAAAAAAAAA'), context);
     expect(denied.statusCode).toBe(429);
     expect(Number(denied.headers?.['retry-after'])).toBeGreaterThan(0);
     expect(w.deps.log).toHaveBeenCalledWith(

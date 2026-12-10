@@ -17,7 +17,7 @@ describe('Recipe #1 seed is code only', () => {
     });
     const preview = JSON.parse(stdout) as { mode: string; writes: unknown[] };
     expect(preview.mode).toBe('preview');
-    expect(preview.writes).toHaveLength(2);
+    expect(preview.writes).toHaveLength(3);
   });
   it('refuses execution while the real screenshot/fresh-paste launch gates remain open', () => {
     const script = new URL('../seed/main.ts', import.meta.url).pathname;

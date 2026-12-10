@@ -149,7 +149,7 @@ describe('M6 ratings, counters and private installs', () => {
       ratingSum: 8,
       ratingDistribution: { '1': 1, '3': 1, '4': 1, '5': 0 },
     });
-    const page = await api(w, `/recipe/${slug}`, undefined, '', '');
+    const page = await api(w, `/s/${(await w.catalog.get({ slug })).short_id}`, undefined, '', '');
     expect(page.body).toContain('2.3 / 5 · 3 ratings');
     expect(page.body).toContain('No written reviews yet');
     expect(page.body).not.toContain('creator@example.test');

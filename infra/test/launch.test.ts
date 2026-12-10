@@ -97,7 +97,10 @@ describe('M7 launch boundaries', () => {
     expect(workflow).toContain('scripts/public-smoke.ts');
     expect(workflow).toContain('vars.OHHANA_HOSTED_ZONE_ID');
     expect(workflow).toContain('MuseRecipesProdCert:OhhanaHostedZoneId=$OHHANA_HOSTED_ZONE_ID');
-    expect(workflow).toContain("vars.MUSE_CATALOG_ORIGIN || 'https://muse-recipes.com'");
+    expect(workflow).toContain('MUSE_CATALOG_ORIGIN: https://ohhana.ai');
+    expect(workflow.indexOf('scripts/backfill-short-ids.ts')).toBeLessThan(
+      workflow.indexOf('Build site with canonical short URLs'),
+    );
   });
   it('preserves deployed settings and fails closed if alarm recipients are missing', () => {
     const sub = {

@@ -1,6 +1,7 @@
 import { usernameOf, requireUsername } from './usernames';
 import { expireInstallState } from './install-state';
 import { createHash, randomUUID } from 'node:crypto';
+import { newShortId, shortKey } from '../catalog/short-id';
 import { pack, unpack, validateArchive, type Files } from '@muse-recipes/template-spec/archive';
 import { LIMITS, type Finding, type Report } from '@muse-recipes/template-spec/validate';
 import { renderPrompt, renderRecipe } from '@muse-recipes/template-spec/generate';
@@ -308,11 +309,12 @@ export class Products {
       updatedAt: at,
     };
     const metadata: Template = existing
-      ? { ...existing, updatedAt: at, GSI2SK: at }
+      ? { ...existing, shortId: existing.shortId ?? newShortId(), updatedAt: at, GSI2SK: at }
       : {
           PK,
           SK: 'METADATA',
           id: `recipe:${slug}`,
+          shortId: newShortId(),
           slug,
           title: m.name,
           description: m.description,
@@ -338,6 +340,9 @@ export class Products {
       [
         { before, after: row },
         { before: existing, after: metadata },
+        ...(!existing?.shortId
+          ? [{ after: { PK: shortKey(metadata.shortId!), SK: 'LOOKUP', slug } }]
+          : []),
         ...(upload ? [{ before: upload }] : []),
       ],
       p.sub,
@@ -365,7 +370,7 @@ export class Products {
     if (report.status === 'fail' || !report.manifest) throw new ValidationError(report.findings);
     this.validateAuthor(report.manifest, p.sub, username);
     const at = this.now().toISOString(),
-      url = shareUrl(slug),
+      url = shareUrl(m.shortId!),
       queued = {
         submittedAt: at,
         GSI3PK: 'REVIEW#pending',
@@ -466,7 +471,7 @@ export class Products {
         title: m.title,
         status: m.status,
         visibility: visibility(m),
-        share_url: isLive(m) && m.currentVersion ? shareUrl(m.slug) : null,
+        share_url: isLive(m) && m.currentVersion ? shareUrl(m.shortId!) : null,
         current_version: m.currentVersion,
         downloads: m.downloadCount ?? null,
         installs: m.installCount,
@@ -519,7 +524,7 @@ export class Products {
         // template's new version. held: flagged, not live until approved.
         kind: listing ? 'listing' : isListed(m) ? 'update' : 'held',
         visibility: visibility(m),
-        share_url: isLive(m) && m.currentVersion ? shareUrl(m.slug) : null,
+        share_url: isLive(m) && m.currentVersion ? shareUrl(m.shortId!) : null,
         submitted_at: row.submittedAt,
         validation: row.validation,
       });
@@ -531,6 +536,7 @@ export class Products {
         ratingFlags.push({
           slug: m.slug,
           title: m.title,
+          share_url: shareUrl(m.shortId!),
           flagged_at: m.ratingFlaggedAt,
           rating_count: m.ratingCount,
         });
@@ -830,7 +836,12 @@ export class Products {
       if (!candidate.SK.startsWith('REPORT#')) continue;
       const row = await this.store.get(candidate.PK, candidate.SK);
       if (!row || (admin && row.status !== 'open')) continue;
+      const template =
+        typeof row.slug === 'string'
+          ? await this.store.get<Template>(`TEMPLATE#${row.slug}`, 'METADATA')
+          : undefined;
       reports.push({
+        share_url: template?.shortId && isLive(template) ? shareUrl(template.shortId) : null,
         id: row.id,
         template_id: row.slug,
         message: row.message,

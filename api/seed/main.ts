@@ -6,7 +6,11 @@ const args = process.argv.slice(2);
 if (args.some((arg) => arg !== '--execute' && !arg.startsWith('--table=')))
   throw new Error('Usage: seed [--execute --table=<table>]');
 const seed = await recipeSeed();
-const items = [seed.metadata, seed.version];
+const items = [
+  seed.metadata,
+  seed.version,
+  { PK: `SHORT#${seed.metadata.shortId}`, SK: 'LOOKUP', slug: seed.metadata.slug },
+];
 if (!args.includes('--execute')) {
   console.info(
     JSON.stringify(
