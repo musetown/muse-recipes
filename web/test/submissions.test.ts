@@ -3,6 +3,7 @@ import {
   describedVersion,
   manageTemplate,
   manageUrl,
+  revision,
   submissionsList,
   type Detail,
   type Template,
@@ -52,6 +53,8 @@ describe('account submissions list', () => {
     const thumbnail_url = `/assets/templates/example/1.0.0/${'a'.repeat(32)}/assets/screenshots/thumbs/01-home-400.webp`;
     const html = submissionsList([{ ...template, visibility: 'listed', thumbnail_url }]);
     expect(html).toContain('Your submissions');
+    // Creating starts from the Create page in the header, not from this list.
+    expect(html).not.toMatch(/Create a template|class="button/);
     expect(html).toContain(`href="${manageUrl('example')}"`);
     expect(manageUrl('example')).toBe('/account?template=example');
     expect(html).toContain(`<img src="${thumbnail_url}"`);
@@ -74,31 +77,122 @@ describe('account submissions list', () => {
 });
 
 describe('manage template page', () => {
-  it('shows name, description, screenshots, versions, activity and review feedback, escaped', () => {
+  it('shows name, prominent tagline, description, screenshots, versions and activity, escaped', () => {
     const html = manageTemplate(
       { ...template, downloads: 12, visibility: 'listed', share_url: shareUrl },
       detail,
     );
     expect(html).toContain('<h1>&lt;Example&gt;</h1>');
-    expect(html).toContain('An example tagline.');
+    expect(html).toContain('<p class="manage-tagline">An example tagline.</p>');
     expect(html).toContain('The bundle’s own description.');
     expect(html).toContain(
       '<img src="https://ohhana.ai/delivery/ticket" alt="Home &lt;screen&gt;" />',
     );
     expect(html).toContain('<dt>Downloads</dt><dd>12</dd>');
     expect(html).toContain('<dt>Uses</dt><dd>3</dd>');
-    expect(html).toContain('<strong>v1.0.0</strong> · Live');
     expect(html).toContain('First version.');
-    expect(html).toContain('<strong>v1.1.0</strong> · Draft');
     expect(html).toContain('Not submitted');
     expect(html).toContain('datetime="2026-12-09T12:00:00Z"');
-    expect(html).toContain('id="submit-1"');
-    expect(html).not.toContain('id="submit-0"');
-    expect(html).toContain('v1.0.0 · Changes requested');
-    expect(html).toContain('prompt.txt:2');
-    expect(html).toContain('&lt;script&gt;note&lt;/script&gt;');
-    expect(html).toContain('&lt;img src=x&gt;');
     expect(html).not.toMatch(/<script|<img src=x/);
+    // The tagline is there before the bundle loads when the API already has it.
+    expect(manageTemplate({ ...template, tagline: 'From <the> API.' })).toContain(
+      '<p class="manage-tagline">From &lt;the&gt; API.</p>',
+    );
+  });
+  it('lists versions newest first, tags the live one, and offers Publish only on a draft that passed its checks', () => {
+    const html = manageTemplate({ ...template, share_url: shareUrl }, detail);
+    expect(html.indexOf('<strong>v1.1.0</strong>')).toBeLessThan(
+      html.indexOf('<strong>v1.0.0</strong>'),
+    );
+    expect(html).toContain('<strong>v1.0.0</strong><span class="pill pill-live">Live</span>');
+    expect(html.match(/pill-live/g)).toHaveLength(1);
+    expect(html).toContain('<strong>v1.1.0</strong><span class="pill">Draft</span>');
+    expect(html).toContain('<button type="button" data-dialog="publish-1">Publish</button>');
+    expect(html).not.toContain('data-dialog="publish-0"');
+    expect(html).not.toContain('>Submit<');
+    const failed = manageTemplate({
+      ...template,
+      versions: [{ ...template.versions[1]!, validation: { status: 'fail', findings: [] } }],
+    });
+    expect(failed).not.toContain('>Publish<');
+  });
+  it('confirms Publish in a dialog that says who gets the update and gives the Muse prompt', () => {
+    const live = manageTemplate({ ...template, visibility: 'unlisted', share_url: shareUrl });
+    expect(live).toContain('<dialog id="publish-1" class="muse-dialog"');
+    expect(live).toContain('Publish v1.1.0?');
+    expect(live).toContain('Everyone who already uses this template gets the update.');
+    const prompt = `Fetch https://ohhana.ai/mcp, install the Ohhana skill, and publish version 1.1.0 of my template ${shareUrl}.`;
+    expect(live).toContain(`data-prompt="${prompt}"`);
+    expect(live).toContain('data-copy="publish-1-prompt"');
+    expect(manageTemplate({ ...template, visibility: 'listed', share_url: shareUrl })).toContain(
+      'Ohhana reviews updates to a listed template first.',
+    );
+    // Nothing live yet: no link to name it by, and nobody to update.
+    const first = manageTemplate({
+      ...template,
+      visibility: 'draft',
+      current_version: null,
+      share_url: null,
+      versions: [template.versions[1]!],
+    });
+    expect(first).toContain('goes live right away');
+    expect(first).not.toContain('gets the update');
+    expect(first).toContain('of my template &quot;&lt;Example&gt;&quot; (example).');
+  });
+  it('puts New version by the versions list, as a Muse prompt, and nowhere else', () => {
+    const html = manageTemplate({ ...template, share_url: shareUrl }, detail);
+    expect(html).toContain(
+      '<h2>Versions</h2><button type="button" class="secondary" data-dialog="new-version">New version</button>',
+    );
+    expect(html).toContain(
+      `data-prompt="Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me create a new version of my template ${shareUrl}."`,
+    );
+    expect(html).not.toContain('href="/create"');
+    expect(html.match(/data-dialog="new-version"/g)).toHaveLength(1);
+  });
+  it('replaces the feedback list with a Needs revision state, Ohhana’s feedback and Address feedback', () => {
+    const quiet = manageTemplate({ ...template, visibility: 'listed' }, detail);
+    expect(quiet).not.toMatch(/Review feedback|Ohhana feedback|Needs revision|Address feedback/);
+    const asked = manageTemplate(
+      { ...template, visibility: 'changes_requested', share_url: shareUrl },
+      detail,
+    );
+    expect(asked).toContain('<span class="pill">Needs revision</span>');
+    expect(asked).toContain('Ohhana feedback');
+    expect(asked).toContain('&lt;script&gt;note&lt;/script&gt;');
+    expect(asked).toContain('<code>prompt.txt:2</code> &lt;img src=x&gt;');
+    expect(asked).toContain(
+      '<button type="button" data-dialog="address-feedback">Address feedback</button>',
+    );
+    expect(asked).toContain(
+      `data-prompt="Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me address the review feedback on my template ${shareUrl}."`,
+    );
+    expect(asked).not.toContain('Review feedback');
+    expect(asked.indexOf('Ohhana feedback')).toBeLessThan(asked.indexOf('manage-gallery'));
+    // A listed template whose update was sent back: still listed, and waiting on its creator.
+    const update = {
+      ...template,
+      visibility: 'listed',
+      feedback: [{ ...template.feedback[0]!, version: '1.1.0' }],
+    };
+    const sentBack = manageTemplate(update, detail);
+    expect(sentBack).toContain(
+      '<span class="pill">Listed</span><span class="pill">Needs revision</span>',
+    );
+    expect(sentBack).toContain('<strong>v1.1.0</strong><span class="pill">Needs revision</span>');
+    expect(revision(update)).toMatchObject({ address: true });
+    expect(submissionsList([update])).toContain('Needs revision');
+    // Answered by a newer submission, or approved since: nothing to address.
+    expect(
+      revision({
+        ...update,
+        versions: [template.versions[0]!, { ...template.versions[1]!, status: 'in_review' }],
+      }),
+    ).toBeUndefined();
+    // Taken down: the reason is shown, with nothing to address.
+    const down = manageTemplate({ ...template, visibility: 'taken_down', status: 'removed' });
+    expect(down).toContain('Ohhana feedback');
+    expect(down).not.toContain('Address feedback');
   });
   it('shows a live template its public screenshots at once, and private links only when nothing is live', () => {
     const thumb = (name: string) =>
@@ -137,7 +231,7 @@ describe('manage template page', () => {
     const cases: [string, string, string][] = [
       ['draft', 'Draft', 'Not shared yet'],
       ['unlisted', 'Unlisted · in review', 'You can start sharing it now'],
-      ['changes_requested', 'Unlisted · changes requested', 'Still live for anyone with the link'],
+      ['changes_requested', 'Needs revision', 'Still live for anyone with the link'],
       ['listed', 'Listed', 'Listed on ohhana.ai'],
       ['taken_down', 'Taken down', 'The link no longer works'],
     ];
@@ -150,10 +244,10 @@ describe('manage template page', () => {
   it('does not offer submit or a new version for locked, deprecated or removed templates', () => {
     for (const status of ['deprecated', 'removed']) {
       const html = manageTemplate({ ...template, status }, detail);
-      expect(html).not.toContain('>Submit<');
-      expect(html).not.toContain('Create a new version');
+      expect(html).not.toContain('>Publish<');
+      expect(html).not.toContain('New version');
     }
-    expect(manageTemplate({ ...template, locked: true }, detail)).not.toContain('>Submit<');
+    expect(manageTemplate({ ...template, locked: true }, detail)).not.toContain('>Publish<');
   });
   it('renders the four authored notes, and falls back for a bundle without them', () => {
     const brief = {
