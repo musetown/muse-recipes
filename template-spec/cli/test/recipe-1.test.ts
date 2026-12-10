@@ -39,7 +39,7 @@ describe('Recipe #1 — Apartment Gym Workout', () => {
   it('has 5 slots, and the same 5 in the manifest, the prompt and the recipe', () => {
     expect(manifest.slots.map((s) => s.id)).toEqual(SLOTS);
     expect(slotTokens(read('prompt.txt')).sort()).toEqual([...SLOTS].sort());
-    expect(slotTokens(extractSlotsBlock(read('recipe.md')) ?? '').sort()).toEqual(
+    expect(slotTokens(extractSlotsBlock(read('template.md')) ?? '').sort()).toEqual(
       [...SLOTS].sort(),
     );
     expect(read('prompt.txt')).toContain('CUSTOMIZATION SLOTS (5)');
@@ -82,7 +82,7 @@ describe('Recipe #1 — Apartment Gym Workout', () => {
       expect(manifest.verification.fidelity_score).toBe(0);
       expect(report.status).not.toBe('pass');
       expect(report.findings.some((f) => f.rule === 'L12' && f.severity === 'draft')).toBe(true);
-      expect(read('recipe.md')).toContain('Not verified yet');
+      expect(read('template.md')).toContain('Not verified yet');
     }
   });
 });

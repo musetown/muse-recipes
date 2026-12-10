@@ -100,7 +100,7 @@ describe('embedded skill examples', () => {
     expect(result.error).toBeUndefined();
     expect(result.status, result.stderr).toBe(0);
     const completed = completeArchive(readFileSync(join(dir, args[3]!)));
-    expect(completed.generated).toEqual(['prompt.txt', 'recipe.md', 'skill.md']);
+    expect(completed.generated).toEqual(['prompt.txt', 'template.md', 'skill.md']);
     const { files, report } = validateArchive(completed.bytes);
     expect(report.findings).toEqual([]);
     expect(report.status).toBe('pass');
@@ -110,7 +110,7 @@ describe('embedded skill examples', () => {
       [
         'manifest.json',
         'prompt.txt',
-        'recipe.md',
+        'template.md',
         'skill.md',
         manifest.assets.cover.path,
         ...manifest.assets.screenshots.map((shot) => shot.path),

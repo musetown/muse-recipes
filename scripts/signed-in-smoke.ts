@@ -175,7 +175,7 @@ export async function runSignedInSmoke(config: SignedInConfig, io: SignedInIO) {
   if (
     !/^[a-f0-9]{32}$/.test(upload.upload_id) ||
     upload.url !== 'https://muse-recipes-assets-prod.s3.us-west-1.amazonaws.com/' ||
-    upload.fields?.key !== `drafts/${account.user.public_creator_id}/${upload.upload_id}.mrec` ||
+    upload.fields?.key !== `drafts/${account.user.public_creator_id}/${upload.upload_id}.oh` ||
     upload.fields['Content-Type'] !== 'application/zip' ||
     !upload.fields.Policy ||
     !upload.fields['X-Amz-Signature'] ||

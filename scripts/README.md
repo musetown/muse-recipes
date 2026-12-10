@@ -85,8 +85,8 @@ Configuration (keep outside the repository):
 ```
 {
   "origin": "https://ohhana.ai",
-  "firstBundle": "/private/reviewed-first.mrec",
-  "nextBundle": "/private/reviewed-next.mrec",
+  "firstBundle": "/private/reviewed-first.oh",
+  "nextBundle": "/private/reviewed-next.oh",
   "evidenceFile": "/private/new-m7-evidence.json"
 }
 ```
@@ -137,7 +137,7 @@ Docker, resizing service or new bucket is needed. Follow [Sharp's cross-platform
 installation guidance](https://sharp.pixelplumbing.com/install/#cross-platform)
 when updating both lockfiles.
 
-The `.mrec` write contract retains its stricter 25 MiB compressed/expanded ceiling
+The `.oh` write contract retains its stricter 25 MiB compressed/expanded ceiling
 (vs 35 MiB platform allowance), 12 screenshots, PNG/WebP only, 2 MiB per bundle
 screenshot, 200 KiB prompt/spec, 5 MiB skill limit. Direct POST accepts only ZIP
 bundles, an exact owner-private key and byte length for 15 minutes. JPEG/raw-file

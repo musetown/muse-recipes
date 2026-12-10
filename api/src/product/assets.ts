@@ -38,7 +38,7 @@ export class S3Assets implements Assets {
   }
   upload(key: string, bytes: number) {
     if (
-      !/^drafts\/creator_[a-f0-9]{32}\/[a-f0-9]{32}\.mrec$/.test(key) ||
+      !/^drafts\/creator_[a-f0-9]{32}\/[a-f0-9]{32}\.oh$/.test(key) ||
       !Number.isInteger(bytes) ||
       bytes < 1 ||
       bytes > 25 * 1024 * 1024

@@ -192,7 +192,7 @@ export class Engagement {
   }
   private installView(row: Install) {
     return {
-      template_id: row.SK.replace('INSTALL#', 'recipe:'),
+      template_id: row.SK.replace('INSTALL#', 'template:'),
       installed_version: row.version,
       track: 'stable',
       pinned_version: row.pinnedVersion,

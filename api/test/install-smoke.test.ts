@@ -117,7 +117,7 @@ describe('public install smoke', () => {
         : normal(input, init),
     );
     await expect(verifyInstallBoundary('https://example.test', request, log)).rejects.toThrow(
-      'Anonymous content access must challenge: /assets/templates/smoke-boundary-check/0.0.0/bundle.mrec (HTTP 401)',
+      'Anonymous content access must challenge: /assets/templates/smoke-boundary-check/0.0.0/bundle.oh (HTTP 401)',
     );
   });
 });

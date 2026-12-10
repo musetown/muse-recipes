@@ -148,7 +148,7 @@ export const TOOLS = [
   ...['upload_template', 'update_template'].map((name) => ({
     name,
     description:
-      'Requires recipes:create and a claimed username. Save a private .mrec draft; Ohhana validates it and returns every finding. The ZIP needs only manifest.json and the assets folder: prompt.txt, recipe.md and skill.md are written by Ohhana when left out, and asset sha256, width and height still null are recorded (the result lists what was generated). No CLI is needed. Use bundle_base64 for small bundles (4 MB encoded max), or action=prepare with bytes, upload directly using returned S3 POST fields, then call with upload_id. Up to 25 MB via S3. Set manifest author.muse_account_id to whoami.public_creator_id. Updates require template_id and a new version with changelog; rejected drafts can be corrected at the same version. Submit separately with submit_template.',
+      'Requires recipes:create and a claimed username. Save a private draft from a .oh file (a ZIP); Ohhana validates it and returns every finding. The ZIP needs only manifest.json and the assets folder: prompt.txt, template.md and skill.md are written by Ohhana when left out, and asset sha256, width and height still null are recorded (the result lists what was generated). Nothing needs installing. The returned message says in plain words what to tell the owner: saved privately, not sent for review, and what is still owed. Repeated mistakes are grouped into one finding each. Use bundle_base64 for small bundles (4 MB encoded max), or action=prepare with bytes, upload directly using returned S3 POST fields, then call with upload_id. Up to 25 MB via S3. Set manifest author.muse_account_id to whoami.public_creator_id. Updates require template_id and a new version with changelog; rejected drafts can be corrected at the same version. Submit separately with submit_template.',
     inputSchema: object({
       action: { enum: ['prepare', 'save'] },
       bytes: { type: 'integer', minimum: 1, maximum: 26214400 },
@@ -162,7 +162,7 @@ export const TOOLS = [
   {
     name: 'build_template',
     description:
-      'Build and check a template manifest without any CLI or upload. Send the manifest.json object; returns status (pass, draft or fail), findings (schema errors name the exact field), asset_findings (checks that need the image files, settled at upload) and files: the generated prompt.txt and recipe.md, exactly as Ohhana will write them. Nothing is saved. Needs a current sign-in, no username. The closed schema is at https://ohhana.ai/skill/manifest-schema.json and a complete valid example at https://ohhana.ai/skill/manifest-example.json.',
+      'Build and check a template manifest with nothing installed and nothing uploaded. Send the manifest.json object; returns status (pass, draft or fail), findings (schema errors name the exact field), asset_findings (checks that need the image files, settled at upload) and files: the generated prompt.txt and template.md, exactly as Ohhana will write them. Nothing is saved. Needs a current sign-in, no username. The closed schema is at https://ohhana.ai/skill/manifest-schema.json and a complete valid example at https://ohhana.ai/skill/manifest-example.json.',
     inputSchema: object({ manifest: { type: 'object' } }, ['manifest']),
     annotations: { ...annotations, readOnlyHint: true, idempotentHint: true },
   },

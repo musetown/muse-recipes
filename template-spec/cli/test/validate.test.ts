@@ -1,6 +1,7 @@
 import { appendFileSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { buildManifest } from '../src/archive';
 import { buildBundle } from '../src/build';
 import { renderPrompt, renderRecipe } from '../src/generate';
 import { validateBundle, type Report } from '../src/validate';
@@ -104,16 +105,16 @@ describe('slots: one count, three places (L01, L02)', () => {
 });
 
 describe('generated files (L03, generation check, skill)', () => {
-  it('fails when recipe.md is edited by hand', () => {
+  it('fails when template.md is edited by hand', () => {
     const report = check({
-      after: (dir) => appendFileSync(join(dir, 'recipe.md'), '\nAn extra claim.\n'),
+      after: (dir) => appendFileSync(join(dir, 'template.md'), '\nAn extra claim.\n'),
     });
     expect(rules(report)).toEqual(['GENERATION']);
   });
 
-  it('fails when the prompt block in recipe.md differs from prompt.txt', () => {
+  it('fails when the prompt block in template.md differs from prompt.txt', () => {
     const report = check({
-      after: (dir) => edit(dir, 'recipe.md', (t) => t.replace('Build me a', 'Please build me a')),
+      after: (dir) => edit(dir, 'template.md', (t) => t.replace('Build me a', 'Please build me a')),
     });
     expect(rules(report)).toEqual(expect.arrayContaining(['GENERATION', 'L03']));
   });
@@ -313,7 +314,7 @@ describe('dates and personal data (L08, L09, L15)', () => {
     ).toContain('L15');
   });
 
-  it('writes the brief into recipe.md and leaves prompt.txt alone', () => {
+  it('writes the brief into template.md and leaves prompt.txt alone', () => {
     const withBrief = baseManifest();
     const without = baseManifest();
     delete without.brief;
@@ -327,6 +328,27 @@ describe('dates and personal data (L08, L09, L15)', () => {
     ])
       expect(recipe).toContain(`**${heading}**`);
     expect(renderRecipe(without, renderPrompt(without))).not.toContain('**What it does**');
+  });
+
+  it('reports a mistake repeated across items once, with a count, and points at the example', () => {
+    const built = buildManifest({
+      ...baseManifest(),
+      checklist: [],
+      slots: baseManifest().slots.map(({ label, ...slot }) => ({ ...slot, title: label })),
+      changelog: baseManifest().changelog.map(({ summary, ...entry }) => ({
+        ...entry,
+        note: summary,
+      })),
+    });
+    const schema = built.findings.filter((f) => f.rule === 'SCHEMA').map((f) => f.message);
+    expect(built.status).toBe('fail');
+    expect(built.files).toBeNull();
+    expect(schema).toContain(
+      "slots[]: must have required property 'label' (3 places, first at slots.0)",
+    );
+    expect(schema[0]).toBe('manifest: must NOT have additional properties ("checklist")');
+    expect(schema.at(-1)).toContain('https://ohhana.ai/skill/manifest-example.json');
+    expect(schema.length).toBeLessThanOrEqual(6);
   });
 
   it('catches written-out dates', () => {

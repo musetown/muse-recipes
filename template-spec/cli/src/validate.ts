@@ -87,7 +87,7 @@ export const LIMITS = {
   coverHeight: 630,
 } as const;
 
-const GENERATED = ['manifest.json', 'recipe.md', 'prompt.txt', 'skill.md'];
+const GENERATED = ['manifest.json', 'template.md', 'prompt.txt', 'skill.md'];
 const ISO_DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 export function sha256(bytes: Buffer): string {
@@ -155,13 +155,39 @@ function checkSchema(data: unknown, f: Findings): data is Manifest {
   const schema = JSON.parse(readFileSync(SCHEMA_PATH, 'utf8')) as object;
   const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema);
   if (validate(data)) return true;
+  // One finding per kind of mistake: the same error on fifty items is one line, not fifty.
+  const groups = new Map<string, { first: string; count: number; message: string }>();
   for (const err of validate.errors ?? []) {
     const where =
       err.instancePath === '' ? 'manifest' : err.instancePath.slice(1).replaceAll('/', '.');
     const extra =
-      'additionalProperty' in err.params ? ` ("${String(err.params.additionalProperty)}")` : '';
-    f.error('SCHEMA', `${where}: ${err.message ?? 'invalid'}${extra}`);
+      'additionalProperty' in err.params
+        ? ` ("${String(err.params.additionalProperty)}")`
+        : Array.isArray(err.params.allowedValues)
+          ? `: ${(err.params.allowedValues as unknown[]).map((v) => JSON.stringify(v)).join(', ')}`
+          : '';
+    const message = `${err.message ?? 'invalid'}${extra}`;
+    const key = `${where.replace(/\.\d+(?=\.|$)/g, '[]')}: ${message}`;
+    const group = groups.get(key);
+    if (group) group.count++;
+    else groups.set(key, { first: where, count: 1, message });
   }
+  // Mistakes nearest the top first: fixing a wrongly placed field often clears those below it.
+  const ordered = [...groups.entries()].sort(
+    ([, a], [, b]) => a.first.split('.').length - b.first.split('.').length,
+  );
+  for (const [key, group] of ordered)
+    f.error(
+      'SCHEMA',
+      group.count === 1
+        ? `${group.first}: ${group.message}`
+        : `${key} (${group.count} places, first at ${group.first})`,
+    );
+  if (ordered.length >= 4)
+    f.error(
+      'SCHEMA',
+      'Many shape errors usually mean fields were guessed. Compare with the complete valid example at https://ohhana.ai/skill/manifest-example.json and the schema at https://ohhana.ai/skill/manifest-schema.json',
+    );
   return false;
 }
 
@@ -272,7 +298,7 @@ function lintSlots(m: Manifest, prompt: string, recipe: string, f: Findings) {
   // L01 — one count, three places
   const slotsBlock = extractSlotsBlock(recipe);
   if (slotsBlock === undefined) {
-    f.error('L01', 'recipe.md has no "Make it yours" slot section (slot markers missing)');
+    f.error('L01', 'template.md has no "Make it yours" slot section (slot markers missing)');
     return;
   }
   const inRecipe = slotTokens(slotsBlock);
@@ -280,7 +306,7 @@ function lintSlots(m: Manifest, prompt: string, recipe: string, f: Findings) {
   if (!same(inPrompt) || !same(inRecipe)) {
     f.error(
       'L01',
-      `slot count differs: manifest ${declared.size} [${[...declared].join(', ')}], prompt.txt ${inPrompt.length} [${inPrompt.join(', ')}], recipe.md ${inRecipe.length} [${inRecipe.join(', ')}]`,
+      `slot count differs: manifest ${declared.size} [${[...declared].join(', ')}], prompt.txt ${inPrompt.length} [${inPrompt.join(', ')}], template.md ${inRecipe.length} [${inRecipe.join(', ')}]`,
     );
   }
   const stated = /^CUSTOMIZATION SLOTS \((\d+)\)$/m.exec(prompt)?.[1];
@@ -831,7 +857,7 @@ function checkTextFile(
 // Entry point
 // ---------------------------------------------------------------------------
 
-/** Validates a template source tree (the unpacked contents of a .mrec bundle). */
+/** Validates a template source tree (the unpacked contents of a .oh bundle). */
 export function validateBundle(dir: string): Report {
   const f = new Findings();
   const done = (manifest?: Manifest): Report => ({
@@ -866,7 +892,7 @@ export function validateBundle(dir: string): Report {
   if (Buffer.byteLength(JSON.stringify(m.spec)) > LIMITS.spec)
     f.error('L13', 'spec exceeds the 200 KB storage ceiling');
 
-  if (m.id !== `recipe:${m.slug}`) f.error('META', `id must be recipe:${m.slug}`);
+  if (m.id !== `template:${m.slug}`) f.error('META', `id must be template:${m.slug}`);
   if (m.spec.app.name !== m.name)
     f.error('META', `spec.app.name ("${m.spec.app.name}") must equal name ("${m.name}")`);
 
@@ -874,10 +900,10 @@ export function validateBundle(dir: string): Report {
   const expectedPrompt = renderPrompt(m);
   const expectedRecipe = renderRecipe(m, expectedPrompt);
   const prompt = checkTextFile(dir, 'prompt.txt', LIMITS.prompt, f);
-  const recipe = checkTextFile(dir, 'recipe.md', LIMITS.recipe, f);
+  const recipe = checkTextFile(dir, 'template.md', LIMITS.recipe, f);
   for (const [name, actual, expected] of [
     ['prompt.txt', prompt, expectedPrompt],
-    ['recipe.md', recipe, expectedRecipe],
+    ['template.md', recipe, expectedRecipe],
   ] as const) {
     if (actual === undefined) {
       f.error(
@@ -909,7 +935,7 @@ export function validateBundle(dir: string): Report {
   const lintRecipe = recipe ?? expectedRecipe;
   lintSlots(m, lintPrompt, lintRecipe, f);
   if (extractPromptBlock(lintRecipe) !== lintPrompt) {
-    f.error('L03', 'the prompt block in recipe.md is not byte-for-byte prompt.txt');
+    f.error('L03', 'the prompt block in template.md is not byte-for-byte prompt.txt');
   }
   lintCollections(m, f);
   const present = checkAssets(dir, m, f);

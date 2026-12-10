@@ -200,7 +200,7 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
         {
           name: 'check_for_updates',
           arguments: {
-            installed: [{ template_id: 'recipe:apartment-gym-workout', version: '1.0.0' }],
+            installed: [{ template_id: 'template:apartment-gym-workout', version: '1.0.0' }],
           },
         },
         { token: token() },
@@ -426,7 +426,7 @@ describe('public skill and template updates over MCP', () => {
     expect(skill.statusCode).toBe(200);
     expect(body(skill).result.structuredContent).toMatchObject({
       name: 'ohhana-templates',
-      version: '2.0.10',
+      version: '2.0.11',
     });
     const resource = await f.handler(request('resources/read', { uri: 'ohhana://skill' }), context);
     expect(resource.statusCode).toBe(200);
@@ -446,7 +446,7 @@ describe('public skill and template updates over MCP', () => {
       request('tools/call', {
         name: 'check_for_updates',
         arguments: {
-          installed: [{ template_id: 'recipe:apartment-gym-workout', version: '1.0.0' }],
+          installed: [{ template_id: 'template:apartment-gym-workout', version: '1.0.0' }],
         },
       }),
       context,

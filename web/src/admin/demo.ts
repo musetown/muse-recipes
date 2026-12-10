@@ -293,7 +293,7 @@ const inspection = (slug: string, version: string): Inspection => {
         2,
       ),
       'prompt.txt': `Build me "${item.title}".\n\nAsk me three questions first:\n1. Which habits do I want to grow?\n2. What time should reminders arrive?\n3. Which day is my weekly review?\n\nThen build the Space with an empty garden.`,
-      'recipe.md': `# ${item.title}\n\nA garden that grows with each streak.\n\n## What you get\n\n- A daily check-in\n- A weekly review\n`,
+      'template.md': `# ${item.title}\n\nA garden that grows with each streak.\n\n## What you get\n\n- A daily check-in\n- A weekly review\n`,
       'skill.md': '# Ohhana skill\n\n(Generated; identical for every template.)\n',
     },
     screenshots: [

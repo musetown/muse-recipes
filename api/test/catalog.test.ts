@@ -11,7 +11,7 @@ describe('published catalog with mocked DynamoDB', () => {
     const list = await f.catalog.list({});
     expect(list.templates).toHaveLength(1);
     expect(list.templates[0]).toMatchObject({
-      id: 'recipe:apartment-gym-workout',
+      id: 'template:apartment-gym-workout',
       version: '1.0.1',
       title: 'Apartment Gym Workout',
       rating: { count: 0, average: null },
@@ -59,7 +59,7 @@ describe('published catalog with mocked DynamoDB', () => {
       f.put({
         ...f.seed.metadata,
         PK: `TEMPLATE#${slug}`,
-        id: `recipe:${slug}`,
+        id: `template:${slug}`,
         slug,
         installCount: installs,
         createdAt: created,

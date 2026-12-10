@@ -84,7 +84,7 @@ function fixture() {
                 upload_id: 'a'.repeat(32),
                 url: 'https://muse-recipes-assets-prod.s3.us-west-1.amazonaws.com/',
                 fields: {
-                  key: `drafts/creator_${'b'.repeat(32)}/${'a'.repeat(32)}.mrec`,
+                  key: `drafts/creator_${'b'.repeat(32)}/${'a'.repeat(32)}.oh`,
                   'Content-Type': 'application/zip',
                   Policy: 'private-policy',
                   'X-Amz-Signature': 'private-signature',

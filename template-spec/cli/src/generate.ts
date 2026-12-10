@@ -1,5 +1,5 @@
 /**
- * Generation: manifest.json -> prompt.txt and recipe.md (DESIGN.md §1.2, §1.6).
+ * Generation: manifest.json -> prompt.txt and template.md (DESIGN.md §1.2, §1.6).
  *
  * Both renderers are pure functions of the manifest: same manifest, same bytes.
  * Neither adds a fact the manifest does not have. The only text they bring of
@@ -254,7 +254,7 @@ export function renderPrompt(manifest: Manifest): string {
 }
 
 // ---------------------------------------------------------------------------
-// recipe.md
+// template.md
 // ---------------------------------------------------------------------------
 
 function cell(text: string): string {
@@ -650,7 +650,7 @@ export function renderRecipe(manifest: Manifest, prompt: string): string {
   return out.join('\n\n') + '\n';
 }
 
-/** The prompt block inside a recipe.md, or undefined when the markers are missing. */
+/** The prompt block inside a template.md, or undefined when the markers are missing. */
 export function extractPromptBlock(recipe: string): string | undefined {
   const open = `${PROMPT_START}\n${FENCE}text\n`;
   const close = `${FENCE}\n${PROMPT_END}`;
@@ -661,7 +661,7 @@ export function extractPromptBlock(recipe: string): string | undefined {
   return recipe.slice(start + open.length, end);
 }
 
-/** The "Make it yours" section of a recipe.md, or undefined when the markers are missing. */
+/** The "Make it yours" section of a template.md, or undefined when the markers are missing. */
 export function extractSlotsBlock(recipe: string): string | undefined {
   const start = recipe.indexOf(SLOTS_START);
   const end = recipe.indexOf(SLOTS_END);

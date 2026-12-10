@@ -375,7 +375,7 @@ describe('M5 private writes, review and account lifecycle', () => {
       findings: [],
       files: {
         'prompt.txt': Buffer.from(complete['prompt.txt']!).toString('utf8'),
-        'recipe.md': Buffer.from(complete['recipe.md']!).toString('utf8'),
+        'template.md': Buffer.from(complete['template.md']!).toString('utf8'),
       },
     });
     expect((await mcp(w, 'build_template', { manifest })).status).toBe(401);
@@ -395,7 +395,7 @@ describe('M5 private writes, review and account lifecycle', () => {
       Object.assign(image, { sha256: null, width: null, height: null });
     const bare = Object.fromEntries(
       Object.entries(complete).filter(
-        ([name]) => !['prompt.txt', 'recipe.md', 'skill.md'].includes(name),
+        ([name]) => !['prompt.txt', 'template.md', 'skill.md'].includes(name),
       ),
     );
     bare['manifest.json'] = Buffer.from(JSON.stringify(manifest));
@@ -408,8 +408,36 @@ describe('M5 private writes, review and account lifecycle', () => {
     expect(saved.body.result?.structuredContent).toMatchObject({
       status: 'draft',
       validation: { status: 'pass', findings: [] },
-      generated: ['manifest.json', 'prompt.txt', 'recipe.md', 'skill.md'],
+      generated: ['manifest.json', 'prompt.txt', 'template.md', 'skill.md'],
+      message:
+        'Saved privately as a draft. Only you can see it, and it has not been sent for review.',
     });
+    expect(saved.body.result?.structuredContent.validation).toMatchObject({ dir: '.oh' });
+    // A draft still owed its fresh-build check says so in plain words, with no rule codes.
+    const untested = await mcp(
+      await world(),
+      'upload_template',
+      {
+        bundle_base64: bundle('creator', (m) => {
+          m.verification = {
+            fidelity_score: 0,
+            grade: null,
+            checked_at: null,
+            muse_version: null,
+            method: null,
+          };
+        }).toString('base64'),
+      },
+      'creator',
+    );
+    const message = String(untested.body.result?.structuredContent.message);
+    expect(message).toContain('not been sent for review');
+    expect(message).toContain('fresh-build check');
+    expect(message).not.toMatch(/L12|draft validation|unverified|bundle/);
+    // The prepared upload is a .oh file.
+    const prepared = await mcp(w, 'upload_template', { action: 'prepare', bytes: 20 }, 'creator');
+    expect(JSON.stringify(prepared.body.result?.structuredContent)).toMatch(/\.oh"/);
+    expect(JSON.stringify(prepared.body.result?.structuredContent)).not.toContain('mrec');
     // A complete bundle is stored as sent; a stale generated file is still refused.
     const w2 = await world();
     const whole = await mcp(

@@ -230,7 +230,7 @@ async function main() {
         form.append(
           'file',
           new Blob([new Uint8Array(bytes)], { type: 'application/zip' }),
-          'bundle.mrec',
+          'bundle.oh',
         );
         const response = await fetch(target, {
           method: 'POST',

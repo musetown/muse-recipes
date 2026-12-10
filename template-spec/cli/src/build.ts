@@ -1,5 +1,5 @@
 /**
- * `ohhana build` (DESIGN.md §1.2): the only way recipe.md, prompt.txt and
+ * `ohhana build` (DESIGN.md §1.2): the only way template.md, prompt.txt and
  * skill.md come to exist. It reads manifest.json, records what the asset files
  * really are (SHA-256, pixel size), and regenerates the three files.
  */
@@ -54,7 +54,7 @@ export function buildBundle(dir: string): BuildResult {
   writeIfChanged(dir, 'manifest.json', JSON.stringify(manifest, null, 2) + '\n', written);
   const prompt = renderPrompt(manifest);
   writeIfChanged(dir, 'prompt.txt', prompt, written);
-  writeIfChanged(dir, 'recipe.md', renderRecipe(manifest, prompt), written);
+  writeIfChanged(dir, 'template.md', renderRecipe(manifest, prompt), written);
   writeIfChanged(dir, 'skill.md', readFileSync(SKILL_PATH, 'utf8'), written);
   return { written, errors: [] };
 }
@@ -98,7 +98,7 @@ export function completeBundle(dir: string): string[] {
   const prompt = renderPrompt(manifest);
   const generated: [string, () => string][] = [
     ['prompt.txt', () => prompt],
-    ['recipe.md', () => renderRecipe(manifest, prompt)],
+    ['template.md', () => renderRecipe(manifest, prompt)],
     ['skill.md', () => readFileSync(SKILL_PATH, 'utf8')],
   ];
   for (const [name, content] of generated) {

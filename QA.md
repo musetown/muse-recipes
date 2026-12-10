@@ -64,7 +64,7 @@ Why this can't be done from here, checked again on 2026-12-10:
    - Refresh and check progress and order persist for that date only.
    - Check light and dark mode.
 6. **Screenshot the same 6 views** in the same frame as `assets/screenshots/` (desktop 1440×900; 04 and 05 at full height). Keep them as evidence outside the bundle; never replace the reference shots with them.
-7. **Score** each part 0–100 against `recipe.md` §08 (11 checks) and the screenshots:
+7. **Score** each part 0–100 against `template.md` §08 (11 checks) and the screenshots:
    - structure (views, tabs, navigation)
    - content (all 5 sessions, every exercise and field)
    - behaviour (player, timers, set/rep state, per-date persistence)

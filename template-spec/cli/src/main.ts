@@ -9,12 +9,12 @@ import { resolve } from 'node:path';
 import { buildBundle } from './build';
 import { validateBundle, type Finding, type Report } from './validate';
 
-const USAGE = `ohhana — build and validate Ohhana templates (.mrec source trees)
+const USAGE = `ohhana — build and validate Ohhana templates (.oh source trees)
 
 Usage:
   ohhana build <template-dir>
       Record asset hashes and sizes in manifest.json, then regenerate
-      recipe.md, prompt.txt and skill.md from it. Never edit those three by hand.
+      template.md, prompt.txt and skill.md from it. Never edit those three by hand.
 
   ohhana validate <template-dir> [--publish] [--json]
       Schema, lint L01–L15, integrity (SHA-256, sizes), generation check,

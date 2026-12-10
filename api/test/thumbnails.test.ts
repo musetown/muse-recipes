@@ -136,7 +136,15 @@ describe('presigned bundle upload', () => {
     }),
     'test-bucket',
   );
-  const draft = `drafts/creator_${'a'.repeat(32)}/${'b'.repeat(32)}.mrec`;
+  const draft = `drafts/creator_${'a'.repeat(32)}/${'b'.repeat(32)}.oh`;
+  it('accepts only the .oh extension for a draft upload', () => {
+    expect(() => assets.upload(draft.replace(/\.oh$/, '.mrec'), 1024)).toThrow(
+      'Invalid private upload',
+    );
+    expect(() => assets.upload(draft.replace(/\.oh$/, '.zip'), 1024)).toThrow(
+      'Invalid private upload',
+    );
+  });
   it('signs the exact private key, zip MIME and declared size for only 15 minutes', async () => {
     const start = Date.now();
     const result = await assets.upload(draft, 1024);

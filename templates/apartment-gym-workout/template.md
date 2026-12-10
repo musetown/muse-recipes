@@ -1102,6 +1102,6 @@ Cover:
 
 ---
 
-Apartment Gym Workout · `recipe:apartment-gym-workout` · v1.0.1 · CC-BY-4.0 · by Ohhana
+Apartment Gym Workout · `template:apartment-gym-workout` · v1.0.1 · CC-BY-4.0 · by Ohhana
 
 Paste the prompt → your app, your data.

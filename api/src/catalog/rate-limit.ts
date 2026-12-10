@@ -41,7 +41,7 @@ export async function harvest(
     const actor = hash(`${Math.floor(now / 3600)}:${identity}`);
     const checks = [
       ...(slug
-        ? [{ kind: 'distinct_templates', limit: 120, member: hash(slug.replace(/^recipe:/, '')) }]
+        ? [{ kind: 'distinct_templates', limit: 120, member: hash(slug.replace(/^template:/, '')) }]
         : []),
       ...(activity.bundle ? [{ kind: 'bundle_volume', limit: 60, member: undefined }] : []),
       ...(activity.missing ? [{ kind: 'missing_templates', limit: 20, member: undefined }] : []),

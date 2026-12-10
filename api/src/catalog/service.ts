@@ -28,7 +28,7 @@ function fields(value: Record<string, unknown>, allowed: string[]) {
 }
 export function slugOf(value: unknown): string {
   if (typeof value !== 'string') throw invalid();
-  const slug = value.replace(/^recipe:/, '');
+  const slug = value.replace(/^template:/, '');
   if (slug.length > 100 || !SLUG.test(slug)) throw invalid();
   return slug;
 }
@@ -321,7 +321,7 @@ export class Catalog {
         installed.map(async (item) => {
           const m = await this.store.metadata(item.template_id);
           const base = {
-            template_id: `recipe:${item.template_id}`,
+            template_id: `template:${item.template_id}`,
             installed_version: item.version,
           };
           if (!m || !['published', 'deprecated'].includes(m.status))

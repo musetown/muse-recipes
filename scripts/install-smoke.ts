@@ -34,7 +34,7 @@ export async function verifyInstallBoundary(
     const path = `/s/${metadata.short_id}`;
     const page = await request(path);
     const html = await page.text();
-    if (!page.ok || html.includes('numbered-spec') || /href="[^"\s]*\.mrec"/.test(html))
+    if (!page.ok || html.includes('numbered-spec') || /href="[^"\s]*\.oh"/.test(html))
       throw new Error(
         `Public recipe page failed: HTTP ${page.status}, unavailable or exposes build content/raw bundle`,
       );
@@ -50,7 +50,7 @@ export async function verifyInstallBoundary(
   for (const path of [
     `/api/templates/${slug}`,
     `/api/templates/${slug}/download`,
-    `/assets/templates/${slug}/${version}/bundle.mrec`,
+    `/assets/templates/${slug}/${version}/bundle.oh`,
     '/delivery/not-a-ticket',
   ]) {
     const denied = await request(path);

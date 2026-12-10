@@ -235,7 +235,7 @@ describe('M6 ratings, counters and private installs', () => {
     await w.products.upload(w.principal('creator'), {
       bundle_base64: bundle('creator', (m) => {
         m.slug = 'private-draft';
-        m.id = 'recipe:private-draft';
+        m.id = 'template:private-draft';
       }).toString('base64'),
     });
     expect((await w.engagement.creator(creatorId('creator'))).templates).toHaveLength(1);

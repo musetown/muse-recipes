@@ -1,4 +1,4 @@
-/** Portable .mrec transport. All content rules remain in validateBundle. */
+/** Portable .oh transport. All content rules remain in validateBundle. */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -36,7 +36,7 @@ export function pack(files: Files): Buffer {
 }
 export function validateArchive(bytes: Uint8Array): { files: Files; report: Report } {
   const files = unpack(bytes);
-  const dir = mkdtempSync(join(tmpdir(), 'mrec-upload-'));
+  const dir = mkdtempSync(join(tmpdir(), 'oh-upload-'));
   try {
     for (const [name, content] of Object.entries(files)) {
       const path = join(dir, name);
@@ -44,7 +44,7 @@ export function validateArchive(bytes: Uint8Array): { files: Files; report: Repo
       writeFileSync(path, content);
     }
     const report = validateBundle(dir);
-    return { files, report: { ...report, dir: '.mrec' } };
+    return { files, report: { ...report, dir: '.oh' } };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -64,7 +64,7 @@ const extract = (files: Files, dir: string) => {
  */
 export function completeArchive(bytes: Uint8Array): { bytes: Uint8Array; generated: string[] } {
   const files = unpack(bytes);
-  const dir = mkdtempSync(join(tmpdir(), 'mrec-complete-'));
+  const dir = mkdtempSync(join(tmpdir(), 'oh-complete-'));
   try {
     extract(files, dir);
     const generated = completeBundle(dir);
@@ -77,17 +77,17 @@ export function completeArchive(bytes: Uint8Array): { bytes: Uint8Array; generat
 }
 /**
  * Build from a manifest alone, with no files on disk and no CLI: the generated
- * prompt.txt and recipe.md, and every finding that does not depend on asset files.
+ * prompt.txt and template.md, and every finding that does not depend on asset files.
  */
 export function buildManifest(manifest: unknown): {
   status: Report['status'];
   findings: Finding[];
   asset_findings: Finding[];
-  files: { 'prompt.txt': string; 'recipe.md': string } | null;
+  files: { 'prompt.txt': string; 'template.md': string } | null;
 } {
   const text = JSON.stringify(manifest, null, 2) + '\n';
   if (Buffer.byteLength(text) > LIMITS.manifest) throw new Error('manifest: exceeds 500 KB');
-  const dir = mkdtempSync(join(tmpdir(), 'mrec-build-'));
+  const dir = mkdtempSync(join(tmpdir(), 'oh-build-'));
   try {
     writeFileSync(join(dir, 'manifest.json'), text);
     // Generate from the manifest exactly as given: asset hashes the caller recorded are kept.
@@ -108,7 +108,7 @@ export function buildManifest(manifest: unknown): {
       files: built
         ? {
             'prompt.txt': readFileSync(join(dir, 'prompt.txt'), 'utf8'),
-            'recipe.md': readFileSync(join(dir, 'recipe.md'), 'utf8'),
+            'template.md': readFileSync(join(dir, 'template.md'), 'utf8'),
           }
         : null,
     };
