@@ -149,7 +149,14 @@ export class Edge extends Construct {
       enableIpv6: true,
       defaultBehavior: {
         ...cached,
-        origin: bucketOrigin(props.siteBucket),
+        // A path the bucket does not have gets the site's HTML not-found page
+        // (404) from the API instead of S3's XML error. GET/HEAD only, as for
+        // every origin group; the API sends it with no-store.
+        origin: new origins.OriginGroup({
+          primaryOrigin: bucketOrigin(props.siteBucket),
+          fallbackOrigin: apiOrigin,
+          fallbackStatusCodes: [404],
+        }),
         responseHeadersPolicy: siteHeaders,
       },
       // Insertion order is match order.

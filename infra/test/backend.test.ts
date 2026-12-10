@@ -58,7 +58,7 @@ describe('Backend', () => {
         RouteKey: 'ANY /creator/{proxy+}',
         AuthorizationType: 'NONE',
       });
-      for (const path of ['/skill', '/skill/{proxy+}', '/{username}'])
+      for (const path of ['/skill', '/skill/{proxy+}', '/{username}', '/{proxy+}'])
         main.hasResourceProperties('AWS::ApiGatewayV2::Route', {
           RouteKey: `ANY ${path}`,
           AuthorizationType: 'NONE',

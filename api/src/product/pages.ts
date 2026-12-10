@@ -10,6 +10,11 @@ export async function pageAssets() {
   const value = JSON.parse(await object.Body!.transformToString()) as { assets: string };
   return value.assets;
 }
+/** The site's not-found page, for browsers that ask for a page we do not have. */
+export function notFoundPage(assets: string) {
+  return renderPage('/404', { source: 'api', entries: [] }, assets);
+}
+
 export async function recipePage(catalog: Catalog, path: string, assets: string) {
   const slug = path.replace(/^\/recipe\//, '').replace(/\/$/, '');
   const recipe = await catalog.get({ slug });

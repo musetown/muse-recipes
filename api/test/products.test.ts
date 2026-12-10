@@ -359,6 +359,11 @@ describe('M5 private writes, review and account lifecycle', () => {
     expect(page.body).toContain('<title>Ohhana - Muse Spaces built by the community</title>');
     expect(page.headers?.['cache-control']).toBe('no-store');
     expect([...w.objects.keys()].some((key) => key.startsWith('assets/templates/'))).toBe(true);
+    for (const missing of ['/creator/nobody-here', '/@nobody-here']) {
+      const notFound = await api(w, missing);
+      expect(notFound.statusCode).toBe(404);
+      expect(notFound.body).toContain('<h1>Page not found.</h1>');
+    }
   }, 15000);
   it('rejects slot drift with named findings before any draft, queue record or public object exists', async () => {
     const w = await world();

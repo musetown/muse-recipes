@@ -36,9 +36,18 @@ const behaviour = (pattern: string | undefined): Behaviour => {
   if (!found) throw new Error(`No behaviour for ${String(pattern)}`);
   return found;
 };
+interface OriginGroup {
+  Id: string;
+  FailoverCriteria: { StatusCodes: { Items: number[]; Quantity: number } };
+  Members: { Items: { OriginId: string }[]; Quantity: number };
+}
+const originGroups = (config.OriginGroups as { Items: OriginGroup[] } | undefined)?.Items ?? [];
+// A behaviour that targets an origin group reads from the group's primary origin.
 const originOf = (b: Behaviour): Origin => {
-  const found = config.Origins.find((o) => o.Id === b.TargetOriginId);
-  if (!found) throw new Error(`No origin ${b.TargetOriginId}`);
+  const group = originGroups.find((g) => g.Id === b.TargetOriginId);
+  const id = group ? group.Members.Items[0]!.OriginId : b.TargetOriginId;
+  const found = config.Origins.find((o) => o.Id === id);
+  if (!found) throw new Error(`No origin ${id}`);
   return found;
 };
 const cfFunction = (name: string): string => {
@@ -192,6 +201,15 @@ describe('Edge', () => {
         S3OriginConfig: { OriginAccessIdentity: '' },
       });
     });
+
+    if (pattern === undefined)
+      it('falls back to the HTTP API on 404, for the HTML not-found page', () => {
+        const group = originGroups.find((g) => g.Id === b.TargetOriginId);
+        expect(group?.FailoverCriteria.StatusCodes.Items).toEqual([404]);
+        const fallback = config.Origins.find((o) => o.Id === group?.Members.Items[1]?.OriginId);
+        expect(JSON.stringify(fallback?.DomainName)).toContain('execute-api');
+        expect(fallback?.CustomOriginConfig).toMatchObject({ OriginProtocolPolicy: 'https-only' });
+      });
 
     it('is read-only, cached and compressed, and redirects HTTP to HTTPS', () => {
       expect(b).toMatchObject({
