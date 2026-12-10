@@ -33,6 +33,27 @@ class RpcError extends Error {
     super(message);
   }
 }
+function acceptsEventStream(accept: string | undefined): boolean {
+  return (accept ?? '')
+    .split(',')
+    .some((value) => value.split(';')[0]?.trim().toLowerCase() === 'text/event-stream');
+}
+/** Plain-text answer to a GET of /mcp: what this URL is and where to go next. */
+export function getPointer(site: string): string {
+  return [
+    'Ohhana MCP server',
+    '',
+    `This is the MCP server endpoint for Ohhana (${site}), templates for Muse Spaces.`,
+    '',
+    `1. Add ${site}/mcp as an MCP server in Muse. It speaks MCP over HTTP POST.`,
+    `2. Install the Ohhana skill from ${site}/skill and follow it.`,
+    '',
+    'Browsing and installing templates need no sign-in. Publishing needs Google sign-in and a claimed username.',
+    '',
+    `Site: ${site}`,
+    '',
+  ].join('\n');
+}
 /** Stateless Streamable HTTP, using its single-JSON-response option; GET/SSE is optional. */
 export function createMcpHandler(deps: Deps) {
   return async (
@@ -83,6 +104,21 @@ export function createMcpHandler(deps: Deps) {
           'access-control-allow-headers':
             'Content-Type, Authorization, MCP-Protocol-Version, Mcp-Session-Id',
         });
+      // A plain fetch (a person, or a Muse following the one-line prompt) gets a
+      // text pointer. A GET that asks for an SSE stream is an MCP client probing
+      // for server-initiated messages; it keeps the spec's 405.
+      if (method === 'GET' && !acceptsEventStream(headers.accept)) {
+        status = 200;
+        return {
+          statusCode: 200,
+          headers: {
+            'content-type': 'text/plain; charset=utf-8',
+            'cache-control': 'no-store',
+            'x-request-id': context.awsRequestId,
+          },
+          body: getPointer(deps.issuer),
+        };
+      }
       if (method !== 'POST')
         return failure(405, -32600, 'Use POST; no server-initiated stream is offered.', {
           allow: 'POST, OPTIONS',
