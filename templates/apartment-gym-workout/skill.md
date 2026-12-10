@@ -2,7 +2,7 @@
 name: ohhana-templates
 description: Turn a fine-tuned Muse Space into an Ohhana template that another Muse can rebuild faithfully for a different owner, or install, customise and keep an Ohhana template up to date. Use for "share/publish my Space as a template", "use/install this template", a pasted Ohhana prompt, or an update check.
 metadata:
-  version: 2.0.6
+  version: 2.0.7
 ---
 
 # Ohhana templates
@@ -47,7 +47,7 @@ The owner usually arrives with one of these one-line prompts:
 
 Ohhana is the brand. The wire names (`recipe:`, `.mrec`, `muse-recipe`, `muse_account_id`) below are format identifiers from before the rename: keep them as written.
 
-Skill version 2.0.6. Template format 1.0. A copy is embedded in every `.mrec` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
+Skill version 2.0.7. Template format 1.0. A copy is embedded in every `.mrec` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
 
 ### First-time creator flow
 
@@ -246,6 +246,19 @@ JSON, UTF-8, 2-space indent. The schema is closed: an unknown field is an error.
 
 **Identity.** `slug` (lowercase words joined by hyphens, 3–64 characters, permanent; `id` is `recipe:<slug>`), `name` (3–80), `tagline` (≤120), `description` (1–3 plain sentences, no superlatives), `version` (`MAJOR.MINOR.PATCH`, first publish `1.0.0`), `template_format_version`, `author` (`display_name` = `@username` and `muse_account_id` = `whoami.public_creator_id`; never an email or internal id), `created_at`/`updated_at` (ISO 8601 UTC), `categories` (1–2 of `fitness`, `finance`, `productivity`, `cooking`, `travel`, `health`, `home`, `learning`, `social`, `other`), `tags` (≤8, lowercase), `compatibility` (`muse_min_version` `YYYY.MM`, `space_runtime`, `requires`).
 
+**Brief.** `brief` is what a person reads on the template's page to decide whether to use it. Write it for someone who has never seen the Space, in plain everyday words, from what the Space really does (steps 3–5), not from the name. Four parts:
+
+- `what_it_does`: one short paragraph (40–400 characters). What the built Space does for its owner.
+- `how_to_use`: 2–5 lines. How people use it day to day, one step or habit per line.
+- `caveats`: 0–5 lines. What it does not do, what it needs, and anything that would surprise someone (for example "It keeps no history" or "Works on one device"). Leave it empty only when there is truly nothing.
+- `customization`: 1–6 lines. What the owner's Muse asks or changes when it builds their copy. Cover every interview question and say what happens when it is skipped, where that matters.
+
+Each line is one plain sentence of 10–200 characters. No markdown, links, `{{PLACEHOLDER}}` tokens, superlatives or builder terms (slot, manifest, scaffold, view id). Say nothing about sharing, credit or licence terms: those are the same for every template and the site shows them. No personal data, dates or names, as everywhere in the manifest. Do not repeat `tagline` or `description`; `description` stays the 1–3 sentence summary. Read the finished brief to the author and fix what they correct. A template without a brief is a draft and cannot be submitted.
+
+```json
+{"brief":{"what_it_does":"Tracks a month of spending against a target, across your accounts and categories.","how_to_use":["Add an entry whenever you spend or receive money.","Open Overview to see the month against your target."],"caveats":["It does not connect to a bank; every entry is typed in."],"customization":["Your Muse asks for your currency and your monthly target.","It asks which day your week starts on."]}}
+```
+
 **Slots.** `id` (`UPPER_SNAKE_CASE`), `placeholder` (`{{ID}}`), `label`, `type`, `required`, `default`, `example`, `description`, `prompt_question`, `sensitive` (`false`; secrets are never slots). Types: `text` (≤200 characters), `long_text`, `number`, `integer` (`min`/`max`), `boolean`, `enum` (`options`), `date` (`YYYY-MM-DD`), `url` (`https://`), `list` (`min_items`/`max_items`), `override_map` (date → text). `default: null` means no default: the installer asks, or leaves the place visibly empty. Write the placeholder in the spec text wherever the value belongs. Order slots with the interview questions first.
 
 **Spec**, straight from steps 3–4. Template format is `"1.0.0"`; there are no separate fields for intent, decisions, states or flows. They live in named `behaviour` groups so the generator renders them into the prompt:
@@ -330,6 +343,7 @@ In the repository use `npm run muse-recipe -- build <dir>` and `npm run muse-rec
 | L13 | Bundle, file sizes and asset counts are within limits. |
 | L14 | `starts_empty` is true and the prompt states the starts-empty rule. |
 | L15 | No email address in any public field. |
+| BRIEF | The manifest has a `brief`; it is plain text with no links, markdown, placeholders or sharing terms; no line is repeated; `customization` is filled when there are slots. Without a brief the bundle is a draft. |
 
 Plus: schema, SHA-256 of every asset, generated files identical to what the manifest generates, and a scan for instructions that try to move data out, ask for credentials or override the builder's rules (flagged for a human reviewer).
 
@@ -353,6 +367,7 @@ Any change to spec, slots, behaviour or reference assets invalidates the evidenc
 
 - [ ] `muse-recipe validate <dir> --publish` passes after the final build and recorded test.
 - [ ] Bundle within 25 MB; 6–12 real screenshots covering views and key states; cover present.
+- [ ] The `brief` is written from the real Space, in plain words, and the author has read and agreed it.
 - [ ] Decisions confirmed by the author; every guard is a passing check.
 - [ ] The template's own Skill (`spec.playbook`) is complete and written from the fresh-build test.
 - [ ] Interview has at most 5 questions and the zero-answer run passed.
@@ -460,7 +475,7 @@ Finish helping the owner first. Then ask in one short line, for example: "That s
 Sending needs the owner's free sign-in (*Account and username*), no username:
 
 ```json
-{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.6"}}}
+{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.7"}}}
 ```
 
 Use `"type":"feedback"` for suggestions and confusion rather than errors. `message` is 10 to 2,000 characters. `context` is optional; its fields are `flow` (`install`, `create`, `publish`, `update`, `account`, `browse` or `other`), `tool`, `error`, `skill_version`, `template_slug` and `page`. Tell the owner in one line that it was sent.

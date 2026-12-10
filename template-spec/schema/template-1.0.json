@@ -91,6 +91,40 @@
       "minLength": 20,
       "maxLength": 600
     },
+    "brief": {
+      "description": "The plain-language brief shown to people deciding whether to use the template. Optional in the schema so earlier bundles stay valid; required to publish (lint BRIEF). Plain text only: no markdown, no links.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["what_it_does", "how_to_use", "caveats", "customization"],
+      "properties": {
+        "what_it_does": {
+          "description": "One short paragraph: what the built Space does for its owner.",
+          "type": "string",
+          "minLength": 40,
+          "maxLength": 400
+        },
+        "how_to_use": {
+          "description": "How people use it day to day, one step or habit per entry.",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 5,
+          "items": { "$ref": "#/$defs/briefLine" }
+        },
+        "caveats": {
+          "description": "What it does not do, or what to know before using it. Empty when there is genuinely none.",
+          "type": "array",
+          "maxItems": 5,
+          "items": { "$ref": "#/$defs/briefLine" }
+        },
+        "customization": {
+          "description": "What the owner's Muse asks or changes when it builds their copy, one entry per thing.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": { "$ref": "#/$defs/briefLine" }
+        }
+      }
+    },
     "compatibility": {
       "type": "object",
       "additionalProperties": false,
@@ -226,6 +260,7 @@
     },
     "httpsUrl": { "type": "string", "pattern": "^https://[^\\s]+$", "maxLength": 500 },
     "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "briefLine": { "type": "string", "minLength": 10, "maxLength": 200, "pattern": "\\S" },
     "slot": {
       "type": "object",
       "additionalProperties": false,

@@ -1,6 +1,13 @@
 {
-  "latest": "2.0.6",
+  "latest": "2.0.7",
   "releases": [
+    {
+      "version": "2.0.7",
+      "sha256": "945e022e482dcf552fa2bb4b20859d177b0c4e2b7e724cdf3d6985106199714c",
+      "released_at": "2026-12-10",
+      "supports_formats": ["1.0.0"],
+      "summary": "Templates now carry a plain-language brief: what the template does, how people use it, what to know first, and how your Muse customizes it. New templates need one before they can be submitted."
+    },
     {
       "version": "2.0.6",
       "sha256": "a784a7a72b04a910aa34b8b60981cbe1daa3deff34e93b257b4a7eb6400935bf",

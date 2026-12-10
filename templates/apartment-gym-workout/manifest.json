@@ -22,6 +22,27 @@
     "home-workout"
   ],
   "description": "A date-aware workout app for an apartment gym: three strength days, a long gym-to-home session and a mat routine, with a guided player, a rest timer and form guides. You tell Muse your gym, your class days and your podcast, and it builds your own copy, starting empty.",
+  "brief": {
+    "what_it_does": "Shows the workout for today's weekday and walks you through it one exercise at a time, with set checks, rep counts, a rest timer and a session timer. Every exercise has a form guide.",
+    "how_to_use": [
+      "Open it on a training day and start the session shown on Home.",
+      "Check off each set; the rest timer starts on its own.",
+      "Close it mid-workout and reopen later to resume where you stopped.",
+      "Open Tips or any exercise to read its form guide."
+    ],
+    "caveats": [
+      "The program is fixed: three strength days, a gym-to-home session and a mat routine.",
+      "It keeps no workout history; progress older than 14 days is cleared.",
+      "Progress is stored in the browser on one device and is not synced."
+    ],
+    "customization": [
+      "Your Muse asks which gym you train in and what machines it has, and fits the exercises to them.",
+      "It asks about classes or other training on set weekdays and shows them on those days.",
+      "It can add a podcast to listen to while you train.",
+      "It can change the plan for single dates, such as a rest day.",
+      "It asks whether Strength C is labelled 55 or 45 minutes."
+    ]
+  },
   "compatibility": {
     "muse_min_version": "2026.12",
     "space_runtime": "static",

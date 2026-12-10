@@ -2,8 +2,16 @@ import { appendFileSync, readdirSync, readFileSync, rmSync, writeFileSync } from
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildBundle } from '../src/build';
+import { renderPrompt, renderRecipe } from '../src/generate';
 import { validateBundle, type Report } from '../src/validate';
-import { cleanup, makeBundle, png, pngTextChunk, type BundleOptions } from './fixture';
+import {
+  baseManifest,
+  cleanup,
+  makeBundle,
+  png,
+  pngTextChunk,
+  type BundleOptions,
+} from './fixture';
 
 afterAll(cleanup);
 
@@ -264,6 +272,61 @@ describe('dates and personal data (L08, L09, L15)', () => {
       manifest: (m) => m.spec.behaviour[0]!.rules.push('Rent is due on 2026-03-01.'),
     });
     expect(messages(report, 'L08').join()).toContain('hardcoded date "2026-03-01"');
+  });
+
+  it('makes a bundle without a brief a draft', () => {
+    const report = check({ manifest: (m) => delete m.brief });
+    expect(report.status).toBe('draft');
+    expect(report.findings).toMatchObject([{ rule: 'BRIEF', severity: 'draft' }]);
+  });
+
+  it.each([
+    ['a link', 'See https://example.com/budget for the full guide.'],
+    ['markdown', 'Open **Overview** to see the month.'],
+    ['a slot placeholder', 'Amounts are shown in {{YOUR_CURRENCY}} everywhere.'],
+    ['remix wording', 'Anyone can remix this into their own tracker.'],
+  ])('rejects %s in the brief', (_, line) => {
+    const report = check({ manifest: (m) => (m.brief!.how_to_use[0] = line) });
+    expect(report.status).toBe('fail');
+    expect(rules(report)).toContain('BRIEF');
+  });
+
+  it('rejects a brief that repeats a line or names no customization for its slots', () => {
+    const repeated = check({
+      manifest: (m) => (m.brief!.caveats = [m.brief!.how_to_use[0]!]),
+    });
+    expect(messages(repeated, 'BRIEF').join()).toContain('repeats');
+    const empty = check({ manifest: (m) => (m.brief!.customization = []) });
+    expect(empty.status).toBe('fail');
+  });
+
+  it('holds the brief to the schema lengths and the privacy scans', () => {
+    expect(rules(check({ manifest: (m) => (m.brief!.what_it_does = 'Tracks money.') }))).toContain(
+      'SCHEMA',
+    );
+    expect(
+      rules(
+        check({
+          manifest: (m) => (m.brief!.caveats = ['Questions go to someone@example.com please.']),
+        }),
+      ),
+    ).toContain('L15');
+  });
+
+  it('writes the brief into recipe.md and leaves prompt.txt alone', () => {
+    const withBrief = baseManifest();
+    const without = baseManifest();
+    delete without.brief;
+    expect(renderPrompt(withBrief)).toBe(renderPrompt(without));
+    const recipe = renderRecipe(withBrief, renderPrompt(withBrief));
+    for (const heading of [
+      'What it does',
+      'How people use it',
+      'Caveats',
+      'How your Muse customizes it',
+    ])
+      expect(recipe).toContain(`**${heading}**`);
+    expect(renderRecipe(without, renderPrompt(without))).not.toContain('**What it does**');
   });
 
   it('catches written-out dates', () => {
