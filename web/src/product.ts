@@ -1,5 +1,13 @@
 import { escape as e } from '../site/render';
-import { submissionsList, type Template, type Version, type Feedback } from './submissions';
+import {
+  describedVersion,
+  manageTemplate,
+  submissionsList,
+  type Detail,
+  type Template,
+  type Version,
+  type Feedback,
+} from './submissions';
 interface Finding {
   rule: string;
   message: string;
@@ -33,11 +41,9 @@ const queueLabel = (r: Review) =>
   r.status === 'publishing'
     ? 'Approval needs finishing'
     : (QUEUE_LABELS[r.kind ?? ''] ?? 'Awaiting review');
-interface Inspection {
+interface Inspection extends Detail {
   slug: string;
-  version: string;
   files: Record<string, string>;
-  screenshots: { url: string; alt: string }[];
   bundle_url: string;
   validation: { status: string; findings: Finding[] };
 }
@@ -176,7 +182,13 @@ function claimUsername() {
   });
 }
 function accountPage(account: Account) {
-  content!.innerHTML = `<div class="account-intro"><div><h2>${e(account.user.name)}</h2><p>${e(account.user.email)}</p></div><div class="actions"><a class="button" href="/submissions">Your Submissions</a><a class="button secondary" href="/create">Create a template</a>${account.user.role === 'admin' ? '<a class="button secondary" href="/admin">Admin</a>' : account.user.role === 'reviewer' ? '<a class="button secondary" href="/review">Review queue</a>' : ''}</div></div><section class="account-data"><h2>Manage account</h2><details class="delete-account"><summary>Delete account</summary><p>Your account is deactivated immediately. Personal data is erased after a 30-day grace period. Published templates become “Former creator”; those with fewer than 10 installs and no ratings are unpublished. Your ratings are removed and totals recalculated.</p><label for="delete-confirm">Type DELETE to confirm</label><input id="delete-confirm" autocomplete="off" />${button('Delete my account', 'delete', true)}</details></section><p><a href="/api/auth/logout" id="logout">Sign out</a></p>`;
+  const role =
+    account.user.role === 'admin'
+      ? '<a href="/admin">Admin</a>'
+      : account.user.role === 'reviewer'
+        ? '<a href="/review">Review queue</a>'
+        : '';
+  content!.innerHTML = `<div class="account-intro"><div><h2>${e(account.user.name)}</h2><p>${e(account.user.email)}</p></div><p class="account-links">${role}<a href="/api/auth/logout" id="logout">Sign out</a></p></div>${submissionsList(account.templates)}<section class="account-data"><h2>Manage account</h2><details class="delete-account"><summary>Delete account</summary><p>Your account is deactivated immediately. Personal data is erased after a 30-day grace period. Published templates become “Former creator”; those with fewer than 10 installs and no ratings are unpublished. Your ratings are removed and totals recalculated.</p><label for="delete-confirm">Type DELETE to confirm</label><input id="delete-confirm" autocomplete="off" />${button('Delete my account', 'delete', true)}</details></section>`;
   if (account.user.username) {
     const identity = content!.querySelector('.account-intro > div')!;
     identity.insertAdjacentHTML(
@@ -201,12 +213,32 @@ function accountPage(account: Account) {
     }
   });
 }
-async function submissionsPage() {
-  const { templates } = await api<{ templates: Template[] }>('/api/my/templates');
-  content!.innerHTML = submissionsList(templates);
-  templates.forEach((t, i) =>
+/** One submitted template: shown at once from the account data, then filled in from its bundle. */
+async function managePage(account: Account, slug: string) {
+  const heading = root!.querySelector<HTMLElement>('.page-heading');
+  if (heading) heading.hidden = true;
+  const t = account.templates.find((template) => template.slug === slug);
+  if (!t) {
+    content!.innerHTML =
+      '<section class="empty-account"><h2>Template not found.</h2><p>It is not one of your submissions.</p><a href="/account">Back to your account</a></section>';
+    return;
+  }
+  const render = (detail?: Inspection) => {
+    content!.innerHTML = manageTemplate(t, detail);
+    const copy = document.getElementById('copy-share') as HTMLButtonElement | null;
+    listen(copy, 'click', async () => {
+      const status = document.getElementById('share-status')!;
+      try {
+        await navigator.clipboard.writeText(copy!.dataset.link!);
+        copy!.textContent = 'Copied';
+        status.textContent = 'Link copied.';
+        setTimeout(() => (copy!.textContent = 'Copy link'), 1800);
+      } catch {
+        status.textContent = 'Copy unavailable. Select the link and copy it manually.';
+      }
+    });
     t.versions.forEach((v, j) => {
-      act(`submit-${i}-${j}`, async () => {
+      act(`submit-${j}`, async () => {
         const result = await api<{ message?: string }>('/api/my/templates/submit', {
           template_id: t.slug,
           version: v.version,
@@ -214,12 +246,27 @@ async function submissionsPage() {
         await start();
         say(result.message ?? 'Submitted.');
       });
-      act(`inspect-${i}-${j}`, async () => {
-        const detail = await api<Inspection>(`/api/my/templates/${t.slug}/${v.version}`);
-        showInspection(detail, false);
+      act(`inspect-${j}`, async () => {
+        showInspection(
+          v.version === detail?.version
+            ? detail
+            : await api<Inspection>(`/api/my/templates/${t.slug}/${v.version}`),
+          false,
+        );
       });
-    }),
-  );
+    });
+  };
+  render();
+  const version = describedVersion(t);
+  if (!version) return;
+  try {
+    render(await api<Inspection>(`/api/my/templates/${t.slug}/${version}`));
+  } catch (error) {
+    if (error instanceof RequestError && error.status === 401) throw error;
+    // The list data still stands; only the bundle's screenshots and notes are missing.
+    render({ version, manifest: null, screenshots: [], slug: t.slug } as unknown as Inspection);
+    say('Could not load this template’s screenshots and notes. Please try again.');
+  }
 }
 interface ReportEntry {
   id: string;
@@ -398,7 +445,7 @@ async function publishedTemplates() {
       if (!reason) throw new Error('Enter a reason for taking it down.');
       await api('/api/admin/takedown', { template_id: t.slug, reason });
       await reviewPage();
-      say('Template taken down. The reason is available to the creator in Submissions.');
+      say('Template taken down. The reason is available to the creator in their account.');
     }),
   );
 }
@@ -507,9 +554,7 @@ function showInspection(detail: Inspection, reviewing: boolean, kind?: Review['k
   });
 }
 async function start() {
-  say(
-    root!.dataset.product === 'submissions' ? 'Loading your submissions…' : 'Loading your account…',
-  );
+  say('Loading your account…');
   try {
     const account = await api<Account>('/api/account');
     say('');
@@ -520,7 +565,6 @@ async function start() {
     // Skill v2 advertises the claim contract with null. Older API deployments
     // omit the field, so existing account access survives the staged rollout.
     if (account.user.username === null) claimUsername();
-    else if (root!.dataset.product === 'submissions') await submissionsPage();
     else if (root!.dataset.product === 'admin') {
       if (account.user.role !== 'admin') {
         content!.textContent = 'Not authorized.';
@@ -528,10 +572,14 @@ async function start() {
       }
       await reviewPage();
     } else if (root!.dataset.product === 'review') await reviewPage();
-    else accountPage(account);
+    else {
+      const slug = new URLSearchParams(location.search).get('template');
+      if (slug) await managePage(account, slug);
+      else accountPage(account);
+    }
   } catch (error) {
     if (error instanceof RequestError && error.status === 401) {
-      content!.innerHTML = `<a class="button" href="/api/auth/login?return_to=${encodeURIComponent(location.pathname)}">Continue with Google</a>`;
+      content!.innerHTML = `<a class="button" href="/api/auth/login?return_to=${encodeURIComponent(location.pathname + location.search)}">Continue with Google</a>`;
       say('');
     } else {
       say(

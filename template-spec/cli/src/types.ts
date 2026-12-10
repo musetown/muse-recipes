@@ -177,6 +177,14 @@ export interface Verification {
   failed_checks?: string[];
 }
 
+/** Optional listing notes for the template page. Every part is optional; pages fall back to `description` and the slots. */
+export interface About {
+  what_it_does?: string;
+  how_to_use?: string;
+  caveats?: string;
+  customization?: string;
+}
+
 export interface Manifest {
   id: string;
   slug: string;
@@ -192,6 +200,7 @@ export interface Manifest {
   categories: string[];
   tags?: string[];
   description: string;
+  about?: About;
   compatibility: { muse_min_version: string; space_runtime: string; requires: string[] };
   slots: Slot[];
   ambiguities?: Ambiguity[];

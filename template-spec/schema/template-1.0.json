@@ -91,6 +91,30 @@
       "minLength": 20,
       "maxLength": 600
     },
+    "about": {
+      "description": "Optional plain-language notes shown on the template page, next to description. Plain text, no marketing superlatives, nothing personal. Any part may be left out; the page then falls back to description and the slot questions.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "what_it_does": {
+          "description": "What the built Space does for its owner.",
+          "$ref": "#/$defs/aboutText"
+        },
+        "how_to_use": {
+          "description": "How people use the Space day to day.",
+          "$ref": "#/$defs/aboutText"
+        },
+        "caveats": {
+          "description": "Limits and things to know before using it.",
+          "$ref": "#/$defs/aboutText"
+        },
+        "customization": {
+          "description": "How the installing owner's Muse customizes it: what it asks and what changes.",
+          "$ref": "#/$defs/aboutText"
+        }
+      }
+    },
     "compatibility": {
       "type": "object",
       "additionalProperties": false,
@@ -199,6 +223,7 @@
     }
   },
   "$defs": {
+    "aboutText": { "type": "string", "minLength": 1, "maxLength": 800 },
     "slug": {
       "type": "string",
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",

@@ -330,3 +330,14 @@ Reports use `/report` and `/api/reports`, with no email requirement. Signed-in u
 The username UI follows the Skill v2 contract: `GET /api/account` includes `user.username` (null before claiming), and `POST /api/account/username` accepts `{username}`. It shows server validation/reserved/conflict errors, gates contribution/account entry until a name is claimed, and links claimed creators to `/@username`. Older APIs that omit the field keep their existing account flow during rollout. **Launch dependency:** the separate Skill v2 PR must supply atomic uniqueness/reserved-name enforcement, the account field and endpoint, MCP upload/submit gates, and `/@username` backend/edge routes. This PR does not duplicate that worktree's backend changes.
 
 Deployment scripts now run their asynchronous work inside `main()` so the workflow's `node --import tsx scripts/github-credentials.ts` command works with the CommonJS root package. Local regression tests mock GitHub OIDC and AWS STS, verify credential export and the main-only guard, and load the public smoke entrypoint without deploying.
+
+## Account and submissions
+
+Account in the header goes straight to `/account`: profile, then **Your submissions**, one row per submitted template with its thumbnail, name, description and status. `/submissions` is kept as the same page (canonical `/account`). A row opens the manage page, `/account?template=<slug>`: screenshots, name, description, *How it helps*, the share link, activity (downloads, uses, live version), versions and review feedback. It is the same static shell reading the owner-only API, so it adds no routes or CloudFront rules.
+
+- **Share links are never built in the browser.** Account pages show the `share_url` the API returns, whatever its scheme, so the link scheme has one owner (`shareUrl` in `api/src/catalog/model.ts`).
+- **Listing notes.** `manifest.about` is optional: `what_it_does`, `how_to_use`, `caveats`, `customization`, plain text. The template page shows the parts a bundle has under *About this template*. The manage page shows them under *How it helps*; for a bundle without them it derives the customization note from the slot questions and tells the owner which parts are not written yet. Nothing else is invented. The skill does not ask creators for these notes yet.
+- **Thumbnails.** `GET /api/account` and `GET /api/my/templates` add `description`, `updated_at` and `thumbnail_url` (the live version's public 400px thumbnail; `null` for drafts and taken-down templates).
+- **No remix wording** on the template, Create or account pages. The licence and attribution are unchanged.
+
+Screenshots, with fixture data shaped like Recipe #1: `docs/qa/account-submissions/`.

@@ -51,6 +51,7 @@ export function fixture(): Snapshot {
           master_prompt: readFileSync(new URL('prompt.txt', root), 'utf8'),
           spec: m.spec,
           slots: m.slots,
+          about: m.about ?? null,
           screenshots: [],
           changelog: m.changelog,
           compatibility: m.compatibility,

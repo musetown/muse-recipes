@@ -11,7 +11,8 @@ describe('static public pages', () => {
       const html = renderPage(path, snapshot);
       expect(html).toContain('<h1>');
       expect(html).toContain('<main id="main">');
-      const canonical = path === '/upload' ? '/create' : path;
+      const canonical =
+        path === '/upload' ? '/create' : path === '/submissions' ? '/account' : path;
       expect(html).toContain(`property="og:url" content="https://ohhana.ai${canonical}"`);
       expect(html).toContain(`rel="canonical" href="https://ohhana.ai${canonical}"`);
       const title = /<title>(.*?)<\/title>/.exec(html)?.[1];
@@ -130,7 +131,8 @@ describe('static public pages', () => {
     let html = renderPage(`/recipe/${r.slug}`, data);
     expect(html).toContain('property="og:image"');
     expect(html).toContain('width="780" height="1688"');
-    expect(html).toContain(`Free to use and remix. Credit ${escape(r.author.display_name)}.`);
+    expect(html).toContain(`Free to use. Credit ${escape(r.author.display_name)}.`);
+    expect(html).not.toMatch(/remix/i);
     expect(html).toContain('<a href="/terms#licence">CC BY 4.0</a>');
     expect(html).toContain('Not enough ratings yet · 2 ratings');
     expect(html).not.toContain('4.8 / 5');

@@ -361,6 +361,52 @@ describe('M5 private writes, review and account lifecycle', () => {
       code: 'not_found',
     });
   }, 15000);
+  it('gives the account page each submission with its description and public thumbnail, and the template page its authored notes', async () => {
+    const w = await world();
+    const about = {
+      what_it_does: 'Keeps a month of spending in one small Space.',
+      caveats: 'One currency at a time.',
+    };
+    await mcp(
+      w,
+      'upload_template',
+      { bundle_base64: bundle('creator', (m) => (m.about = about)).toString('base64') },
+      'creator',
+    );
+    const mine = async () =>
+      (
+        JSON.parse((await api(w, '/api/account')).body!) as {
+          templates: Record<string, unknown>[];
+        }
+      ).templates[0]!;
+    // A draft has no public files: no thumbnail, no link.
+    expect(await mine()).toMatchObject({
+      slug: 'pocket-budget',
+      visibility: 'draft',
+      share_url: null,
+      thumbnail_url: null,
+    });
+    await mcp(w, 'submit_template', { template_id: 'pocket-budget', version: '1.1.0' }, 'creator');
+    const live = await mine();
+    expect(live).toMatchObject({ visibility: 'unlisted', current_version: '1.1.0' });
+    expect(String(live.description).length).toBeGreaterThan(20);
+    expect(typeof live.share_url).toBe('string');
+    expect(String(live.thumbnail_url)).toMatch(
+      /^\/assets\/templates\/pocket-budget\/1\.1\.0\/[a-f0-9]{32}\/assets\/screenshots\/thumbs\/[a-z0-9-]+-400\.webp$/,
+    );
+    expect(
+      (JSON.parse((await api(w, '/api/my/templates')).body!) as { templates: unknown[] })
+        .templates[0],
+    ).toEqual(live);
+    expect((await w.catalog.preview({ slug: 'pocket-budget' })).about).toEqual(about);
+    const page = (await api(w, '/recipe/pocket-budget')).body!;
+    expect(page).toContain('<h2>About this template</h2>');
+    expect(page).toContain(
+      '<h3>What it does</h3><p>Keeps a month of spending in one small Space.</p>',
+    );
+    expect(page).toContain('<h3>Caveats</h3>');
+    expect(page).not.toMatch(/remix/i);
+  }, 15000);
   it('signs in an identity, uploads through MCP, submits, approves through the API and serves the published page and MCP payload', async () => {
     const w = await world();
     expect((await w.auth.getUser('creator'))?.role).toBe('user');

@@ -10,6 +10,33 @@ import type { Guard } from '@muse-recipes/auth/guard';
 import { creatorId, type Products } from './service';
 import { CatalogError } from '../catalog/model';
 import { object, slugOf, versionOf } from '../catalog/service';
+import { thumbnailKeys } from '../thumbnail/keys';
+/**
+ * Adds each live template's public 400px thumbnail for the account page. Drafts
+ * and taken-down templates have no public files, so theirs is null.
+ */
+async function withThumbnails<
+  T extends { slug: string; share_url: string | null; current_version: string },
+>(catalog: Catalog, result: { templates: T[] }) {
+  return {
+    templates: await Promise.all(
+      result.templates.map(async (t) => {
+        let thumbnail_url: string | null = null;
+        if (t.share_url && t.current_version) {
+          const version = await catalog.store.version(t.slug, t.current_version);
+          const shot = version?.manifest?.assets.screenshots.find((s) => s.sha256 !== null);
+          const key =
+            shot &&
+            thumbnailKeys(
+              `${version!.assetPrefix ?? `assets/templates/${t.slug}/${version!.version}`}/${shot.path}`,
+            )[0]?.key;
+          if (key) thumbnail_url = `/${key}`;
+        }
+        return { ...t, thumbnail_url };
+      }),
+    ),
+  };
+}
 export async function productRoute(
   event: APIGatewayProxyEventV2,
   deps: {
@@ -118,7 +145,7 @@ export async function productRoute(
         public_creator_id: creatorId(principal.sub),
         username: profile.username ?? null,
       },
-      ...(await service.myTemplates(principal)),
+      ...(await withThumbnails(deps.catalog, await service.myTemplates(principal))),
     };
   }
   if (path === '/api/account/username' && method === 'POST')
@@ -132,7 +159,8 @@ export async function productRoute(
     return service.prepare(principal, input);
   if (path === '/api/uploads/complete' && method === 'POST')
     return service.upload(principal, input, input.template_id !== undefined);
-  if (path === '/api/my/templates' && method === 'GET') return service.myTemplates(principal);
+  if (path === '/api/my/templates' && method === 'GET')
+    return withThumbnails(deps.catalog, await service.myTemplates(principal));
   if (path === '/api/my/templates/submit' && method === 'POST')
     return service.submit(principal, input);
   if (path === '/api/review' && method === 'GET') return service.reviewQueue(principal);

@@ -248,6 +248,8 @@ export class Catalog {
       master_prompt: record.masterPrompt,
       spec: manifest.spec,
       slots: manifest.slots,
+      // Optional listing notes; older bundles have none and pages fall back.
+      about: manifest.about ?? null,
       screenshots: manifest.assets.screenshots
         .filter((asset) => asset.sha256 !== null)
         .map(
