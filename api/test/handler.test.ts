@@ -118,6 +118,20 @@ describe('API read handler', () => {
       /private-secret|do-not-log/,
     );
   });
+  it('logs only the class of an unexpected error, so a 500 can be diagnosed', async () => {
+    const f = await setup();
+    f.send.mockRejectedValueOnce(
+      Object.assign(new Error('User arn:aws:iam::1:role/x is not authorized: USERNAME#alice'), {
+        name: 'AccessDeniedException',
+      }),
+    );
+    const response = await f.handler(request(), context);
+    expect(response.statusCode).toBe(500);
+    expect(f.log).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: 500, errorName: 'AccessDeniedException' }),
+    );
+    expect(JSON.stringify(f.log.mock.calls)).not.toMatch(/arn:aws|USERNAME#alice/);
+  });
 });
 
 describe('API authentication on public reads', () => {

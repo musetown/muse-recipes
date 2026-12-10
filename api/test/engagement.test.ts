@@ -370,13 +370,13 @@ describe('M6 ratings, counters and private installs', () => {
     const back = await w.engagement.use(p, { slug, action: 'rollback' });
     expect('slot_values' in back && back.slot_values![id]).toBe('Keep this');
     w.advance(31);
-    await w.products.purgeDue();
+    await w.purger.purgeDue();
     expect(w.get('USER#other', `INSTALL#${slug}`)!.pending).toBeUndefined();
     await expect(w.engagement.use(p, { slug, action: 'rollback' })).rejects.toMatchObject({
       code: 'rollback_expired',
     });
     w.advance(60);
-    await w.products.purgeDue();
+    await w.purger.purgeDue();
     expect(w.get('USER#other', `INSTALL#${slug}`)!.archivedSlotValues).toEqual({});
   }, 15000);
   it('removes real M6 ratings, their distributions and private installs during the M5 deletion purge', async () => {
@@ -389,7 +389,7 @@ describe('M6 ratings, counters and private installs', () => {
     });
     await w.products.deleteAccount(w.principal('other'));
     w.advance(30);
-    await w.products.purgeDue();
+    await w.purger.purgeDue();
     expect(w.get('USER#other', `INSTALL#${slug}`)).toBeUndefined();
     expect(w.get(`TEMPLATE#${slug}`, 'RATING#other')).toBeUndefined();
     expect(w.get(`TEMPLATE#${slug}`, 'METADATA')).toMatchObject({

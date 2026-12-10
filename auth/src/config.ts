@@ -126,3 +126,20 @@ export const TABLE_ACTIONS = [
 
 /** Registration is anonymous and writes an item, so it is throttled far below the API's default. */
 export const REGISTER_THROTTLE = { rateLimit: 1, burstLimit: 5 } as const;
+
+/**
+ * Partition-key families each product Lambda may touch in the table, by IAM
+ * `dynamodb:LeadingKeys` (each becomes `<family>*`). A family missing here is
+ * AccessDenied in production only, so `api/test` runs the product code against
+ * a table fake that enforces these same lists.
+ *
+ * - api / mcp: item writes (Put, Update, Delete, ConditionCheck). Reads are not scoped.
+ * - purge: reads and writes on the base table (GetItem, Query, PutItem, DeleteItem).
+ */
+const PRODUCT_PARTITIONS = ['RATE#', 'USER#', 'USERNAME#', 'TEMPLATE#', 'ANON_INSTALL#'] as const;
+export const TABLE_PARTITIONS = {
+  api: [...PRODUCT_PARTITIONS, 'DELETION#'],
+  mcp: [...PRODUCT_PARTITIONS],
+  purge: ['USER#', 'USERNAME#', 'TEMPLATE#', 'DELETION#'],
+} as const satisfies Record<string, readonly string[]>;
+export type TableRole = keyof typeof TABLE_PARTITIONS;

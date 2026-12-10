@@ -18,7 +18,7 @@ import type { Guard } from '@muse-recipes/auth/guard';
 import { Catalog, CatalogError } from '../catalog/service';
 import { runtimeCatalog } from '../catalog/runtime';
 import { RateLimitError, throttle } from '../catalog/rate-limit';
-import { json } from '../lib/response';
+import { errorClass, json } from '../lib/response';
 
 interface Deps {
   catalog: Catalog;
@@ -56,6 +56,7 @@ export function createApiHandler(deps: Deps) {
   };
   const handle = async (event: APIGatewayProxyEventV2, context: Context) => {
     let status = 500;
+    let errorName: string | undefined;
     const started = Date.now();
     try {
       const path = event.rawPath;
@@ -224,6 +225,7 @@ export function createApiHandler(deps: Deps) {
           },
         };
       }
+      errorName = errorClass(error);
       return json((status = 500), context.awsRequestId, {
         error: 'internal_error',
         message: 'Unable to complete the request.',
@@ -235,6 +237,7 @@ export function createApiHandler(deps: Deps) {
         requestId: context.awsRequestId,
         status,
         durationMs: Date.now() - started,
+        ...(errorName ? { errorName } : {}),
       });
     }
   };
