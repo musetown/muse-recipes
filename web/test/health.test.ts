@@ -43,7 +43,8 @@ describe('status checks', () => {
     expect(html).toContain('Live checks have not run yet');
     expect(html).toContain('JavaScript is required');
     expect(html).toContain('They do not sign in to Google');
-    expect(html).toContain('href="/report"');
+    expect(html).not.toContain('href="/report"');
+    expect(html).toContain('ask Muse to send feedback through the Ohhana skill');
     expect(html).not.toContain('mailto:takedown@');
     expect(html).not.toContain('Live checks pending deployment');
   });

@@ -118,7 +118,6 @@ describe('www redirect function', () => {
       '/upload',
       '/account',
       '/submissions',
-      '/report',
       '/review',
       '/admin',
       '/privacy',
@@ -151,6 +150,9 @@ describe('www redirect function', () => {
       '/static/site.js',
       '/connect.html',
       '/unknown',
+      '/report',
+      '/report/',
+      '/report/index.html',
       '/recipe/../../api',
     ]) {
       expect(handler({ request: request('ohhana.ai', path) })).toMatchObject({ uri: path });

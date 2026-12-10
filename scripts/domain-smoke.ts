@@ -39,15 +39,7 @@ async function main() {
     assert.equal(post.headers.get('location'), `${origin}/mcp`);
     console.log(`PASS redirect ${host}/mcp POST 308`);
   }
-  for (const path of [
-    '/start',
-    '/connect.html',
-    '/admin',
-    '/report',
-    '/privacy',
-    '/terms',
-    '/submissions',
-  ]) {
+  for (const path of ['/start', '/connect.html', '/admin', '/privacy', '/terms', '/submissions']) {
     const response = await fetch(`${origin}${path}`, {
       redirect: 'error',
       signal: AbortSignal.timeout(15000),
@@ -61,6 +53,15 @@ async function main() {
       assert.ok(!html.includes('mailto:takedown@'));
     }
     console.log(`PASS canonical ${path}`);
+  }
+  for (const path of ['/report', '/report/', '/report/index.html']) {
+    const response = await fetch(`${origin}${path}`, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(15000),
+    });
+    assert.equal(response.status, 404);
+    assert.ok((await response.text()).includes('Page not found.'));
+    console.log(`PASS retired report page ${path} 404`);
   }
   for (const [path, field, expected] of [
     ['/.well-known/oauth-authorization-server', 'issuer', origin],

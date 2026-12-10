@@ -229,30 +229,6 @@ interface ReportEntry {
   status: string;
   response: string | null;
 }
-async function reportPage() {
-  const { reports } = await api<{ reports: ReportEntry[] }>('/api/reports');
-  const template = new URLSearchParams(location.search).get('template') ?? '';
-  content!.innerHTML = `<form id="report-form"><label for="report-template">Template identifier (optional)</label><input id="report-template" maxlength="64" value="${e(template)}" /><label for="report-message">Issue and supporting details</label><textarea id="report-message" required maxlength="2000" rows="5" aria-describedby="report-help"></textarea><p class="micro" id="report-help">For rights complaints, identify the work and your authority to act. Do not include passwords, tokens, or unnecessary personal information. Reports are private to you and administrators.</p><button class="button" type="submit">Send report</button></form><section class="detail-section"><h2>Your Reports</h2>${reports.length ? reports.map((r) => `<article class="template-row"><p>${e(r.template_id ?? 'Account or service issue')} · ${e(r.status)}</p><p>${e(r.message)}</p>${r.response ? `<p>Admin response: ${e(r.response)}</p>` : ''}</article>`).join('') : '<p>No reports yet.</p>'}</section>`;
-  listen(document.getElementById('report-form'), 'submit', async (event) => {
-    event.preventDefault();
-    const submit = content!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-    submit.disabled = true;
-    try {
-      const template = (
-        document.getElementById('report-template') as HTMLInputElement
-      ).value.trim();
-      await api('/api/reports', {
-        ...(template ? { template_id: template } : {}),
-        message: (document.getElementById('report-message') as HTMLTextAreaElement).value,
-      });
-      await reportPage();
-      say('Report sent. An administrator will review it.');
-    } catch (error) {
-      say(error instanceof Error ? error.message : 'Could not send the report. Try again.');
-      submit.disabled = false;
-    }
-  });
-}
 async function adminReports() {
   const { reports } = await api<{ reports: ReportEntry[] }>('/api/admin/reports');
   const section = document.createElement('section');
@@ -271,7 +247,7 @@ async function adminReports() {
         response,
       });
       await reviewPage();
-      say('Report resolved. The response is available to the reporter.');
+      say('Report resolved.');
     }),
   );
 }
@@ -460,8 +436,7 @@ async function start() {
     }
     // Skill v2 advertises the claim contract with null. Older API deployments
     // omit the field, so existing account access survives the staged rollout.
-    if (root!.dataset.product === 'report') await reportPage();
-    else if (account.user.username === null) claimUsername();
+    if (account.user.username === null) claimUsername();
     else if (root!.dataset.product === 'submissions') await submissionsPage();
     else if (root!.dataset.product === 'admin') {
       if (account.user.role !== 'admin') {
