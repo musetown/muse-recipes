@@ -308,6 +308,11 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
       expect(response.body).toContain('Ohhana skill: https://ohhana.ai/skill (');
       expect(response.body).toContain('https://ohhana.ai/skill/version.json');
       expect(response.body).toContain('https://github.com/musetown/muse-recipes');
+      // Yash 2026-12-10 09:45: browse free, sign in to use, username only to publish.
+      expect(response.body).toContain(
+        'Browsing templates needs no account. Using a template needs a free Google sign-in',
+      );
+      expect(response.body).not.toMatch(/installing templates need no account/i);
       expect(response.body).toContain(
         'This page requests no passwords, tokens, personal Space data or uploads.',
       );
@@ -351,6 +356,8 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
     expect(instructions).toContain('upgrade');
     expect(instructions).toContain('ohhana://skill');
     expect(instructions).toMatch(/Installer .*use_template/);
+    expect(instructions).toMatch(/Installer .*Google sign-in.*401 missing_token.*use_template/);
+    expect(instructions).not.toMatch(/no account needed/);
     expect(instructions).toMatch(
       /Creator .*made-up data only.*submit_template only when the owner asks/,
     );
