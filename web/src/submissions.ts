@@ -105,9 +105,22 @@ export function revision(t: Template): { feedback?: Feedback; address: boolean }
     return { ...(asked ? { feedback: asked } : {}), address: true };
   return undefined;
 }
+/** Submitted and waiting for a reviewer, with nothing live yet: there is no link to share until it is approved. */
+const IN_REVIEW: [string, string] = [
+  'In review',
+  'In review. You get a link to share once Ohhana approves it.',
+];
+/** The template's state as its creator reads it: a label and one line on what it means. */
+function standing(t: Template): [string, string] | undefined {
+  const waiting =
+    t.visibility === 'draft' &&
+    !shareLink(t) &&
+    t.versions.some((v) => ['in_review', 'publishing'].includes(v.status));
+  return waiting ? IN_REVIEW : t.visibility ? VISIBILITY[t.visibility] : undefined;
+}
 /** One pill per fact: where the template stands, and whether it is waiting on its creator. */
 function pills(t: Template) {
-  const entry = t.visibility ? VISIBILITY[t.visibility] : undefined;
+  const entry = standing(t);
   const state = entry ? e(entry[0]) : label(t.status);
   const waiting = revision(t)?.address && t.visibility !== 'changes_requested';
   return `<span class="pill">${state}</span>${waiting ? '<span class="pill">Needs revision</span>' : ''}`;
@@ -151,7 +164,7 @@ function publishDialog(t: Template, v: Version, j: number) {
       ? `Ohhana reviews updates to a listed template first. Once approved, v${v.version} becomes the live version. ${everyone}`
       : t.current_version
         ? `v${v.version} becomes the live version right away, for anyone with the link. ${everyone}`
-        : `v${v.version} goes live right away: you get a link, and anyone with it can use the template. Ohhana then reviews it for listing.`;
+        : `v${v.version} is submitted to Ohhana. Once it is live you get a link here, and anyone with it can use the template.`;
   return dialog(
     `publish-${j}`,
     `Publish v${v.version}?`,
@@ -215,7 +228,7 @@ function gallery(t: Template, detail?: Detail) {
  * list data, so the page is useful at once and fills in screenshots and notes.
  */
 export function manageTemplate(t: Template, detail?: Detail): string {
-  const note = t.visibility ? VISIBILITY[t.visibility]?.[1] : undefined;
+  const note = standing(t)?.[1];
   const link = shareLink(t);
   const manifest = detail?.manifest ?? undefined;
   const tagline = manifest?.tagline || t.tagline;
@@ -255,7 +268,7 @@ export function manageTemplate(t: Template, detail?: Detail): string {
     <section class="detail-section"><h2>Description</h2>${description ? `<p>${e(description)}</p>` : '<p class="micro">No description yet.</p>'}</section>
     <section class="detail-section about"><h2>How it helps</h2>${detail ? about || '<p class="micro">Nothing written yet.</p>' : '<p class="micro">Loading…</p>'}${detail && missing.length && open(t) ? `<p class="micro about-missing">Not written yet: ${e(missing.join(', '))}. Ask Muse to add ${missing.length === 1 ? 'it' : 'them'} in a new version.</p>` : ''}</section>
     <section class="detail-section"><div class="section-title"><h2>Versions</h2>${open(t) ? '<button type="button" class="secondary" data-dialog="new-version">New version</button>' : ''}</div>${versions(t, detail)}</section>
-    </div><aside class="manage-aside"><section><h2>Share link</h2>${link ? `<div class="share-link"><a id="share-url" href="${e(link)}">${e(link.replace(/^https:\/\//, ''))}</a><button type="button" id="copy-share" class="secondary" data-link="${e(link)}">Copy link</button></div><p class="micro" id="share-status" role="status" aria-live="polite">Anyone with the link can use this template.</p>` : `<p class="micro">${t.visibility === 'taken_down' ? 'The link no longer works.' : 'No link yet. Publish a version to get one.'}</p>`}</section>
+    </div><aside class="manage-aside"><section><h2>Share link</h2>${link ? `<div class="share-link"><a id="share-url" href="${e(link)}">${e(link.replace(/^https:\/\//, ''))}</a><button type="button" id="copy-share" class="secondary" data-link="${e(link)}">Copy link</button></div><p class="micro" id="share-status" role="status" aria-live="polite">Anyone with the link can use this template.</p>` : `<p class="micro">${t.visibility === 'taken_down' ? 'The link no longer works.' : standing(t) === IN_REVIEW ? 'No link yet. You get one once Ohhana approves it.' : 'No link yet. Publish a version to get one.'}</p>`}</section>
     <section><h2>Activity</h2><dl class="manage-stats"><div><dt>Downloads</dt><dd>${t.downloads === null ? 'Not recorded yet' : t.downloads.toLocaleString('en-US')}</dd></div><div><dt>Uses</dt><dd>${t.installs.toLocaleString('en-US')}</dd></div><div><dt>Live version</dt><dd>${t.current_version && link ? `v${e(t.current_version)}` : 'None'}</dd></div>${date(t.updated_at) ? `<div><dt>Updated</dt><dd>${date(t.updated_at)}</dd></div>` : ''}</dl></section>
     </aside></div>${dialogs}</article>`;
 }

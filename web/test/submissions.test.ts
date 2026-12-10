@@ -135,7 +135,7 @@ describe('manage template page', () => {
       share_url: null,
       versions: [template.versions[1]!],
     });
-    expect(first).toContain('goes live right away');
+    expect(first).toContain('is submitted to Ohhana');
     expect(first).not.toContain('gets the update');
     expect(first).toContain('of my template &quot;&lt;Example&gt;&quot; (example).');
   });
@@ -240,6 +240,27 @@ describe('manage template page', () => {
       expect(html).toContain(`<span class="pill">${pill}</span>`);
       expect(html).toContain(note);
     }
+  });
+  it('says In review, with no link promised, while a first submission waits for a reviewer', () => {
+    const waiting = {
+      ...template,
+      visibility: 'draft',
+      status: 'in_review',
+      current_version: null,
+      share_url: null,
+      versions: [{ version: '1.0.0', status: 'in_review', submitted_at: '2026-12-10T12:00:00Z' }],
+      feedback: [],
+    };
+    const html = manageTemplate(waiting);
+    expect(html).toContain('<span class="pill">In review</span>');
+    expect(html).toContain('You get a link to share once Ohhana approves it.');
+    expect(html).toContain('No link yet. You get one once Ohhana approves it.');
+    expect(html).not.toMatch(/start sharing it now|\/s\/|>Publish</);
+    expect(submissionsList([waiting])).toContain('<span class="pill">In review</span>');
+    // A plain draft is still a draft.
+    expect(
+      manageTemplate({ ...waiting, versions: [{ ...waiting.versions[0]!, status: 'draft' }] }),
+    ).toContain('<span class="pill">Draft</span>');
   });
   it('does not offer submit or a new version for locked, deprecated or removed templates', () => {
     for (const status of ['deprecated', 'removed']) {
