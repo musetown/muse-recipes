@@ -6,10 +6,6 @@ export function productShell(path: string) {
   const titles: Record<string, [string, string]> = {
     '/account': ['Your Account', 'Manage the templates you create and give feedback to others.'],
     '/submissions': ['Your Submissions', 'Share links, listing status and review feedback.'],
-    '/report': [
-      'Report an issue',
-      'Send a content, privacy, or account report to the administrators.',
-    ],
     '/admin': ['Admin', 'Decide which templates are listed, and take down live ones.'],
     '/review': ['Review Templates', 'Decide which templates are listed on ohhana.ai.'],
   };
