@@ -17,7 +17,13 @@ async function main() {
         signal: AbortSignal.timeout(15000),
       });
       assert.equal(response.status, 301, `${host}${path}: expected 301`);
-      assert.equal(response.headers.get('location'), `${origin}${path}`);
+      const expected = new URL(`${origin}${path}`);
+      const actual = new URL(response.headers.get('location') ?? '');
+      // CloudFront groups query parameters; key order is not guaranteed.
+      // Sorting keeps repeated values in order and still checks every value.
+      expected.searchParams.sort();
+      actual.searchParams.sort();
+      assert.equal(actual.href, expected.href);
       console.log(`PASS redirect ${host}${path}`);
     }
   }
