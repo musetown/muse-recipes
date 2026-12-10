@@ -10,7 +10,7 @@ A person shares a Muse Space as a reusable template. Another person pastes one p
 - Onboarding: ohhana.ai/start + MCP at ohhana.ai/mcp, Google sign-in.
 - Versioned templates, daily update check by the Skill, auto-apply updates.
 - Review: Yash alone, immediately on submission. Star ratings for registered users.
-- Analytics: downloads and uses per template, shown to contributors.
+- Analytics: downloads and uses per template, shown to creators.
 
 `DESIGN.md` is the build brief. Read it before changing anything. Do not build this as a Muse Space / artifact.
 

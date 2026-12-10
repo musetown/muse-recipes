@@ -114,6 +114,7 @@ describe('www redirect function', () => {
     for (const path of [
       '/start',
       '/status',
+      '/create',
       '/upload',
       '/account',
       '/submissions',

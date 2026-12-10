@@ -1,10 +1,10 @@
 import { contributionPrompt } from './contribute';
 
 export function productShell(path: string) {
-  if (path === '/upload')
-    return `<div class="contribute-page"><a class="back-link" href="/browse">← Explore templates</a><header class="contribute-hero"><h1>Share your best Spaces<br /> with the community.</h1><p class="hero-description">Ask your Muse to create a template for a Space you love and share it with the community.</p>${contributionPrompt()}</header></div>`;
+  if (path === '/create' || path === '/upload')
+    return `<div class="contribute-page"><a class="back-link" href="/browse">← Explore templates</a><header class="contribute-hero"><h1>Create a template<br /> from a Space you love.</h1><p class="hero-description">Paste this into Muse. It turns your Space into a template and shares it with the community.</p>${contributionPrompt()}</header></div>`;
   const titles: Record<string, [string, string]> = {
-    '/account': ['Your Account', 'Manage your uploaded templates, give feedback to others'],
+    '/account': ['Your Account', 'Manage the templates you create and give feedback to others.'],
     '/submissions': ['Your Submissions', 'Track your templates and review feedback.'],
     '/report': [
       'Report an issue',

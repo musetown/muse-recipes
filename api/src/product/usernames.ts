@@ -17,6 +17,7 @@ const RESERVED = new Set([
   'cdn',
   'claim',
   'contact',
+  'create',
   'dashboard',
   'delete',
   'docs',
