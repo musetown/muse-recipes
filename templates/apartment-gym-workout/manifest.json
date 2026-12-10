@@ -1039,8 +1039,8 @@
     ],
     "playbook": {
       "install": [
-        "Ask at most three questions, in this order, because this is the order of impact. 1) YOUR_GYM_AND_MACHINES: it decides how all 16 Find-it notes read. 2) YOUR_STUDIO_DAYS: it fills Tuesday, Thursday and Saturday, three of the seven days. 3) STRENGTH_C_MINUTES (45 or 55; skipped means 55). Offer YOUR_PODCAST as one optional line. Do not ask about ONE_DAY_OVERRIDES at install: it ships empty.",
-        "If the owner says go without answering: build with the shipped Find-it notes, label the Find-it card 'Written for a common machine line. Tell me your gym's machines to tailor this', and treat Tuesday, Thursday and Saturday as open days. Show the podcast card's 'Add your podcast' empty state, label Strength C '55 min' (the declared default, matching the reference screenshots), and say once in the report that each of these can be changed.",
+        "Ask only the two questions that have no default, in one pass: YOUR_GYM_AND_MACHINES (it decides how all 16 Find-it notes read) and YOUR_PODCAST (optional; skipping it leaves the 'Add your podcast' card). In the same message, list the defaults you will use unless the owner changes them, in one line: Strength C 55 min (or about 45), studio days 'None — gym and home only' (naming classes fills Tuesday, Thursday and Saturday), and no one-day overrides. Do not ask these as questions. If the owner says go, or already answered and asked you to build, build without waiting for another OK.",
+        "If the owner says go without answering: build with the shipped Find-it notes, label the Find-it card 'Written for a common machine line. Tell me your gym's machines to tailor this', treat Tuesday, Thursday and Saturday as open days, show the 'Add your podcast' empty state, and label Strength C '55 min'. Say once in the report that each of these can be changed.",
         "The YOUR_GYM_AND_MACHINES example names a machine line. It is an illustration, never the owner's gym. Use the shipped Find-it text only as the skip fallback above, never as a claim about where the owner trains.",
         "When the owner names their equipment, rewrite only the find_it field of each library item for that equipment. Keep every exercise, prescription, setup step and key cue. If their gym lacks a machine, keep the exercise in its session and point Find-it at the nearest equivalent station ('No glute kickback machine here: use the cable stack with an ankle strap'). Never remove an exercise from a session or swap it for another one. List every substitution (exercise, missing machine, station used) in the install report and in the install record.",
         "Write the install record before the first screenshot comparison. It holds slot answers, the strength-c-duration choice, and every Find-it rewrite as a slot-derived change (target library item id), so an update can tell owner-derived text from template text."
@@ -1065,7 +1065,7 @@
       ],
       "update": [
         "Identity is by id: session ids (strength-a, strength-b, strength-c, gym-to-home, home-mat) and library ids. The localStorage record is keyed by local date and refers to exercises by library id. An update that renames or removes a library id needs a migration rule for saved progress; without one, ask the owner before applying it.",
-        "Find-it notes are slot-derived after install. When an update changes a library item's find_it, take the new template text only for items never rewritten. For rewritten items, rewrite the new text again from the owner's YOUR_GYM_AND_MACHINES answer. Never overwrite them with the shipped machine-line text.",
+        "Find-it notes come in three kinds; keep track of which is which in the install record. 1) Shipped text never rewritten: take the update's new text. 2) Rewritten from the YOUR_GYM_AND_MACHINES answer and not edited since: rewrite the update's new text for the owner's equipment again, keeping any recorded substitution. 3) Edited by the owner by hand (a recorded personalisation): keep the owner's text exactly, and mention in the update summary that the template changed that note. Never overwrite an owner-derived or owner-edited note with the shipped machine-line text, and never regenerate a note the owner edited.",
         "Owners commonly personalise sets × reps and weight, session names and the strength weekdays. Keep their value for each recorded personalisation even when the template changed the same field, and mention the template's new value in the one-line summary. Strength C minutes is a slot answer: re-apply it, never reset it to the default.",
         "A new exercise added to a session goes into the session order, but a date that already has a saved reorder keeps its stored order for that date. A removed exercise stays in any in-progress session for today and disappears from tomorrow.",
         "After merging: rerun today-is-right for all seven weekdays, reorder-one-day, resume-after-refresh, rest-timer and visual-match in both themes. On any failure, restore the snapshot and keep the installed version."
@@ -1203,7 +1203,7 @@
       "version": "1.0.1",
       "date": "2026-12-08",
       "type": "fix",
-      "summary": "Align slot count: the master prompt now lists 4 slots, matching the spec. First bundle in template format 1.0."
+      "summary": "Align slot count: the master prompt now lists 5 slots, matching the spec, including Strength C length (default 55 min). Adds the Template Skill playbook. First bundle in template format 1.0."
     },
     {
       "version": "1.0.0",
