@@ -2,7 +2,7 @@
 name: ohhana-templates
 description: Turn a fine-tuned Muse Space into an Ohhana template that another Muse can rebuild faithfully for a different owner, or install, customise and keep an Ohhana template up to date. Use for "share/publish my Space as a template", "use/install this template", a pasted Ohhana prompt, or an update check.
 metadata:
-  version: 2.0.5
+  version: 2.0.6
 ---
 
 # Ohhana templates
@@ -47,7 +47,7 @@ The owner usually arrives with one of these one-line prompts:
 
 Ohhana is the brand. The wire names (`recipe:`, `.mrec`, `muse-recipe`, `muse_account_id`) below are format identifiers from before the rename: keep them as written.
 
-Skill version 2.0.5. Template format 1.0. A copy is embedded in every `.mrec` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
+Skill version 2.0.6. Template format 1.0. A copy is embedded in every `.mrec` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
 
 ### First-time creator flow
 
@@ -463,9 +463,9 @@ Sending needs the owner's free sign-in (*Account and username*), no username:
 {"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.6"}}}
 ```
 
-Use `"type":"feedback"` for suggestions and confusion rather than errors. `context` is optional; its fields are `flow` (`install`, `create`, `publish`, `update`, `account`, `browse` or `other`), `tool`, `error`, `skill_version`, `template_slug` and `page`. Tell the owner in one line that it was sent.
+Use `"type":"feedback"` for suggestions and confusion rather than errors. `message` is 10 to 2,000 characters. `context` is optional; its fields are `flow` (`install`, `create`, `publish`, `update`, `account`, `browse` or `other`), `tool`, `error`, `skill_version`, `template_slug` and `page`. Tell the owner in one line that it was sent.
 
-If the call answers `missing_token`, start the sign-in once and retry. If it names a field it refused (for example, the message looked like it held an email address or a link), fix that field and ask the owner before sending again. If it says the daily limit is reached, tell the owner and do not retry.
+If the connection does not offer `submit_feedback`, tell the owner a report cannot be sent from here yet and carry on; do not send it any other way. If the call answers `missing_token`, start the sign-in once and retry. If it names a field it refused (for example, the message looked like it held an email address or a link), fix that field and ask the owner before sending again. If it says the daily limit is reached, tell the owner and do not retry.
 
 ---
 
