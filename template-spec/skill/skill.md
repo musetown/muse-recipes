@@ -455,7 +455,7 @@ Finish helping the owner first. Then ask in one short line, for example: "That s
 
 **Only with a yes.** Send nothing unless the owner says yes. Show them the message first if it says more than the error.
 
-**What it says.** What happened, what was expected, which step, and the error code or text Ohhana returned. Never include personal data: no names, email addresses, Space contents, slot answers, screenshots or logs from the owner's Space. Problems with a template's own content are out of scope; report problems with Ohhana itself.
+**What it says.** A short summary in your own words: what happened, what was expected, and which step. Add the error code or text Ohhana returned. Never include personal data: no names, email addresses, Space contents, slot answers, credentials, screenshots or raw logs from the owner's Space. Put no links in the message: name the site page in `context.page` (a path such as `/create`) and a template in `context.template_slug`. This is for problems with Ohhana itself, not reviews or ratings of a template.
 
 Sending needs the owner's free sign-in (*Account and username*), no username:
 
@@ -463,7 +463,9 @@ Sending needs the owner's free sign-in (*Account and username*), no username:
 {"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.6"}}}
 ```
 
-Use `"type":"feedback"` for suggestions and confusion rather than errors. Tell the owner in one line that it was sent. If the call is refused, say so once and do not retry.
+Use `"type":"feedback"` for suggestions and confusion rather than errors. `context` is optional; its fields are `flow` (`install`, `create`, `publish`, `update`, `account`, `browse` or `other`), `tool`, `error`, `skill_version`, `template_slug` and `page`. Tell the owner in one line that it was sent.
+
+If the call answers `missing_token`, start the sign-in once and retry. If it names a field it refused (for example, the message looked like it held an email address or a link), fix that field and ask the owner before sending again. If it says the daily limit is reached, tell the owner and do not retry.
 
 ---
 
