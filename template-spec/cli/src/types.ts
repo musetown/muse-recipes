@@ -177,6 +177,13 @@ export interface Verification {
   failed_checks?: string[];
 }
 
+export interface Brief {
+  what_it_does: string;
+  how_to_use: string[];
+  caveats: string[];
+  customization: string[];
+}
+
 export interface Manifest {
   id: string;
   slug: string;
@@ -192,6 +199,8 @@ export interface Manifest {
   categories: string[];
   tags?: string[];
   description: string;
+  /** Plain-language brief for people choosing a template. Required to publish (lint BRIEF). */
+  brief?: Brief;
   compatibility: { muse_min_version: string; space_runtime: string; requires: string[] };
   slots: Slot[];
   ambiguities?: Ambiguity[];

@@ -1,3 +1,4 @@
+import { briefOf } from '../../../web/site/about';
 import { discoveryView } from './preview';
 import { thumbnailKeys } from '../thumbnail/keys';
 import { createHash } from 'node:crypto';
@@ -251,6 +252,8 @@ export class Catalog {
       master_prompt: record.masterPrompt,
       spec: manifest.spec,
       slots: manifest.slots,
+      // The optional brief; older bundles have none and pages fall back.
+      brief: briefOf(manifest),
       screenshots: manifest.assets.screenshots
         .filter((asset) => asset.sha256 !== null)
         .map(

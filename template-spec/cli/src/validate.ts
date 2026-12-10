@@ -430,11 +430,42 @@ function lintViews(m: Manifest, present: Set<string>, f: Findings) {
   }
 }
 
+/** BRIEF — the plain-language brief people read before using a template. */
+function lintBrief(m: Manifest, f: Findings) {
+  if (m.brief === undefined) {
+    f.draft(
+      'BRIEF',
+      'manifest has no brief (what_it_does, how_to_use, caveats, customization). This bundle is a draft and cannot publish until one is written',
+    );
+    return;
+  }
+  for (const leaf of stringLeaves({ brief: m.brief })) {
+    if (/https?:\/\/|\bwww\./i.test(leaf.text))
+      f.error('BRIEF', `${leaf.path}: contains a link; the brief is plain text`);
+    if (/[*_`]{2}|^\s*(?:#{1,6}|[-*+]|\d+[.)])\s|\[[^\]]*\]\(|`|<[a-z/][^>]*>/im.test(leaf.text))
+      f.error('BRIEF', `${leaf.path}: contains markdown or HTML; the brief is plain text`);
+    if (/\bremix/i.test(leaf.text))
+      f.error(
+        'BRIEF',
+        `${leaf.path}: describe the template itself; sharing and remix terms are the same for every template and are not part of the brief`,
+      );
+    if (/\{\{[^}]*\}\}/.test(leaf.text))
+      f.error('BRIEF', `${leaf.path}: contains a slot placeholder; name the choice in plain words`);
+  }
+  const lines = [...m.brief.how_to_use, ...m.brief.caveats, ...m.brief.customization].map((line) =>
+    line.trim().toLowerCase(),
+  );
+  if (new Set(lines).size !== lines.length) f.error('BRIEF', 'brief repeats a line');
+  if (m.slots.length > 0 && m.brief.customization.length === 0)
+    f.error('BRIEF', 'brief.customization is empty but the template declares slots');
+}
+
 function lintDates(m: Manifest, f: Findings) {
   const scanned: unknown = {
     name: m.name,
     tagline: m.tagline,
     description: m.description,
+    brief: m.brief ?? {},
     tags: m.tags ?? [],
     slots: m.slots.map((s) =>
       s.type === 'override_map' ? { ...s, default: null, example: null } : s,
@@ -884,6 +915,7 @@ export function validateBundle(dir: string): Report {
       }
     }
   }
+  lintBrief(m, f);
   lintDates(m, f);
   lintPersonalData(m, f);
   lintAmbiguities(m, f);
@@ -896,6 +928,7 @@ export function validateBundle(dir: string): Report {
     ambiguities: m.ambiguities ?? [],
     spec: m.spec,
     description: m.description,
+    brief: m.brief ?? {},
   })) {
     for (const hit of findInjection(leaf.text)) {
       f.warning('INJECTION', `${leaf.path}: ${hit.kind}: "${hit.match}". Flagged for human review`);

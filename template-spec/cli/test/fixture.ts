@@ -61,6 +61,19 @@ export function baseManifest(): Manifest {
     categories: ['finance'],
     tags: ['budget'],
     description: 'A monthly budget tracker with accounts and spending categories. It starts empty.',
+    brief: {
+      what_it_does:
+        'Tracks a month of spending against a target, across your accounts and categories.',
+      how_to_use: [
+        'Add an entry whenever you spend or receive money.',
+        'Open Overview to see the month against your target.',
+      ],
+      caveats: ['It does not connect to a bank; every entry is typed in.'],
+      customization: [
+        'Your Muse asks for your currency and your monthly target.',
+        'It asks which day your week starts on.',
+      ],
+    },
     compatibility: { muse_min_version: '2026.12', space_runtime: 'static', requires: [] },
     slots: [
       {
