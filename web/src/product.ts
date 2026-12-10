@@ -111,53 +111,6 @@ function act(id: string, action: () => Promise<void> | void) {
     }
   });
 }
-function upload(account: Account) {
-  content!.innerHTML = `<div class="workspace-columns"><section><h2>Upload a Template</h2><p>Upload a <code>.mrec</code> bundle made with the Muse template skill. We’ll check the structure, screenshots, and privacy before you send it for review.</p><form id="upload-form"><label for="template-choice">Template</label><select id="template-choice"><option value="">New template</option>${account.templates
-    .filter((t) => !t.locked)
-    .map((t) => `<option value="${e(t.slug)}">Update ${e(t.title)}</option>`)
-    .join(
-      '',
-    )}</select><label class="file-drop" for="bundle"><strong>Choose your template bundle</strong><span>.mrec · up to 25 MB</span><input id="bundle" type="file" accept=".mrec,.zip,application/zip" required /></label><label class="check-row"><input type="checkbox" required /> I’ve removed personal data from the template, screenshots, and examples.</label><button class="button" type="submit">Check & save draft</button></form><div id="upload-result" aria-live="polite"></div></section><aside class="workspace-note"><h2>Before you share</h2><ol><li>Make the Space start empty.</li><li>Add a few useful customization questions.</li><li>Include real, anonymous screenshots.</li><li>Record a fresh-paste build check.</li></ol><p>Nothing goes public until a reviewer approves it. You can follow progress in <a href="/submissions">your submissions</a>.</p><details><summary>Your creator ID</summary><p>Use this in <code>author.muse_account_id</code> when preparing your bundle.</p><code class="break-all">${e(account.user.public_creator_id)}</code></details><a href="/start">Connect Muse to prepare a template ↗</a></aside></div>`;
-  const choice = document.getElementById('template-choice') as HTMLSelectElement;
-  choice.value = new URLSearchParams(location.search).get('template') ?? '';
-  listen(document.getElementById('upload-form'), 'submit', async (event) => {
-    event.preventDefault();
-    const submit = (event.target as HTMLFormElement).querySelector('button')!;
-    submit.disabled = true;
-    try {
-      const file = (document.getElementById('bundle') as HTMLInputElement).files?.[0];
-      if (!file || file.size > 25 * 1024 * 1024)
-        throw new Error('Choose a .mrec file up to 25 MB.');
-      say('Uploading your bundle…');
-      const ticket = await api<{ upload_id: string; url: string; fields: Record<string, string> }>(
-        '/api/uploads/presign',
-        { bytes: file.size },
-      );
-      const form = new FormData();
-      for (const [key, value] of Object.entries(ticket.fields)) form.append(key, value);
-      form.append('file', file);
-      const uploaded = await fetch(ticket.url, { method: 'POST', body: form });
-      if (!uploaded.ok) throw new Error('The upload did not finish. Please choose the file again.');
-      say('Checking your template…');
-      const saved = await api<{ slug: string; version: string; validation: Version['validation'] }>(
-        '/api/uploads/complete',
-        { upload_id: ticket.upload_id, ...(choice.value ? { template_id: choice.value } : {}) },
-      );
-      document.getElementById('upload-result')!.innerHTML =
-        `<h2>Saved as a private draft.</h2>${findings(saved.validation)}${button('Send for review', 'submit-review')} <a href="/submissions">View submissions</a>`;
-      act('submit-review', async () => {
-        await api('/api/my/templates/submit', { template_id: saved.slug, version: saved.version });
-        document.getElementById('submit-review')!.remove();
-        say('Sent for review. Feedback is available in Submissions.');
-      });
-      say('Your draft is ready. It is visible only to you until you submit it to the reviewer.');
-    } catch (error) {
-      say(error instanceof Error ? error.message : 'Upload failed. Please try again.');
-    } finally {
-      submit.disabled = false;
-    }
-  });
-}
 /** What to tell someone whose claim failed: the rule they hit, or a reference for a server fault. */
 export function claimError(error: unknown): string {
   if (!(error instanceof RequestError))
@@ -211,7 +164,7 @@ function claimUsername() {
   });
 }
 function accountPage(account: Account) {
-  content!.innerHTML = `<div class="account-intro"><div><h2>${e(account.user.name)}</h2><p>${e(account.user.email)}</p></div><div class="actions"><a class="button" href="/submissions">Your Submissions</a><a class="button secondary" href="/upload">Upload a template</a>${account.user.role === 'admin' ? '<a class="button secondary" href="/admin">Admin</a>' : account.user.role === 'reviewer' ? '<a class="button secondary" href="/review">Review queue</a>' : ''}</div></div><section class="account-data"><h2>Account Data</h2><p>Export your profile, all template versions, review feedback, ratings, and installs as JSON.</p>${button('Export my data', 'export', true)}<p id="export-result" role="status"></p><details class="delete-account"><summary>Delete account</summary><p>Your account is deactivated immediately. Personal data is erased after a 30-day grace period. Published templates become “Former creator”; those with fewer than 10 installs and no ratings are unpublished. Your ratings are removed and totals recalculated.</p><label for="delete-confirm">Type DELETE to confirm</label><input id="delete-confirm" autocomplete="off" />${button('Delete my account', 'delete', true)}</details></section><p><a href="/api/auth/logout" id="logout">Sign out</a></p>`;
+  content!.innerHTML = `<div class="account-intro"><div><h2>${e(account.user.name)}</h2><p>${e(account.user.email)}</p></div><div class="actions"><a class="button" href="/submissions">Your Submissions</a><a class="button secondary" href="/upload">Share a template</a>${account.user.role === 'admin' ? '<a class="button secondary" href="/admin">Admin</a>' : account.user.role === 'reviewer' ? '<a class="button secondary" href="/review">Review queue</a>' : ''}</div></div><section class="account-data"><h2>Account Data</h2><p>Export your profile, all template versions, review feedback, ratings, and installs as JSON.</p>${button('Export my data', 'export', true)}<p id="export-result" role="status"></p><details class="delete-account"><summary>Delete account</summary><p>Your account is deactivated immediately. Personal data is erased after a 30-day grace period. Published templates become “Former creator”; those with fewer than 10 installs and no ratings are unpublished. Your ratings are removed and totals recalculated.</p><label for="delete-confirm">Type DELETE to confirm</label><input id="delete-confirm" autocomplete="off" />${button('Delete my account', 'delete', true)}</details></section><p><a href="/api/auth/logout" id="logout">Sign out</a></p>`;
   if (account.user.username) {
     const identity = content!.querySelector('.account-intro > div')!;
     identity.insertAdjacentHTML(
@@ -499,7 +452,6 @@ async function start() {
     if (root!.dataset.product === 'report') await reportPage();
     else if (account.user.username === null) claimUsername();
     else if (root!.dataset.product === 'submissions') await submissionsPage();
-    else if (root!.dataset.product === 'upload') upload(account);
     else if (root!.dataset.product === 'admin') {
       if (account.user.role !== 'admin') {
         content!.textContent = 'Not authorized.';
@@ -510,12 +462,6 @@ async function start() {
     else accountPage(account);
   } catch (error) {
     if (error instanceof RequestError && error.status === 401) {
-      if (root!.dataset.product === 'upload') {
-        content!.innerHTML =
-          '<p>Have a <code>.mrec</code> file ready? <a href="/account">Open your account</a> to upload it, or use the prompt above to share with Muse.</p>';
-        say('');
-        return;
-      }
       content!.innerHTML = `<a class="button" href="/api/auth/login?return_to=${encodeURIComponent(location.pathname)}">Continue with Google</a>`;
       say('');
     } else {
@@ -529,16 +475,4 @@ async function start() {
     }
   }
 }
-if (root && content) {
-  const manualUpload = document.querySelector<HTMLDetailsElement>('#manual-upload');
-  if (manualUpload) {
-    let loaded = false;
-    manualUpload.addEventListener('toggle', () => {
-      if (manualUpload.open && !loaded) {
-        loaded = true;
-        void start();
-      }
-    });
-    if (new URLSearchParams(location.search).has('template')) manualUpload.open = true;
-  } else void start();
-}
+if (root && content) void start();

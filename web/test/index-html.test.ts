@@ -187,20 +187,25 @@ describe('M4B community marketplace', () => {
 });
 
 describe('contribution and honest discovery', () => {
-  it('puts a brief public Muse prompt on home and Contribute, without a Google sign-in hero', () => {
-    expect(contributePrompt).toBe('Share my best Muse Space as a template on ohhana.ai');
+  it('puts the short share prompt on home and Contribute, without a Google sign-in hero', () => {
+    expect(contributePrompt).toBe(
+      'Share my best Muse Space as a template on Ohhana. Fetch https://ohhana.ai/skill and follow it — it covers connecting the Ohhana MCP, templating my Space, and submitting it for review.',
+    );
     expect(contributePrompt).not.toContain('\n');
-    expect(contributePrompt.length).toBeLessThan(90);
     for (const path of ['/', '/upload']) {
       const html = renderPage(path, snapshot);
-      expect(html).toContain(`data-prompt="${contributePrompt}"`);
+      expect(html).toContain(`data-prompt="${escape(contributePrompt)}"`);
+      expect(html).toContain(`<pre id="contribute-prompt" tabindex="0"`);
       expect(html).toContain('data-copy="contribute-prompt"');
       expect(html).not.toMatch(/Continue with Google|Sign in|Log in/);
     }
+  });
+  it('makes the prompt the only path on Contribute: no manual upload, no account workspace', () => {
     const contribution = renderPage('/upload', snapshot);
     expect(contribution).toContain('Share your best Spaces');
-    expect(contribution).toContain('<details class="manual-upload"');
-    expect(contribution).not.toContain('Loading your account');
+    expect(contribution).not.toMatch(
+      /manual-upload|Already have a template file|data-product=|product-content|claim-username|Choose your username|\.mrec/i,
+    );
   });
   it('renders an empty live catalog without preview seeds, phantom shelves or invented activity', () => {
     const html = renderPage('/', { source: 'api', entries: [] });

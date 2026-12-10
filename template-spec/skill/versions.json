@@ -1,6 +1,13 @@
 {
-  "latest": "2.0.0",
+  "latest": "2.0.1",
   "releases": [
+    {
+      "version": "2.0.1",
+      "sha256": "f1c10a81f0336d890d9aaabf8469323d2b8f58390e378319555aab31ab700b90",
+      "released_at": "2026-12-10",
+      "supports_formats": ["1.0.0"],
+      "summary": "A first-time Muse can start from the short share prompt: the skill now says how to install itself, add the Ohhana MCP server, when sign-in is needed, and to ask which Space to share."
+    },
     {
       "version": "2.0.0",
       "sha256": "ff8f1a26fe06c0db21e90a89fa58f9f516f1857135326b521d96379a92b134aa",

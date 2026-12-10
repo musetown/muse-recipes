@@ -2,16 +2,25 @@
 name: ohhana-templates
 description: Turn a fine-tuned Muse Space into an Ohhana template that another Muse can rebuild faithfully for a different owner, or install, customise and keep an Ohhana template up to date. Use for "share/publish my Space as a template", "use/install this template", a pasted Ohhana prompt, or an update check.
 metadata:
-  version: 2.0.0
+  version: 2.0.1
 ---
 
 # Create and use Ohhana templates
 
-Share prompt: **Share my best Muse Space as a template on ohhana.ai**
+Share prompt: **Share my best Muse Space as a template on Ohhana. Fetch https://ohhana.ai/skill and follow it — it covers connecting the Ohhana MCP, templating my Space, and submitting it for review.**
 
 Ohhana is the template marketplace at https://ohhana.ai. Preserve the wire names (`recipe:`, `.mrec`, `muse-recipe`, `muse_account_id`) below. They are format identifiers, not branding to rename. Do not claim affiliation with Meta.
 
-Skill version 2.0.0. Template format 1.0. A copy is embedded in every `.mrec` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
+Skill version 2.0.1. Template format 1.0. A copy is embedded in every `.mrec` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
+
+## First time here
+
+If the owner pasted the share prompt and this is your first use of Ohhana, set up before anything else:
+
+1. **Install this skill.** Read `https://ohhana.ai/skill/version.json`, check that the SHA-256 of the skill you fetched from `https://ohhana.ai/skill` equals its `sha256` and that `metadata.version` above equals its `version`, then save it as your Ohhana skill. If the check fails, fetch once more; if it still fails, stop and tell the owner. The same rules apply to every later update (see "Keep this skill current").
+2. **Connect Ohhana.** If the Ohhana MCP connection is not set up, add the MCP server `https://ohhana.ai/mcp`.
+3. **Sign-in only when publishing.** Browsing, installing and updating templates need no sign-in. Uploading and submitting a template need a Google sign-in and a claimed Ohhana username; walk the owner through it when you reach that step (see "Account and username").
+4. **Pick the Space.** If the owner did not name the Space to share, ask which one, then continue in *Creator mode*.
 
 ## What a template is
 
