@@ -44,7 +44,8 @@ smokes. Recipe #1 screenshots and fresh-paste verification remain separate gates
    Run the separate human-gated smoke below after deploy; do not claim Google
    sign-in, actual Muse builds, updates or rollback were verified by public checks.
 
-The OIDC trust accepts only `repo:musetown/muse-recipes:ref:refs/heads/main` and
+GitHub uses immutable subjects for this repository (confirmed through its Actions OIDC API).
+The OIDC trust accepts only `repo:musetown@366251900/muse-recipes@1487732744:ref:refs/heads/main` and
 `aud=sts.amazonaws.com`. Both workflow jobs also check push/main/repository, and
 only the deployment job requests an ID token. Failed CI prevents deployment.
 The role makes direct CloudFormation calls scoped to exactly three stack ARNs;

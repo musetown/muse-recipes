@@ -60,7 +60,11 @@ describe('M7 launch boundaries', () => {
     const role = Object.values(resourcesOf(main, 'AWS::IAM::Role')).find(
       (r) => r.Properties.RoleName === 'muse-recipes-prod-github-deploy',
     )!;
-    expect(JSON.stringify(role)).toContain('repo:musetown/muse-recipes:ref:refs/heads/main');
+    expect(JSON.stringify(role)).toContain(
+      'repo:musetown@366251900/muse-recipes@1487732744:ref:refs/heads/main',
+    );
+    expect(JSON.stringify(role)).not.toContain('repo:musetown/muse-recipes:ref:refs/heads/main');
+    expect(JSON.stringify(role)).not.toContain('StringLike');
     expect(JSON.stringify(role)).toContain('sts.amazonaws.com');
     const policy = Object.values(resourcesOf(main, 'AWS::IAM::Policy')).find((p) =>
       JSON.stringify(p.Properties.Roles).includes('GithubDeploy'),
