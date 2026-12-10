@@ -433,7 +433,7 @@ Build a fresh copy with empty owner data. Run every check below, capture the sam
 - [ ] done-stats (behaviour): The Done screen shows the exercises done, sets done and total time that match what was actually done.
 - [ ] visual-match (visual): The 480px shell, the colours in light and dark mode, the two typefaces, the dark featured card and the card layout match the design tokens and the screenshots.
 
-- Screenshot: assets/screenshots/01-home.png; views: home. Home tab, titled Train: date line, dark featured session card, podcast card with its contents redacted, start of Your week. Compare the date line, the dark featured card with its Start workout button and the podcast card's place. The podcast card's contents are covered by a labelled redaction block: they were the owner's own pick.
+- Screenshot: assets/screenshots/01-home.png; views: home. Home tab, titled Train: date line, dark featured session card, empty podcast card reading Add your podcast, Your week. Compare the date line, the dark featured card with its Start workout button, the empty podcast card (Add your podcast) and the session cards in Your week.
 - Screenshot: assets/screenshots/02-workouts.png; views: workouts. Workouts tab listing all five session cards. Compare the five cards: day, name, focus, minutes, exercise count and place on each.
 - Screenshot: assets/screenshots/03-workout-detail.png; views: workout-detail. Workout detail for one session with chips, a warm-up row and numbered exercise rows. Compare the chips, the warm-up row, the numbered rows with play, info and reorder controls, and the safety line.
 - Screenshot: assets/screenshots/04-player.png; views: player. Player mid-session with set circles, rep steppers, the rest timer and the session timer. Compare the counter, the progress segments, the set circles and rep steppers, the rest timer with Skip rest, and the Back and Next buttons.
@@ -546,7 +546,7 @@ Build a fresh copy with empty owner data. Run every check below, capture the sam
 - [ ] done-stats (behaviour): The Done screen shows the exercises done, sets done and total time that match what was actually done.
 - [ ] visual-match (visual): The 480px shell, the colours in light and dark mode, the two typefaces, the dark featured card and the card layout match the design tokens and the screenshots.
 
-- Screenshot: assets/screenshots/01-home.png; views: home. Home tab, titled Train: date line, dark featured session card, podcast card with its contents redacted, start of Your week. Compare the date line, the dark featured card with its Start workout button and the podcast card's place. The podcast card's contents are covered by a labelled redaction block: they were the owner's own pick.
+- Screenshot: assets/screenshots/01-home.png; views: home. Home tab, titled Train: date line, dark featured session card, empty podcast card reading Add your podcast, Your week. Compare the date line, the dark featured card with its Start workout button, the empty podcast card (Add your podcast) and the session cards in Your week.
 - Screenshot: assets/screenshots/02-workouts.png; views: workouts. Workouts tab listing all five session cards. Compare the five cards: day, name, focus, minutes, exercise count and place on each.
 - Screenshot: assets/screenshots/03-workout-detail.png; views: workout-detail. Workout detail for one session with chips, a warm-up row and numbered exercise rows. Compare the chips, the warm-up row, the numbered rows with play, info and reorder controls, and the safety line.
 - Screenshot: assets/screenshots/04-player.png; views: player. Player mid-session with set circles, rep steppers, the rest timer and the session timer. Compare the counter, the progress segments, the set circles and rep steppers, the rest timer with Skip rest, and the Back and Next buttons.
@@ -1052,8 +1052,8 @@ Fidelity is a measured score against this spec and these screenshots (structure 
 
 A visual reference for layout, order, spacing and colour. Where a screenshot and the spec disagree, the spec wins. Screenshots are never a source of data.
 
-- ![Home tab, titled Train: date line, dark featured session card, podcast card with its contents redacted, start of Your week.](assets/screenshots/01-home.png)
-  Compare the date line, the dark featured card with its Start workout button and the podcast card's place. The podcast card's contents are covered by a labelled redaction block: they were the owner's own pick.
+- ![Home tab, titled Train: date line, dark featured session card, empty podcast card reading Add your podcast, Your week.](assets/screenshots/01-home.png)
+  Compare the date line, the dark featured card with its Start workout button, the empty podcast card (Add your podcast) and the session cards in Your week.
 - ![Workouts tab listing all five session cards.](assets/screenshots/02-workouts.png)
   Compare the five cards: day, name, focus, minutes, exercise count and place on each.
 - ![Workout detail for one session with chips, a warm-up row and numbered exercise rows.](assets/screenshots/03-workout-detail.png)

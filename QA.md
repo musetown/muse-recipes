@@ -27,12 +27,15 @@ Severity: **P0** blocks launch · **P1** fix before or right after launch · **P
 
 ## Recipe #1 — Apartment Gym Workout
 
-**Gate 1, screenshots — closed, with one disclosed redaction.** All 6 are in `templates/apartment-gym-workout/assets/screenshots/`. They come from the owner's real Space, the live version of `apartment-gym-workout` (`~/workspace/ts-spaces/apartment-gym-workout/index.html`, v17). Capture details:
-- Headless Chromium, 1440 px wide, the same frame as the platform's own preview capture.
-- The Space source itself is unchanged. The clock was pinned to Mon 2026-12-07 18:30, a plain Strength A day with no owner override note.
+**Gate 1, screenshots — closed (re-captured 2026-12-10, start-empty states).** All 6 are in `templates/apartment-gym-workout/assets/screenshots/`. They come from the owner's real Space, the live version of `apartment-gym-workout` (v17), rendered from a **disposable copy** of its `index.html`; the source Space was never edited. Capture details:
+- **Viewport:** headless Chromium at **1440×900, device scale 1**, with the Space's 480 px shell centred. This is the same frame as the platform's own preview capture. 04-player and 05-exercise-detail use **1440×1700**, so the set rows, rest timer, setup steps and key cue fit. Fresh-build evidence must use the same viewports.
+- Light mode, reduced motion, an empty browser profile (no saved progress), and the clock pinned to **Mon 2026-12-07 18:30**: a plain Strength A day with no owner override note.
 - The Space's own Google Fonts (Archivo, IBM Plex Mono) were served from local copies of the same files, because the sandbox cannot reach Google Fonts.
-- 04-player and 05-exercise-detail use a taller 1700 px viewport, so the set circles, rest timer, setup steps and key cue are visible.
-- Privacy scrub: **01-home** shows the owner's own podcast pick, which includes a note about their personal life. Per Yash's instruction, everything under the podcast card's "Listen while you train" label is covered by a labelled grey block reading "Redacted: owner's podcast pick". The manifest alt text and caption say so. Nothing else in any screenshot was edited. Screens 02–06 hold only generic programme content (session names, Cybex machine names, form cues).
+- **Changes in the disposable copy, each set to a value the template itself specifies:**
+  - **Podcast card:** the source hardcodes the owner's pick (show, episode, a personal note) and has no empty state. In the copy, the card keeps its own markup and classes and shows the template's empty state, "Add your podcast" (manifest `home` view). This replaces the earlier grey redaction block, which leaked that a personal pick existed and could never match a correct fresh build.
+  - **Gym → Home session:** the source labels it "Monday · Nov 30", a dated one-off from real use. In the copy it shows the template's value, "Any day".
+- No other data was changed. 01, 02, 03, 05 and 06 show start-empty states.
+- 04-player shows one ticked set, the rest timer at 1:29 and the session timer at 0:04. The capture created these by starting a workout and ticking one set in the empty profile, because the screenshot's spec requires the rest timer to be visible. They are not real-use data.
 - The capture script is not committed. It is a one-off and lives in the session scratchpad.
 
 `muse-recipe validate` now passes with no screenshot errors.
