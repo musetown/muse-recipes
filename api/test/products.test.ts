@@ -383,8 +383,8 @@ describe('M5 private writes, review and account lifecycle', () => {
     expect(submitted).toMatchObject({
       status: 'published',
       visibility: 'unlisted',
-      share_url: 'https://ohhana.ai/recipe/pocket-budget',
     });
+    expect(submitted?.share_url).toMatch(/^https:\/\/ohhana\.ai\/s\/[A-Za-z0-9_-]{22}$/);
     expect(String(submitted?.message)).toContain('You can start sharing it now');
     // Live by link before review, signed out, but not listed anywhere.
     expect(
@@ -392,7 +392,10 @@ describe('M5 private writes, review and account lifecycle', () => {
     ).toMatchObject({ slug: 'pocket-budget', listed: false });
     expect((await w.catalog.list({})).templates).toEqual([]);
     expect((await api(w, '/browse')).body).not.toContain('Pocket Budget');
-    const unlisted = await api(w, '/recipe/pocket-budget');
+    const unlisted = await api(
+      w,
+      `/s/${(await w.catalog.get({ slug: 'pocket-budget' })).short_id}`,
+    );
     expect(unlisted.statusCode).toBe(200);
     expect(unlisted.body).toContain('<meta name="robots" content="noindex" />');
     expect(
@@ -414,7 +417,7 @@ describe('M5 private writes, review and account lifecycle', () => {
     expect(String(published?.master_prompt)).toContain('YOUR_CURRENCY');
     expect((await w.catalog.list({})).templates).toHaveLength(1);
     expect((await api(w, '/browse')).body).toContain('Pocket Budget');
-    const page = await api(w, '/recipe/pocket-budget');
+    const page = await api(w, `/s/${(await w.catalog.get({ slug: 'pocket-budget' })).short_id}`);
     expect(page.statusCode).toBe(200);
     expect(page.body).not.toContain('noindex');
     expect(page.body).toContain('<title>Ohhana - Muse Spaces built by the community</title>');
@@ -486,7 +489,6 @@ describe('M5 private writes, review and account lifecycle', () => {
     expect(mine.templates[0]).toMatchObject({
       status: 'published',
       visibility: 'changes_requested',
-      share_url: 'https://ohhana.ai/recipe/pocket-budget',
     });
     expect(mine.templates[0]!.feedback[0]).toMatchObject({ decision: 'request_changes', comments });
     expect((await api(w, '/api/templates/pocket-budget')).statusCode).toBe(200);

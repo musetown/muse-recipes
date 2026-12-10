@@ -1,5 +1,9 @@
 # Ohhana skill changelog
 
+## 2.0.7 — 2026-12-10
+
+Templates share permanent random `/s/<short-uuid>` URLs. Resolve pasted short links to the template slug and relay the returned `share_url`. The old recipe URL scheme is unsupported.
+
 Newest first. The first bullet of each entry is the one line shown to owners when their skill updates.
 
 ## 2.0.5 — 2026-12-10

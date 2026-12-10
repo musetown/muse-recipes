@@ -4,6 +4,8 @@ export function discoveryView(recipe: Awaited<ReturnType<Catalog['get']>>) {
   const {
     id,
     slug,
+    short_id,
+    share_url,
     title,
     description,
     category,
@@ -26,6 +28,8 @@ export function discoveryView(recipe: Awaited<ReturnType<Catalog['get']>>) {
   return {
     id,
     slug,
+    short_id,
+    share_url,
     title,
     description,
     category,

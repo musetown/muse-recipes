@@ -49,6 +49,8 @@ function summary(m: Metadata, mean: number) {
   return {
     id: m.id,
     slug: m.slug,
+    short_id: m.shortId,
+    share_url: m.shortId ? shareUrl(m.shortId) : undefined,
     title: m.title,
     description: m.description,
     category: m.category,
@@ -151,10 +153,11 @@ export class Catalog {
         .sort((a, b) => a.title.localeCompare(b.title) || a.slug.localeCompare(b.slug))
         .map((m) => ({
           slug: m.slug,
+          short_id: m.shortId,
+          share_url: m.shortId ? shareUrl(m.shortId) : undefined,
           title: m.title,
           version: m.currentVersion,
           visibility: visibility(m),
-          share_url: shareUrl(m.slug),
         })),
       next_cursor: null,
     };

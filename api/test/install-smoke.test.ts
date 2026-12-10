@@ -11,8 +11,17 @@ function fixture(listed = false) {
       return Promise.resolve(
         Response.json({ templates: listed ? [{ slug: 'example', version: '1.0.0' }] : [] }),
       );
-    if (path.endsWith('/preview')) return Promise.resolve(Response.json({ slug: 'example' }));
-    if (path.startsWith('/recipe/')) return Promise.resolve(new Response('<h1>Example</h1>'));
+    if (path.endsWith('/preview'))
+      return Promise.resolve(
+        Response.json({ slug: 'example', short_id: 'N5_XMpYDRX6vG2ueFgBf7A' }),
+      );
+    if (path.startsWith('/recipe/')) return Promise.resolve(new Response('', { status: 404 }));
+    if (path.startsWith('/s/'))
+      return Promise.resolve(
+        new Response(
+          '<link rel="canonical" href="https://example.test/s/N5_XMpYDRX6vG2ueFgBf7A"><h1>Example</h1>',
+        ),
+      );
     return Promise.resolve(
       Response.json(
         { error: 'missing_token' },

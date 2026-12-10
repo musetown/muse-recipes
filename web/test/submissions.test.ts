@@ -3,6 +3,7 @@ import { submissionsList, type Template } from '../src/submissions';
 
 const template: Template = {
   slug: 'example',
+  share_url: 'https://ohhana.ai/s/N5_XMpYDRX6vG2ueFgBf7A',
   title: '<Example>',
   status: 'published',
   current_version: '1.0.0',
@@ -39,13 +40,15 @@ describe('creator submissions', () => {
     expect(html).toContain('&lt;script&gt;note&lt;/script&gt;');
     expect(html).toContain('&lt;img src=x&gt;');
     expect(html).not.toMatch(/<script|<img/);
-    expect(html).toContain('href="/recipe/example"');
+    expect(html).toContain('href="https://ohhana.ai/s/N5_XMpYDRX6vG2ueFgBf7A"');
     expect(html).toContain('id="submit-0-1"');
     expect(html).not.toContain('id="submit-0-0"');
   });
   it('does not link drafts or deprecated submissions to a live template, or offer locked uploads', () => {
     for (const status of ['draft', 'in_review', 'deprecated', 'removed']) {
-      const html = submissionsList([{ ...template, status, locked: true, downloads: 0 }]);
+      const html = submissionsList([
+        { ...template, status, share_url: null, locked: true, downloads: 0 },
+      ]);
       expect(html).toContain('0 downloads · 3 uses');
       expect(html).not.toContain('View live template');
       expect(html).not.toContain('Share a revision');
@@ -54,7 +57,7 @@ describe('creator submissions', () => {
     expect(submissionsList([])).toContain('No submissions yet.');
   });
   it('labels every visibility state and offers the share link only while live', () => {
-    const url = 'https://ohhana.ai/recipe/example';
+    const url = 'https://ohhana.ai/s/N5_XMpYDRX6vG2ueFgBf7A';
     const cases: [string, string | null, string, string][] = [
       ['draft', null, 'Draft', 'Not shared yet'],
       ['unlisted', url, 'Unlisted · in review', 'You can start sharing it now'],

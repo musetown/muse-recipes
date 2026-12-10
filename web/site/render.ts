@@ -89,7 +89,7 @@ function author(r: Recipe, linked = false) {
 }
 function card(entry: Entry, preview: boolean) {
   const r = entry.recipe;
-  return `<article class="recipe-card" data-card="${escape(JSON.stringify(searchCard(entry)))}"><a class="card-link" href="/recipe/${escape(r.slug)}" aria-label="Explore ${escape(r.title)}"><div class="card-visual">${visual(r)}</div><div class="card-body"><div class="card-heading"><h3>${escape(r.title)}</h3>${preview ? '<span class="pill">Preview</span>' : ''}</div></div></a><div class="card-meta">${author(r, true)}<div class="card-stats"><span><span class="star" aria-hidden="true">☆</span> ${escape(ratings(r))}</span><span>${escape(downloads(r))}</span></div></div></article>`;
+  return `<article class="recipe-card" data-card="${escape(JSON.stringify(searchCard(entry)))}"><a class="card-link" href="/s/${escape(r.short_id)}" aria-label="Explore ${escape(r.title)}"><div class="card-visual">${visual(r)}</div><div class="card-body"><div class="card-heading"><h3>${escape(r.title)}</h3>${preview ? '<span class="pill">Preview</span>' : ''}</div></div></a><div class="card-meta">${author(r, true)}<div class="card-stats"><span><span class="star" aria-hidden="true">☆</span> ${escape(ratings(r))}</span><span>${escape(downloads(r))}</span></div></div></article>`;
 }
 function promptBlock(text: string, title: string, start = false) {
   return promptBox({
@@ -137,7 +137,7 @@ function detail(r: Recipe, preview: boolean) {
     <div class="detail-layout"><div class="detail-main">
     <section id="reviews" class="detail-section"><h2>Community reviews</h2><p id="rating-summary">${escape(ratings(r))}</p><div id="rating-distribution" class="rating-distribution" aria-label="Rating distribution">${r.rating.distribution ? `${[5, 4, 3, 2, 1].map((stars) => `<div><span>${stars} stars</span><meter min="0" max="${r.rating.count}" value="${r.rating.distribution![String(stars)] ?? 0}"></meter><span>${r.rating.distribution![String(stars)] ?? 0}</span></div>`).join('')}` : ''}</div>${!preview ? `<div class="rating-control" data-rating="${escape(r.slug)}"><h3>Your rating</h3><div class="rating-buttons" role="group" aria-label="Choose a star rating">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-stars="${n}" aria-label="${n} ${n === 1 ? 'star' : 'stars'}" aria-pressed="false" disabled>☆</button>`).join('')}</div><p id="rating-status" class="micro" role="status">Loading your rating…</p></div>` : ''}<div class="reviews-empty"><h3>No written reviews yet</h3><p class="micro">Written reviews aren’t open yet.</p></div></section>
     <section id="slots" class="detail-section"><h2>Customization</h2><p>Muse asks these questions before building your Space.</p><div class="slots">${r.slots.map((slot) => `<article><div class="slot-heading"><h3>${escape(slot.label)}</h3><span class="micro">${slot.required ? 'Required' : 'Optional'}</span></div><p>${escape(slot.prompt_question)}</p></article>`).join('')}</div></section>
-    <div id="master-prompt" class="detail-section">${promptBlock(`Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me use this template: https://ohhana.ai/recipe/${r.slug}.`, 'Use this template')}<p class="micro prompt-note">Browse free. Sign in with Google to use a template; no username needed. <a href="/start">Connect Muse</a>.</p>${!preview ? `<p><a class="button secondary" href="/api/templates/${escape(r.slug)}/download?version=${escape(r.version)}">Sign in to download .mrec ↓</a></p>` : ''}</div>
+    <div id="master-prompt" class="detail-section">${promptBlock(`Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me use this template: https://ohhana.ai/s/${r.short_id}.`, 'Use this template')}<p class="micro prompt-note">Browse free. Sign in with Google to use a template; no username needed. <a href="/start">Connect Muse</a>.</p>${!preview ? `<p><a class="button secondary" href="/api/templates/${escape(r.slug)}/download?version=${escape(r.version)}">Sign in to download .mrec ↓</a></p>` : ''}</div>
     <section id="verification" class="detail-section"><details><summary>Build verification</summary><p>${r.verification.checked_at ? `Last checked ${escape(date(r.verification.checked_at))} · Fidelity ${r.verification.fidelity_score}/100 · Grade ${escape(r.verification.grade)}` : 'Build verification pending.'}</p></details></section>
     <section id="changelog" class="detail-section"><details><summary>Version history</summary>${[
       ...r.changelog,
@@ -174,7 +174,9 @@ export function routes(snapshot: Snapshot): string[] {
     '/admin',
     '/privacy',
     '/terms',
-    ...snapshot.entries.map((entry) => `/recipe/${entry.recipe.slug}`),
+    ...snapshot.entries
+      .filter((entry) => entry.recipe.listed !== false)
+      .map((entry) => `/s/${entry.recipe.short_id}`),
   ];
 }
 
@@ -197,7 +199,7 @@ export function renderPage(
   snapshot: Snapshot,
   assets = '<link rel="stylesheet" href="/src/styles.css" /><script type="module" src="/src/site.ts"></script>',
 ): string {
-  const recipe = snapshot.entries.find((entry) => path === `/recipe/${entry.recipe.slug}`)?.recipe;
+  const recipe = snapshot.entries.find((entry) => path === `/s/${entry.recipe.short_id}`)?.recipe;
   const title = 'Ohhana - Muse Spaces built by the community';
   const description = recipe?.description ?? title;
   const body =

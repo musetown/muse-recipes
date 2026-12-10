@@ -66,7 +66,7 @@ export class Backend extends Construct {
     // CloudFront forwards the path unchanged, so the route carries the /api prefix.
     const integration = new integrations.HttpLambdaIntegration('ApiIntegration', this.apiFunction);
     this.httpApi.addRoutes({ path: '/api/{proxy+}', integration });
-    this.httpApi.addRoutes({ path: '/recipe/{proxy+}', integration });
+    this.httpApi.addRoutes({ path: '/s/{proxy+}', integration });
     this.httpApi.addRoutes({ path: '/creator/{proxy+}', integration });
     this.httpApi.addRoutes({ path: '/skill/{proxy+}', integration });
     this.httpApi.addRoutes({ path: '/{username}', integration });

@@ -1,3 +1,4 @@
+import { sitemap } from './sitemap';
 import type { Plugin } from 'vite';
 import { loadCatalog, type Snapshot } from './catalog';
 import { renderPage, routes } from './render';
@@ -43,7 +44,7 @@ export function recipePages(): Plugin {
               '/privacy',
               '/terms',
             ].includes(path) &&
-            !path.startsWith('/recipe/');
+            !path.startsWith('/s/');
           if (
             !unknownPage &&
             ![
@@ -59,7 +60,7 @@ export function recipePages(): Plugin {
               '/privacy',
               '/terms',
             ].includes(path) &&
-            !path.startsWith('/recipe/')
+            !path.startsWith('/s/')
           )
             return next();
           try {
@@ -77,6 +78,11 @@ export function recipePages(): Plugin {
       order: 'post',
       async handler(_options, bundle) {
         const data = await snapshot();
+        this.emitFile({
+          type: 'asset',
+          fileName: 'sitemap.xml',
+          source: sitemap(data),
+        });
         const home = bundle['index.html'];
         if (!home || home.type !== 'asset') throw new Error('Missing home page build.');
         const html = String(home.source);
