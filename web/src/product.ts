@@ -2,6 +2,9 @@ import { escape as e } from '../site/render';
 import { copyPrompt } from './copy';
 import {
   describedVersion,
+  gallery,
+  lasting,
+  versionShots,
   manageTemplate,
   submissionsList,
   type Detail,
@@ -231,19 +234,27 @@ async function managePage(account: Account, slug: string) {
     return;
   }
   const render = (detail?: Inspection) => {
+    // Images already on the page stay as they are: private links are short-lived and each load is a read of the file.
+    const kept = new Map(
+      [...content!.querySelectorAll<HTMLElement>('[data-keep]')].map((el) => [el.dataset.keep, el]),
+    );
     content!.innerHTML = manageTemplate(t, detail);
-    const copy = document.getElementById('copy-share') as HTMLButtonElement | null;
-    listen(copy, 'click', async () => {
-      const status = document.getElementById('share-status')!;
-      try {
-        await navigator.clipboard.writeText(copy!.dataset.link!);
-        copy!.textContent = 'Copied';
-        status.textContent = 'Link copied.';
-        setTimeout(() => (copy!.textContent = 'Copy link'), 1800);
-      } catch {
-        status.textContent = 'Copy unavailable. Select the link and copy it manually.';
-      }
-    });
+    for (const el of content!.querySelectorAll<HTMLElement>('[data-keep]')) {
+      const old = kept.get(el.dataset.keep);
+      if (old?.querySelector('img')) el.replaceWith(old);
+    }
+    for (const copy of content!.querySelectorAll<HTMLButtonElement>('button[data-link]'))
+      listen(copy, 'click', async () => {
+        const status = document.getElementById('share-status')!;
+        try {
+          await navigator.clipboard.writeText(copy.dataset.link!);
+          copy.textContent = 'Copied';
+          status.textContent = 'Link copied.';
+          setTimeout(() => (copy.textContent = 'Copy link'), 1800);
+        } catch {
+          status.textContent = 'Copy unavailable. Select the link and copy it manually.';
+        }
+      });
     // Every action is a prompt for Muse: open its dialog, copy from it, close it.
     for (const opener of content!.querySelectorAll<HTMLElement>('[data-dialog]'))
       opener.addEventListener('click', () =>
@@ -269,6 +280,29 @@ async function managePage(account: Account, slug: string) {
       }),
     );
   };
+  // Pressing a version's images shows that version's screenshots in the gallery.
+  content!.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-version]');
+    const version = button?.dataset.version;
+    const box = document.getElementById('manage-gallery');
+    if (!button || !version || !box) return;
+    for (const other of content!.querySelectorAll('[data-version]'))
+      other.setAttribute('aria-pressed', String(other === button));
+    const show = (fresh?: { url: string; alt: string }[] | null) => {
+      box.innerHTML = gallery(t, version, fresh);
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+    // Public files can be shown again as they are; private links have expired by now, so ask for new ones.
+    if (lasting(versionShots(t, version))) return show();
+    box.innerHTML =
+      '<div class="manage-shots manage-shots-empty"><p class="micro">Loading screenshots…</p></div>';
+    api<Inspection>(`/api/my/templates/${t.slug}/${version}`)
+      .then((detail) => show(detail.screenshots))
+      .catch(() => {
+        show(null);
+        say('Could not load this version’s screenshots. Please try again.');
+      });
+  });
   render();
   const version = describedVersion(t);
   if (!version) return;

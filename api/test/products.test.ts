@@ -464,22 +464,42 @@ describe('M5 private writes, review and account lifecycle', () => {
           templates: Record<string, unknown>[];
         }
       ).templates[0]!;
-    // A draft has no public files: no thumbnail, no link.
-    expect(await mine()).toMatchObject({
-      slug: 'pocket-budget',
-      visibility: 'draft',
-      share_url: null,
-      tagline: null,
-      thumbnail_url: null,
-      screenshots: [],
-    });
+    // A draft has no public files and no link. Its owner still gets its own images,
+    // by short-lived private links: the first screenshot as thumbnail, and the cover.
+    const draft = await mine();
+    expect(draft).toMatchObject({ slug: 'pocket-budget', visibility: 'draft', share_url: null });
+    expect(String(draft.tagline).length).toBeGreaterThan(3);
+    const privateLink = /^https:\/\/ohhana\.ai\/delivery\/[A-Za-z0-9._-]+$/;
+    expect(String(draft.thumbnail_url)).toMatch(privateLink);
+    expect(String(draft.cover_url)).toMatch(privateLink);
+    expect(draft.cover_url).not.toBe(draft.thumbnail_url);
+    // Each version carries its own images: here the one draft, all of its screenshots and its cover.
+    const draftVersion = (draft.versions as Record<string, unknown>[])[0]!;
+    const draftShots = draftVersion.screenshots as { url: string; alt: string }[];
+    expect(draftShots.length).toBeGreaterThanOrEqual(6);
+    for (const shot of draftShots) expect(shot.url).toMatch(privateLink);
+    expect(String(draftVersion.cover_url)).toMatch(privateLink);
+    expect((draft.screenshots as unknown[]).length).toBe(draftShots.length);
+    const files = new Delivery(
+      w.catalog,
+      w.products,
+      () => Promise.resolve('test-signing-key-at-least-thirty-two-bytes'),
+      issuer,
+    );
+    for (const link of [draft.thumbnail_url, draft.cover_url]) {
+      const ticket = new URL(String(link)).pathname.slice('/delivery/'.length);
+      const image = await files.read(w.principal('creator'), ticket, '192.0.2.10');
+      expect(image.headers['content-type']).toMatch(/^image\/(png|webp)$/);
+      expect(image.bytes.length).toBeGreaterThan(50);
+      // The link is the owner's alone.
+      await expect(files.read(w.principal('other'), ticket, '192.0.2.11')).rejects.toMatchObject({
+        status: 403,
+      });
+    }
     await mcp(w, 'submit_template', { template_id: 'pocket-budget', version: '1.1.0' }, 'creator');
-    expect(await mine()).toMatchObject({
-      status: 'in_review',
-      share_url: null,
-      thumbnail_url: null,
-      screenshots: [],
-    });
+    const waiting = await mine();
+    expect(waiting).toMatchObject({ status: 'in_review', share_url: null });
+    expect(String(waiting.thumbnail_url)).toMatch(privateLink);
     await w.products.review(w.principal('reviewer'), decision);
     const live = await mine();
     expect(live).toMatchObject({ visibility: 'listed', current_version: '1.1.0' });
@@ -488,6 +508,8 @@ describe('M5 private writes, review and account lifecycle', () => {
     expect(String(live.tagline).length).toBeGreaterThan(3);
     expect(String(live.description).length).toBeGreaterThan(20);
     expect(typeof live.share_url).toBe('string');
+    // Live: the public thumbnail; the cover has no public copy.
+    expect(live.cover_url).toBeNull();
     expect(String(live.thumbnail_url)).toMatch(
       /^\/assets\/templates\/pocket-budget\/1\.1\.0\/[a-f0-9]{32}\/assets\/screenshots\/thumbs\/[a-z0-9-]+-400\.webp$/,
     );
@@ -499,6 +521,12 @@ describe('M5 private writes, review and account lifecycle', () => {
     const shots = live.screenshots as { url: string; alt: string }[];
     expect(shots.length).toBeGreaterThanOrEqual(6);
     expect(shots[0]!.url).toBe(live.thumbnail_url);
+    // The live version's own images are those same public files.
+    expect((live.versions as Record<string, unknown>[])[0]).toMatchObject({
+      version: '1.1.0',
+      cover_url: null,
+      screenshots: shots,
+    });
     const preview = await w.catalog.preview({ slug: 'pocket-budget' });
     expect(preview.screenshots.map((shot) => shot.url)).toEqual(shots.map((shot) => shot.url));
     // The bundle's brief reaches the public preview whole: all four parts, nothing else.

@@ -124,7 +124,10 @@ export class Delivery {
       );
       if (typeof row?.bundleKey === 'string') {
         if (file === 'bundle') key = row.bundleKey;
-        else if (preview.screenshots.some((shot) => shot.url === file))
+        else if (
+          preview.cover?.url === file ||
+          preview.screenshots.some((shot) => shot.url === file)
+        )
           key = `${row.bundleKey.slice(0, -'bundle.oh'.length)}${file}`;
       }
     } else {

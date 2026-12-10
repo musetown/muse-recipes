@@ -2,6 +2,7 @@ import { clientIp } from '../../api/src/catalog/client-ip';
 import { buildManifest } from '@muse-recipes/template-spec/archive';
 import { Feedback } from '../../api/src/product/feedback';
 import { Delivery } from '../../api/src/product/delivery';
+import { withThumbnails } from '../../api/src/product/thumbnails';
 import { runtimeSigningKey } from '@muse-recipes/auth/runtime';
 import { getSkill, checkSkillUpdates } from '@muse-recipes/api/skill';
 import { Engagement } from '@muse-recipes/api/engagement';
@@ -355,16 +356,26 @@ export function createMcpHandler(deps: Deps) {
             case 'upload_template':
             case 'update_template':
             case 'submit_template':
-            case 'my_templates':
+            case 'my_templates': {
               if (!principal) throw new AuthError('missing_token');
               if (!deps.products) throw new Error('Product service missing');
+              const owner = principal,
+                products = deps.products;
               value =
                 tool === 'my_templates'
-                  ? await deps.products.myTemplates(principal)
+                  ? await withThumbnails(
+                      deps.catalog,
+                      await deps.products.myTemplates(principal),
+                      (slug, version) =>
+                        deps.delivery
+                          ? deps.delivery.inspect(owner, slug, version, false)
+                          : products.inspect(owner, slug, version, false),
+                    )
                   : tool === 'submit_template'
                     ? await deps.products.submit(principal, args)
                     : await deps.products.upload(principal, args, tool === 'update_template');
               break;
+            }
             case 'check_for_updates':
               await harvestUpdates(deps.catalog.store, clientIp(event), principal?.sub, args);
               value = await deps.catalog.updates(args);
