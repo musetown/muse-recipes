@@ -208,7 +208,7 @@ describe('contribution and honest discovery', () => {
     expect(html).not.toMatch(
       /class="recipe-card"|class="template-carousel"|Apartment Gym|\d+ downloads/,
     );
-    expect(html).toContain('Find amazing Space templates shared by the community.');
+    expect(html).toContain('Find Space templates for Muse');
     expect(html).not.toMatch(
       /collection-empty|Your Space could be|Be one of the first|The collection starts with us/,
     );
