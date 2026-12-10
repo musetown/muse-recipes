@@ -1,4 +1,5 @@
 import { escape as e } from '../site/render';
+import { copyPrompt } from './copy';
 import {
   describedVersion,
   manageTemplate,
@@ -188,14 +189,20 @@ function accountPage(account: Account) {
       : account.user.role === 'reviewer'
         ? '<a href="/review">Review queue</a>'
         : '';
-  content!.innerHTML = `<div class="account-intro"><div><h2>${e(account.user.name)}</h2><p>${e(account.user.email)}</p></div><p class="account-links">${role}<a href="/api/auth/logout" id="logout">Sign out</a></p></div>${submissionsList(account.templates)}<section class="account-data"><h2>Manage account</h2><details class="delete-account"><summary>Delete account</summary><p>Your account is deactivated immediately. Personal data is erased after a 30-day grace period. Published templates become “Former creator”; those with fewer than 10 installs and no ratings are unpublished. Your ratings are removed and totals recalculated.</p><label for="delete-confirm">Type DELETE to confirm</label><input id="delete-confirm" autocomplete="off" />${button('Delete my account', 'delete', true)}</details></section>`;
-  if (account.user.username) {
-    const identity = content!.querySelector('.account-intro > div')!;
-    identity.insertAdjacentHTML(
-      'beforeend',
-      `<p><a href="/@${encodeURIComponent(account.user.username)}">@${e(account.user.username)}</a></p>`,
-    );
-  }
+  // Who is signed in goes under the page title, so the submissions start high on the page.
+  const lede = root!.querySelector<HTMLElement>('.page-heading p');
+  if (lede)
+    lede.innerHTML = `<span class="account-identity">${[
+      e(account.user.name),
+      e(account.user.email),
+      account.user.username
+        ? `<a href="/@${encodeURIComponent(account.user.username)}">@${e(account.user.username)}</a>`
+        : '',
+    ]
+      .filter(Boolean)
+      .map((part) => `<span>${part}</span>`)
+      .join('')}</span>`;
+  content!.innerHTML = `${submissionsList(account.templates)}<section class="account-data"><h2>Manage account</h2><details class="delete-account"><summary>Delete account</summary><p>Your account is deactivated immediately. Personal data is erased after a 30-day grace period. Published templates become “Former creator”; those with fewer than 10 installs and no ratings are unpublished. Your ratings are removed and totals recalculated.</p><label for="delete-confirm">Type DELETE to confirm</label><input id="delete-confirm" autocomplete="off" />${button('Delete my account', 'delete', true)}</details></section><p class="account-links">${role}<a href="/api/auth/logout" id="logout">Sign out</a></p>`;
   act('delete', async () => {
     const confirm = (document.getElementById('delete-confirm') as HTMLInputElement).value;
     if (confirm !== 'DELETE') throw new Error('Type DELETE to confirm.');
@@ -237,15 +244,21 @@ async function managePage(account: Account, slug: string) {
         status.textContent = 'Copy unavailable. Select the link and copy it manually.';
       }
     });
-    t.versions.forEach((v, j) => {
-      act(`submit-${j}`, async () => {
-        const result = await api<{ message?: string }>('/api/my/templates/submit', {
-          template_id: t.slug,
-          version: v.version,
-        });
-        await start();
-        say(result.message ?? 'Submitted.');
+    // Every action is a prompt for Muse: open its dialog, copy from it, close it.
+    for (const opener of content!.querySelectorAll<HTMLElement>('[data-dialog]'))
+      opener.addEventListener('click', () =>
+        (document.getElementById(opener.dataset.dialog!) as HTMLDialogElement | null)?.showModal(),
+      );
+    for (const box of content!.querySelectorAll<HTMLDialogElement>('dialog')) {
+      box.querySelector('[data-close]')?.addEventListener('click', () => box.close());
+      // A click on the backdrop lands on the dialog itself, not on its contents.
+      box.addEventListener('click', (event) => {
+        if (event.target === box) box.close();
       });
+      for (const copy of box.querySelectorAll<HTMLButtonElement>('[data-copy]'))
+        copy.addEventListener('click', () => void copyPrompt(copy));
+    }
+    t.versions.forEach((v, j) => {
       act(`inspect-${j}`, async () => {
         showInspection(
           v.version === detail?.version
