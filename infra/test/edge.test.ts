@@ -258,10 +258,15 @@ describe('Edge', () => {
   });
 
   describe('response headers', () => {
-    it('scopes the OAuth challenge policy to MCP and preserves page/API policies', () => {
+    it('adds OAuth discovery on every Function URL route, preserving page/API/thumbnail policies', () => {
       expect(behaviour(undefined).ResponseHeadersPolicyId).toEqual({ Ref: site.id });
-      expect(behaviour('/mcp').ResponseHeadersPolicyId).toEqual({ Ref: mcp.id });
-      for (const pattern of ['/api/*', '/.well-known/oauth-*', '/assets/*']) {
+      for (const pattern of ['/mcp', '/delivery/*', '/assets/*'])
+        expect(behaviour(pattern).ResponseHeadersPolicyId).toEqual({ Ref: mcp.id });
+      for (const pattern of [
+        '/api/*',
+        '/.well-known/oauth-*',
+        '/assets/templates/*/assets/screenshots/thumbs/*-400.webp',
+      ]) {
         expect(behaviour(pattern).ResponseHeadersPolicyId).toEqual({ Ref: locked.id });
       }
     });
