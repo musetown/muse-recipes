@@ -55,6 +55,7 @@ export function defineStacks(app: App): MuseRecipesStacks {
     crossRegionReferences: true,
     synthesizer: synthesizer(),
     certificate: certificate.certificate,
+    adminCertificate: certificate.adminCertificate,
     hostedZone: certificate.hostedZone,
     legacyHostedZone: certificate.legacyHostedZone,
     alertEmail,

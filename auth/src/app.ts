@@ -15,6 +15,7 @@ import {
   token,
 } from './routes/oauth';
 import { googleCallback, login, logout, refresh, session } from './routes/web';
+import { adminCallback, adminGrant, adminLogin } from './routes/admin';
 
 type Route = (deps: AuthDeps, request: AuthRequest) => AuthResponse | Promise<AuthResponse>;
 
@@ -30,6 +31,9 @@ const ROUTES: Readonly<Record<string, Route>> = {
   [`GET ${PATHS.session}`]: session,
   [`POST ${PATHS.refresh}`]: refresh,
   [`POST ${PATHS.logout}`]: logout,
+  [`GET ${PATHS.adminLogin}`]: adminLogin,
+  [`GET ${PATHS.adminGrant}`]: adminGrant,
+  [`GET ${PATHS.adminCallback}`]: adminCallback,
 
   [`GET ${PATHS.serverMetadata}`]: serverMetadata,
   // A client that was not pointed at a resource's own document asks at the

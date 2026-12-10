@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { only, resourcesOf, synthesize } from './app';
+import { distributionFor, resourcesOf, synthesize } from './app';
 
 const { main } = synthesize();
 
@@ -28,7 +28,7 @@ interface DistributionConfig {
   [key: string]: unknown;
 }
 
-const config = only(main, 'AWS::CloudFront::Distribution').Properties
+const config = distributionFor(main, 'ohhana.ai').Properties
   .DistributionConfig as DistributionConfig;
 const behaviours = [...config.CacheBehaviors, config.DefaultCacheBehavior];
 const behaviour = (pattern: string | undefined): Behaviour => {
@@ -318,9 +318,10 @@ describe('Edge', () => {
   });
 
   describe('DNS', () => {
-    const records = Object.values(resourcesOf(main, 'AWS::Route53::RecordSet')).map(
-      (r) => r.Properties,
-    );
+    // The admin console's two records are in admin-edge.test.ts.
+    const records = Object.values(resourcesOf(main, 'AWS::Route53::RecordSet'))
+      .map((r) => r.Properties)
+      .filter((r) => r.Name !== 'admin.ohhana.ai.');
 
     it('points the apex and www at the distribution, IPv4 and IPv6', () => {
       expect(records.map((r) => `${String(r.Name)} ${String(r.Type)}`).sort()).toEqual([
@@ -333,7 +334,9 @@ describe('Edge', () => {
         'www.ohhana.ai. A',
         'www.ohhana.ai. AAAA',
       ]);
-      const distributionId = Object.keys(resourcesOf(main, 'AWS::CloudFront::Distribution'))[0];
+      const distributionId = Object.entries(
+        resourcesOf(main, 'AWS::CloudFront::Distribution'),
+      ).find(([, d]) => d.Properties === distributionFor(main, 'ohhana.ai').Properties)![0];
       for (const record of records) {
         expect(record.AliasTarget).toMatchObject({
           DNSName: { 'Fn::GetAtt': [distributionId, 'DomainName'] },

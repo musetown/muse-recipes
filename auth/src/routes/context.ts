@@ -85,6 +85,11 @@ export const transactionCookie = (value: string): string =>
   serializeCookie({ ...TRANSACTION, value, maxAge: TTL.signIn });
 export const clearTransactionCookie = (): string => expireCookie(TRANSACTION);
 
+const ADMIN_STATE = { name: COOKIES.adminState, path: '/', sameSite: 'Lax' } as const;
+export const adminStateCookie = (value: string): string =>
+  serializeCookie({ ...ADMIN_STATE, value, maxAge: TTL.signIn });
+export const clearAdminStateCookie = (): string => expireCookie(ADMIN_STATE);
+
 export const consentCookie = (value: string): string =>
   serializeCookie({ ...CONSENT, value, maxAge: TTL.signIn });
 export const clearConsentCookie = (): string => expireCookie(CONSENT);

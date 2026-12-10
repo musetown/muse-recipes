@@ -15,6 +15,8 @@ export const JWT_TYPES = {
   delivery: 'mr-delivery+jwt',
   transaction: 'mr-tx+jwt',
   consent: 'mr-consent+jwt',
+  adminState: 'mr-admin-state+jwt',
+  adminGrant: 'mr-admin-grant+jwt',
 } as const;
 export type JwtType = (typeof JWT_TYPES)[keyof typeof JWT_TYPES];
 

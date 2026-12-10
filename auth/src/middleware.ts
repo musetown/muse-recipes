@@ -1,4 +1,4 @@
-import { COOKIES, type Role, type Scope } from './config';
+import { COOKIES, isTrustedOrigin, type Role, type Scope } from './config';
 import { AuthError, bearerToken, type Guard, requireRole, requireScope } from './guard';
 import { parseCookies } from './lib/cookies';
 
@@ -8,7 +8,7 @@ export interface ApiAuthRequest {
   cookies?: string[];
 }
 
-/** Cookie writes require an exact Origin; Bearer requests never fall back to cookies. */
+/** Cookie writes require an exact Origin (the site's or the admin console's); Bearer requests never fall back to cookies. */
 export async function authorizeApi(
   guard: Guard,
   issuer: string,
@@ -27,7 +27,7 @@ export async function authorizeApi(
   if (
     !bearer &&
     !['GET', 'HEAD', 'OPTIONS'].includes(request.method.toUpperCase()) &&
-    headers.origin !== issuer
+    !isTrustedOrigin(headers.origin, issuer)
   ) {
     throw new AuthError('invalid_token');
   }

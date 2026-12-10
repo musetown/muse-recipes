@@ -18,7 +18,8 @@ import { ENV, PARAMETERS, TABLE_PARTITIONS } from '@muse-recipes/auth/config';
 import { Auth, GOOGLE_REDIRECT_URI, SIGN_IN_URL } from './auth';
 import { Backend, nodeFunction } from './backend';
 import { BudgetAlerts } from './budget-alerts';
-import { PROJECT_TAG, SITE_URL } from './config';
+import { ADMIN_URL, PROJECT_TAG, SITE_URL } from './config';
+import { AdminEdge } from './admin-edge';
 import { Database } from './database';
 import { Edge } from './edge';
 import { Storage } from './storage';
@@ -28,6 +29,8 @@ import { Thumbnails } from './thumbnails';
 export interface MuseRecipesProdStackProps extends StackProps {
   /** The us-east-1 certificate for the apex and `www`, from `CertificateStack`. */
   readonly certificate: acm.ICertificate;
+  /** The us-east-1 certificate for `admin.ohhana.ai`, from `CertificateStack`. */
+  readonly adminCertificate: acm.ICertificate;
   /** The verified `ohhana.ai` hosted zone, from `CertificateStack`. */
   readonly hostedZone: route53.IHostedZone;
   readonly legacyHostedZone: route53.IHostedZone;
@@ -221,6 +224,21 @@ export class MuseRecipesProdStack extends Stack {
       mcpUrl: backend.mcpUrl,
     });
     this.distribution = edge.distribution;
+    new AdminEdge(this, 'AdminEdge', {
+      certificate: props.adminCertificate,
+      hostedZone: props.hostedZone,
+      siteBucket: storage.siteBucket,
+      bucketAccess: edge.bucketAccess,
+      httpApi: backend.httpApi,
+      mcpUrl: backend.mcpUrl,
+    });
+    // The admin console counts and searches users: one bounded read of the table.
+    backend.apiFunction.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['dynamodb:Scan'],
+        resources: [database.table.tableArn],
+      }),
+    );
     new GithubDeploy(this, 'GithubDeploy', storage.siteBucket, edge.distribution);
 
     const alarms = new Alarms(this, 'Alarms', {
@@ -254,6 +272,7 @@ export class MuseRecipesProdStack extends Stack {
       new CfnOutput(this, name, { value, description });
 
     output('SiteUrl', SITE_URL, 'The site.');
+    output('AdminUrl', ADMIN_URL, 'The admin console. Admin role only.');
     output(
       'DistributionId',
       edge.distribution.distributionId,

@@ -7,6 +7,14 @@ export const PROJECT_TAG: CostAllocationTag = { key: 'project', value: 'muse-rec
 export const DOMAIN_NAME = 'ohhana.ai';
 export const WWW_DOMAIN_NAME = `www.${DOMAIN_NAME}`;
 export const SITE_URL = `https://${DOMAIN_NAME}`;
+/**
+ * The admin console: its own host, distribution and certificate. Must equal
+ * `adminOrigin(SITE_URL)` in `auth/src/config.ts`; a test holds the two together.
+ */
+export const ADMIN_DOMAIN_NAME = `admin.${DOMAIN_NAME}`;
+export const ADMIN_URL = `https://${ADMIN_DOMAIN_NAME}`;
+/** The console's one page in the site bucket; every console URL serves it. */
+export const ADMIN_PAGE = '/admin-console.html';
 /** Retained aliases and DNS records keep existing links working after cutover. */
 export const LEGACY_DOMAIN_NAME = 'muse-recipes.com';
 export const REDIRECT_DOMAIN_NAMES = [

@@ -95,7 +95,16 @@ describe('Google auth infrastructure', () => {
           isAuth,
         );
       }
-      expect(JSON.stringify(statements)).not.toMatch(/dynamodb:(Scan|BatchWriteItem)|s3:\*|ssm:\*/);
+      expect(JSON.stringify(statements)).not.toMatch(/dynamodb:BatchWriteItem|s3:\*|ssm:\*/);
+      // Only the API function may read the whole table, for the admin console's
+      // counts and user search; it is a read, on the table alone.
+      const isApi = String(f.Properties.FunctionName).endsWith('prod-api');
+      const scans = statements.filter((s) => JSON.stringify(s.Action).includes('dynamodb:Scan'));
+      expect(scans).toHaveLength(isApi ? 1 : 0);
+      for (const scan of scans) {
+        expect(scan.Action).toEqual(['dynamodb:GetItem', 'dynamodb:Scan']);
+        expect(JSON.stringify(scan.Resource)).not.toContain('/index/');
+      }
       for (const statement of statements) expect(statement.Resource).not.toBe('*');
       const writes = statements.find((s) => JSON.stringify(s.Action).includes('dynamodb:PutItem'));
       if (isThumbnail) {

@@ -4,6 +4,7 @@ import {
   GetCommand,
   PutCommand,
   QueryCommand,
+  ScanCommand,
   TransactWriteCommand,
   UpdateCommand,
   type DynamoDBDocumentClient,
@@ -124,6 +125,18 @@ export function database() {
         return {
           Items: structuredClone(
             [...items.values()].filter((row) => row[index ? `${index}PK` : 'PK'] === value),
+          ),
+        };
+      }
+      if (command instanceof ScanCommand) {
+        const values = Object.entries(command.input.ExpressionAttributeValues ?? {});
+        return {
+          Items: structuredClone(
+            [...items.values()].filter((row) =>
+              values.some(([name, value]) =>
+                name.startsWith(':k') ? row.SK === value : row.SK.startsWith(String(value)),
+              ),
+            ),
           ),
         };
       }

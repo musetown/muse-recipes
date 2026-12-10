@@ -31,7 +31,27 @@ export const PATHS = {
   resourceMetadata: '/.well-known/oauth-protected-resource',
   /** The static page that asks the user to allow an MCP client, and shows sign-in errors. */
   connectPage: '/connect.html',
+  /** Admin console sign-in, on the admin host: remembers a state and goes to `adminGrant`. */
+  adminLogin: `${AUTH_PATH_PREFIX}/admin/login`,
+  /** On the site's own host: turns an admin's web session into a one-minute grant. */
+  adminGrant: `${AUTH_PATH_PREFIX}/admin/grant`,
+  /** On the admin host: trades the grant for that host's own session cookies. */
+  adminCallback: `${AUTH_PATH_PREFIX}/admin/callback`,
 } as const;
+
+/**
+ * The admin console's origin, `https://admin.ohhana.ai`. Session cookies are
+ * host-only, so the console has its own, obtained from the site's sign-in
+ * through `adminLogin` → `adminGrant` → `adminCallback`.
+ */
+export function adminOrigin(issuer: string): string {
+  return issuer.replace('://', '://admin.');
+}
+
+/** Origins whose pages may make cookie-authenticated writes: the site and the admin console. */
+export function isTrustedOrigin(origin: string | undefined, issuer: string): boolean {
+  return origin !== undefined && (origin === issuer || origin === adminOrigin(issuer));
+}
 
 /** CloudFront path pattern that reaches both metadata documents and nothing else. */
 export const WELL_KNOWN_PATH_PATTERN = '/.well-known/oauth-*';
@@ -76,6 +96,8 @@ export const TTL = {
   signIn: 10 * 60,
   /** A registered client that never completes a sign-in is deleted after this long. */
   unusedClient: 30 * 24 * 60 * 60,
+  /** From the site's grant redirect to the admin host's callback: one redirect. */
+  adminGrant: 60,
   /** How long a Lambda keeps a secret it read from Parameter Store before reading it again. */
   secretCache: 5 * 60,
 } as const;
@@ -94,6 +116,8 @@ export const COOKIES = {
   transaction: '__Host-mr_tx',
   /** The MCP client request waiting for the user's answer. SameSite=Strict. */
   consent: '__Secure-mr_consent',
+  /** State of the admin console's sign-in hand-off. SameSite=Lax, set on the admin host. */
+  adminState: '__Host-mr_adm',
 } as const;
 
 /**

@@ -7,7 +7,13 @@ import {
   aws_route53 as route53,
 } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
-import { DOMAIN_NAME, LEGACY_DOMAIN_NAME, PROJECT_TAG, REDIRECT_DOMAIN_NAMES } from './config';
+import {
+  ADMIN_DOMAIN_NAME,
+  DOMAIN_NAME,
+  LEGACY_DOMAIN_NAME,
+  PROJECT_TAG,
+  REDIRECT_DOMAIN_NAMES,
+} from './config';
 
 /**
  * The TLS certificate for the distribution (DESIGN.md §3.4). CloudFront only
@@ -19,6 +25,8 @@ import { DOMAIN_NAME, LEGACY_DOMAIN_NAME, PROJECT_TAG, REDIRECT_DOMAIN_NAMES } f
  */
 export class CertificateStack extends Stack {
   readonly certificate: acm.ICertificate;
+  /** For the admin console's own distribution. */
+  readonly adminCertificate: acm.ICertificate;
   /** The existing zone. Not created or changed here, except for the validation record. */
   readonly hostedZone: route53.IHostedZone;
   readonly legacyHostedZone: route53.IHostedZone;
@@ -66,6 +74,12 @@ export class CertificateStack extends Stack {
         [LEGACY_DOMAIN_NAME]: this.legacyHostedZone,
         [`www.${LEGACY_DOMAIN_NAME}`]: this.legacyHostedZone,
       }),
+    });
+    // A certificate of its own: adding a name to the one above would replace
+    // a certificate that is attached to the live distribution.
+    this.adminCertificate = new acm.Certificate(this, 'AdminCertificate', {
+      domainName: ADMIN_DOMAIN_NAME,
+      validation: acm.CertificateValidation.fromDns(this.hostedZone),
     });
   }
 }
