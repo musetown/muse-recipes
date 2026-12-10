@@ -1,6 +1,13 @@
 {
-  "latest": "2.0.5",
+  "latest": "2.0.6",
   "releases": [
+    {
+      "version": "2.0.6",
+      "sha256": "a784a7a72b04a910aa34b8b60981cbe1daa3deff34e93b257b4a7eb6400935bf",
+      "released_at": "2026-12-10",
+      "supports_formats": ["1.0.0"],
+      "summary": "New: when something goes wrong with Ohhana, your Muse can offer to send a short report to the Ohhana team. It is sent only if you say yes, and it never includes personal data."
+    },
     {
       "version": "2.0.5",
       "sha256": "1031f1e70122860bebc49bf9ab20aef50ea6acc20148310b01f2f2380c8cd176",

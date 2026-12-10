@@ -36,6 +36,7 @@ describe('embedded skill examples', () => {
         'use_template',
         'my_installs',
         'check_for_updates',
+        'submit_feedback',
       ]),
     );
   });

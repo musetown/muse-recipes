@@ -251,6 +251,88 @@ async function adminReports() {
     }),
   );
 }
+async function adminFeedback() {
+  interface Entry {
+    feedback_id: string;
+    reporter_id: string;
+    user: { name: string; username: string | null };
+    type: string;
+    message: string;
+    context: Record<string, string>;
+    at: string;
+    status: string;
+    resolved_at: string | null;
+  }
+  const section = document.createElement('section');
+  section.className = 'detail-section';
+  section.innerHTML =
+    '<h2>Ohhana feedback</h2><p class="micro">Private bugs and feedback about Ohhana.</p>';
+  content!.append(section);
+  let cursor: string | null = null;
+  const seen = new Set<string>();
+  const load = async () => {
+    const page = await api<{ feedback: Entry[]; next_cursor: string | null }>(
+      `/api/admin/feedback${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`,
+    );
+    section.querySelector('[data-load-feedback]')?.remove();
+    for (const entry of page.feedback) {
+      if (seen.has(entry.feedback_id)) continue;
+      seen.add(entry.feedback_id);
+      const article = document.createElement('article');
+      article.className = 'template-row';
+      article.innerHTML = `<h3>${e(entry.type)} · ${e(entry.status)}</h3><p class="micro">${e(entry.user.username ? `@${entry.user.username}` : entry.user.name)} · ${e(entry.at)}</p><p>${e(entry.message)}</p>${Object.entries(
+        entry.context,
+      )
+        .map(([key, value]) => `<p class="micro">${e(key)}: ${e(value)}</p>`)
+        .join(
+          '',
+        )}${entry.resolved_at ? `<p class="micro">Resolved ${e(entry.resolved_at)}</p>` : ''}`;
+      if (entry.status === 'open') {
+        const resolve = document.createElement('button');
+        resolve.type = 'button';
+        resolve.className = 'button secondary';
+        resolve.textContent = 'Resolve feedback';
+        listen(resolve, 'click', async () => {
+          resolve.disabled = true;
+          try {
+            await api('/api/admin/feedback/resolve', {
+              feedback_id: entry.feedback_id,
+              reporter_id: entry.reporter_id,
+            });
+            article.querySelector('h3')!.textContent = `${entry.type} · resolved`;
+            resolve.remove();
+            say('Feedback resolved.');
+          } catch (error) {
+            say(error instanceof Error ? error.message : 'Could not resolve feedback.');
+            resolve.disabled = false;
+          }
+        });
+        article.append(resolve);
+      }
+      section.append(article);
+    }
+    cursor = page.next_cursor;
+    if (!seen.size && !cursor) section.insertAdjacentHTML('beforeend', '<p>No feedback yet.</p>');
+    if (cursor) {
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'button secondary';
+      more.dataset.loadFeedback = '';
+      more.textContent = 'Load more feedback';
+      listen(more, 'click', async () => {
+        more.disabled = true;
+        try {
+          await load();
+        } catch (error) {
+          say(error instanceof Error ? error.message : 'Could not load feedback.');
+          more.disabled = false;
+        }
+      });
+      section.append(more);
+    }
+  };
+  await load();
+}
 const labels: Record<string, string> = {
   coherent: 'The template is coherent and useful',
   starts_empty: 'The Space starts empty, with no personal data',
@@ -280,6 +362,7 @@ async function reviewPage() {
   );
   if (root!.dataset.product === 'admin') {
     await adminReports();
+    await adminFeedback();
     await publishedTemplates();
   }
 }
