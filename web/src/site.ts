@@ -22,12 +22,6 @@ if (search && grid) {
     });
     for (const element of elements) element.hidden = true;
     for (const card of selected) elements[cards.indexOf(card)]!.hidden = false;
-    const shelves = document.getElementById('discovery-shelves');
-    if (shelves) {
-      const searching = !!search.value.trim();
-      shelves.hidden = searching;
-      document.getElementById('search-results')!.hidden = !searching;
-    }
     const count = document.getElementById('result-count');
     if (count)
       count.textContent = `${selected.length} ${selected.length === 1 ? 'template' : 'templates'}`;

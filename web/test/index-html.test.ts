@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fixture } from '../site/catalog';
-import { escape, onboarding, renderPage, routes } from '../site/render';
+import { escape, MARQUEE_MIN, onboarding, renderPage, routes } from '../site/render';
 import { contributePrompt } from '../site/contribute';
 
 const snapshot = fixture();
@@ -135,16 +135,20 @@ describe('static public pages', () => {
 });
 
 describe('M4B community marketplace', () => {
-  it('offers discovery shelves on home and the full catalog on browse, with one search and no filters', () => {
+  it('sells finding templates, then creating one, on home; search and the full catalog live on browse', () => {
     const home = renderPage('/', snapshot);
     const browse = renderPage('/browse', snapshot);
+    expect(browse.match(/type="search"/g)).toHaveLength(1);
+    expect(home).not.toContain('type="search"');
     for (const html of [home, browse]) {
-      expect(html.match(/type="search"/g)).toHaveLength(1);
       expect(html).not.toMatch(/<form|<select|data-category=/);
       expect(html).toContain(`/recipe/${snapshot.entries[0]!.recipe.slug}`);
     }
-    expect(home).toContain('data-carousel');
-    expect(home).toContain(contributePrompt);
+    expect(home).toContain('Find Space templates for Muse, built by the community.');
+    expect(home).toContain('<a class="button secondary" href="/browse">Browse more templates</a>');
+    expect(home).toContain('<a class="button" href="/upload">Get started</a>');
+    expect(home.indexOf('Browse more templates')).toBeLessThan(home.indexOf('Get started'));
+    expect(home).not.toContain(contributePrompt);
     expect(browse).toContain('All templates');
     expect(home).toContain('/account');
     expect(home).toContain('class="card-link"');
@@ -180,18 +184,18 @@ describe('M4B community marketplace', () => {
 });
 
 describe('contribution and honest discovery', () => {
-  it('puts the short share prompt on home and Contribute, without a Google sign-in hero', () => {
+  it('puts the short share prompt on Contribute (not home), without a Google sign-in hero', () => {
     expect(contributePrompt).toBe(
       'Share my best Muse Space as a template on Ohhana. Fetch https://ohhana.ai/skill and follow it — it covers connecting the Ohhana MCP, templating my Space, and submitting it for review.',
     );
     expect(contributePrompt).not.toContain('\n');
-    for (const path of ['/', '/upload']) {
-      const html = renderPage(path, snapshot);
-      expect(html).toContain(`data-prompt="${escape(contributePrompt)}"`);
-      expect(html).toContain(`<pre id="contribute-prompt" tabindex="0"`);
-      expect(html).toContain('data-copy="contribute-prompt"');
-      expect(html).not.toMatch(/Continue with Google|Sign in|Log in/);
-    }
+    const upload = renderPage('/upload', snapshot);
+    expect(upload).toContain(`data-prompt="${escape(contributePrompt)}"`);
+    expect(upload).toContain(`<pre id="contribute-prompt" tabindex="0"`);
+    expect(upload).toContain('data-copy="contribute-prompt"');
+    expect(renderPage('/', snapshot)).not.toContain('data-copy="contribute-prompt"');
+    for (const path of ['/', '/upload'])
+      expect(renderPage(path, snapshot)).not.toMatch(/Continue with Google|Sign in|Log in/);
   });
   it('makes the prompt the only path on Contribute: no manual upload, no account workspace', () => {
     const contribution = renderPage('/upload', snapshot);
@@ -200,35 +204,41 @@ describe('contribution and honest discovery', () => {
       /manual-upload|Already have a template file|data-product=|product-content|claim-username|Choose your username|\.mrec/i,
     );
   });
-  it('renders an empty live catalog without preview seeds, phantom shelves or invented activity', () => {
+  it('renders an empty live catalog honestly: no cards, no motion, no browse-more, a way to share the first', () => {
     const html = renderPage('/', { source: 'api', entries: [] });
-    expect(html).toContain('No published templates yet');
+    expect(html).toContain('No templates published yet.');
+    expect(html).toContain('<a href="/upload">Share the first one</a>');
     expect(html).not.toMatch(
-      /class="recipe-card"|class="template-carousel"|Apartment Gym|\d+ downloads/,
+      /class="recipe-card"|class="showcase-track"|data-marquee|Browse more templates|Apartment Gym|\d+ downloads/,
     );
-    expect(html).toContain('Find Space templates for Muse');
-    expect(html).not.toMatch(
-      /collection-empty|Your Space could be|Be one of the first|The collection starts with us/,
-    );
+    expect(html).toContain('Find Space templates for Muse, built by the community.');
+    expect(html).toContain('href="/upload">Get started</a>');
   });
-  it('adds shelves only when published catalog data supports them', () => {
-    const data = structuredClone(snapshot);
-    data.source = 'api';
-    expect(renderPage('/', data)).not.toContain('id="popular-templates"');
-    data.entries = Array.from({ length: 6 }, (_, i) => {
-      const entry = structuredClone(snapshot.entries[0]!);
-      entry.recipe.slug = `test-only-${i}`;
-      entry.recipe.category = i % 2 ? 'fitness' : 'productivity';
-      entry.recipe.installs = i;
-      entry.ranks.newest = 5 - i;
-      return entry;
-    });
-    const html = renderPage('/', data);
-    expect(html).toContain('id="popular-templates"');
-    expect(html).toContain('id="category-fitness"');
-    expect(html).toContain('id="category-productivity"');
-    expect(html.indexOf('href="/recipe/test-only-5"')).toBeLessThan(
-      html.indexOf('href="/recipe/test-only-0"'),
+  it('moves the showcase only when there are enough real templates, never padding or repeating in markup', () => {
+    const make = (n: number) => {
+      const data = structuredClone(snapshot);
+      data.source = 'api';
+      data.entries = Array.from({ length: n }, (_, i) => {
+        const entry = structuredClone(snapshot.entries[0]!);
+        entry.recipe.slug = `test-only-${i}`;
+        entry.ranks.popular = n - 1 - i;
+        return entry;
+      });
+      return renderPage('/', data);
+    };
+    for (const n of [1, MARQUEE_MIN - 1]) {
+      const html = make(n);
+      expect(html.match(/class="recipe-card"/g)).toHaveLength(n);
+      expect(html).not.toMatch(/data-marquee/);
+      expect(html).toContain('showcase-few');
+    }
+    const many = make(20);
+    expect(many).toContain('data-marquee');
+    expect(many).toContain('data-marquee-toggle');
+    expect(many.match(/class="recipe-card"/g)).toHaveLength(12);
+    expect(many.indexOf('href="/recipe/test-only-19"')).toBeLessThan(
+      many.indexOf('href="/recipe/test-only-18"'),
     );
+    expect(many).not.toContain('href="/recipe/test-only-0"');
   });
 });
