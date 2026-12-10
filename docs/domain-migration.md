@@ -1,6 +1,6 @@
 # Ohhana domain migration — Dec 10 launch
 
-Implementation is on `codex/ohhana-domain-migration`. **Do not merge or deploy production infrastructure until conductor audit.** Main pushes trigger production deployment. No production resources, secrets, Google settings  were changed by this task.
+Implementation is on `codex/ohhana-domain-migration`. **Do not merge or deploy production infrastructure until conductor audit.** Main pushes trigger production deployment. The conductor authorized merge and production deployment after PR #13. Secrets remain unchanged.
 
 ## Verified AWS inventory
 
@@ -20,9 +20,9 @@ Registrar nameservers match the new zone: `ns-162.awsdns-20.com`, `ns-832.awsdns
 
 ## Launch blockers and owners
 
-- **Conductor:** audit and authorize the production cutover before merging; merge triggers deployment. Set repository variable `OHHANA_HOSTED_ZONE_ID=Z08194902QM16KUJGDA44` first. The workflow fails before deployment if it is absent.
+- **Conductor audit — approved:** merge/deployment authorized after PR #13. PR #13 is merged and integrated. Repository variable `OHHANA_HOSTED_ZONE_ID=Z08194902QM16KUJGDA44` is configured.
 - **Google OAuth — resolved by user:** the existing client now has the Ohhana redirect URI and origin; consent app name is **Ohhana**. Retain the setup reference below for audit/rollback. The secret was not read. Live sign-in still needs post-cutover verification.
-- **Admin/report integration:** per the latest user instruction, takedowns use `/admin` and the in-site report flow only. No takedown mailbox, MX records or email setup are required. This branch's base has `/review` but no `/admin` or report submission API. The parallel M4D brief owns `/admin` and takedown actions; the conductor must integrate and verify the report flow before launch. Until that integration, public report copy states that reporting is unavailable rather than linking to a missing endpoint.
+- **Admin/report integration — resolved:** PR #13 supplies `/admin`, `/report` and takedown actions. The integrated migration preserves those routes and report links. No takedown mailbox, MX records or email setup are required.
 - **Conductor:** new TLS issuance, aliases, DNS, issuer switch, live Google/MCP sign-in and rollback verification await the authorized deployment. An Ohhana certificate has not yet been requested. CloudFormation will create the exact validation CNAMEs in the verified zones; their random labels cannot be known before issuance.
 
 ## Google Console steps (before cutover)

@@ -16,10 +16,18 @@ describe('static public pages', () => {
       const title = /<title>(.*?)<\/title>/.exec(html)?.[1];
       expect(html).toContain(`property="og:title" content="${title}"`);
       expect(html).toContain('property="og:description"');
+      expect(title).toBe('Ohhana - Muse Spaces built by the community');
+      expect(html).toContain(
+        'property="og:site_name" content="Ohhana - Muse Spaces built by the community"',
+      );
+      expect(html).not.toContain('Muse Recipes');
+      expect(html).toContain('Community driven project, not affiliated with Meta.');
       expect(html).toContain('name="robots" content="noindex"');
-      expect(html).not.toContain('og:image');
-      expect(html).not.toMatch(/<img\b|<style\b|\sstyle="|\son\w+="/);
-      expect(html).not.toMatch(/(?:src|href)="(?:https?:)?\/\/(?!ohhana\.ai)/);
+      expect(html).toContain('property="og:image" content="https://ohhana.ai/brand/og-image.png"');
+      expect(html).not.toMatch(/<style\b|\sstyle="|\son\w+="/);
+      expect(html).not.toMatch(
+        /(?:src|href)="(?:https?:)?\/\/(?!(?:ohhana\.ai|policies\.google\.com|creativecommons\.org)\/)/,
+      );
       expect(html).toContain('rel="icon" href="/favicon.svg"');
       expect(html).not.toContain('mailto:takedown@');
     });
@@ -46,7 +54,7 @@ describe('static public pages', () => {
       downloads: 12,
     };
     const profile = renderPage(`/creator/${handle}`, data);
-    expect(profile).toContain('Example Creator · Muse Recipes');
+    expect(profile).toContain('<h1>Example Creator</h1>');
     expect(profile).toContain('Downloaded 12 times · Used 7 times');
     expect(profile).toContain(`/recipe/${r.slug}`);
     expect(profile).not.toContain('data-rating=');
@@ -68,6 +76,10 @@ describe('static public pages', () => {
       .map((line) => line.slice(2))
       .join('\n');
     expect(onboarding).toBe(exact);
+    expect(onboarding).toContain('Connect to Ohhana');
+    expect(onboarding).toContain('https://ohhana.ai/mcp');
+    expect(onboarding).toContain('https://ohhana.ai/skill/version.json');
+    expect(onboarding).toContain('Only uploading requires Google OAuth');
     expect(renderPage('/start', snapshot)).toContain(`data-prompt="${escape(exact)}"`);
   });
   it('renders all fixture slots, spec content and verification checks without JavaScript', () => {
@@ -174,8 +186,9 @@ describe('M4B community marketplace', () => {
   });
 });
 
-describe('M4C contribution and honest discovery', () => {
+describe('contribution and honest discovery', () => {
   it('puts a brief public Muse prompt on home and Contribute, without a Google sign-in hero', () => {
+    expect(contributePrompt).toBe('Share my best Muse Space as a template on ohhana.ai');
     expect(contributePrompt).not.toContain('\n');
     expect(contributePrompt.length).toBeLessThan(90);
     for (const path of ['/', '/upload']) {
@@ -195,7 +208,10 @@ describe('M4C contribution and honest discovery', () => {
     expect(html).not.toMatch(
       /class="recipe-card"|class="template-carousel"|Apartment Gym|\d+ downloads/,
     );
-    expect(html).toContain('Be one of the first to contribute');
+    expect(html).toContain('Find amazing Space templates shared by the community.');
+    expect(html).not.toMatch(
+      /collection-empty|Your Space could be|Be one of the first|The collection starts with us/,
+    );
   });
   it('adds shelves only when published catalog data supports them', () => {
     const data = structuredClone(snapshot);

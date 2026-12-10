@@ -174,7 +174,7 @@ export function createMcpHandler(deps: Deps) {
             throw new RpcError(-32602, 'Invalid clientInfo.');
           return result({
             protocolVersion: PROTOCOL,
-            serverInfo: { name: 'muse-recipes', version: '0.6.0' },
+            serverInfo: { name: 'muse-recipes', title: 'Ohhana', version: '0.6.0' },
             capabilities: { tools: { listChanged: false } },
             instructions:
               'Browse templates, upload validated drafts and submit them for human review. Use MCP 2025-06-18; upgrade if unsupported. Sessions are stateless and not resumable.',
