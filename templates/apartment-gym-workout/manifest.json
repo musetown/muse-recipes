@@ -1132,18 +1132,18 @@
     "screenshots": [
       {
         "path": "assets/screenshots/01-home.png",
-        "sha256": "fab194b366c2bab3f122ba168bdb1b3c1093c18131d4c0672e0ec37c04359c95",
+        "sha256": "f768c500c05cb3804272233c2306dc0b45b82eade86f71e6db14f4a4a2691e28",
         "width": 1440,
         "height": 900,
-        "alt": "Home tab, titled Train: date line, dark featured session card, podcast card with its contents redacted, start of Your week.",
-        "caption": "Compare the date line, the dark featured card with its Start workout button and the podcast card's place. The podcast card's contents are covered by a labelled redaction block: they were the owner's own pick.",
+        "alt": "Home tab, titled Train: date line, dark featured session card, empty podcast card reading Add your podcast, Your week.",
+        "caption": "Compare the date line, the dark featured card with its Start workout button, the empty podcast card (Add your podcast) and the session cards in Your week.",
         "views": [
           "home"
         ]
       },
       {
         "path": "assets/screenshots/02-workouts.png",
-        "sha256": "aa578fa65e37002d915c61fcf6840e4df8bafe1448b64a8aa2888cf0be368138",
+        "sha256": "8ec91c9fd94a3ff6f666ddadad96cdc7dc8068ffe70d184cf169c51ab57c0f07",
         "width": 1440,
         "height": 900,
         "alt": "Workouts tab listing all five session cards.",
@@ -1165,7 +1165,7 @@
       },
       {
         "path": "assets/screenshots/04-player.png",
-        "sha256": "75035534965d8d067e76f4ffc7097dff46d373e57437a0d644305d683d987263",
+        "sha256": "e1b15eeb9aa837bb92b50fabf6a10d9c126dbf5a5af6949517ce8ec506540f22",
         "width": 1440,
         "height": 1700,
         "alt": "Player mid-session with set circles, rep steppers, the rest timer and the session timer.",
@@ -1176,7 +1176,7 @@
       },
       {
         "path": "assets/screenshots/05-exercise-detail.png",
-        "sha256": "689a85d93d70e5ff5ebc670e5a40b194f367cd60786e7280a2646bdf4d6184a5",
+        "sha256": "2df17330cbc7a8ff070af32fcae823c9678abb9d768043683b5601181621ac61",
         "width": 1440,
         "height": 1700,
         "alt": "Form guide for one exercise with the demo panel, prescription grid, Find it, setup steps and key cue.",
