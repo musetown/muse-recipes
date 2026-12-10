@@ -1,6 +1,7 @@
 import { thumbnailKeys } from '../../api/src/thumbnail/keys';
 import { productShell } from './product';
 import { legalPage } from './legal';
+import { promptBox } from './prompt';
 import { categories, type SearchCard } from '../src/browse';
 import type { Entry, Recipe, Snapshot } from './catalog';
 
@@ -97,7 +98,14 @@ function card(entry: Entry, preview: boolean) {
   return `<article class="recipe-card" data-card="${escape(JSON.stringify(searchCard(entry)))}"><a class="card-link" href="/recipe/${escape(r.slug)}" aria-label="Explore ${escape(r.title)}"><div class="card-visual">${visual(r)}</div><div class="card-body"><div class="card-heading"><h3>${escape(r.title)}</h3>${preview ? '<span class="pill">Preview</span>' : ''}</div></div></a><div class="card-meta">${author(r, true)}<div class="card-stats"><span><span class="star" aria-hidden="true">☆</span> ${escape(ratings(r))}</span><span>${escape(downloads(r))}</span></div></div></article>`;
 }
 function promptBlock(text: string, title: string, start = false) {
-  return `<section class="prompt-card" aria-labelledby="prompt-title"><div class="prompt-toolbar"><h2 id="prompt-title">${title}</h2><button type="button" data-copy="prompt">Copy prompt</button></div><p id="copy-status" class="copy-status" role="status" aria-live="polite">${start ? 'Paste this into a Muse chat to connect.' : 'Paste into Muse. It will ask a few questions and build your Space.'}</p><pre id="prompt" tabindex="0" data-prompt="${escape(text)}">${escape(text)}</pre><noscript><p>Select the prompt above and copy it manually.</p></noscript></section>`;
+  return promptBox({
+    id: 'prompt',
+    text,
+    title,
+    note: start
+      ? 'Paste this into a Muse chat to connect.'
+      : 'Paste into Muse. It will ask a few questions and build your Space.',
+  });
 }
 /** Cards that rotate on home: most used first, then newest. Never padded, never invented. */
 const SHOWCASE_LIMIT = 12;

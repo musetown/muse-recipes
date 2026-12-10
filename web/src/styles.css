@@ -615,31 +615,6 @@ summary {
   font-size: 11px;
   color: var(--muted);
 }
-.prompt-card {
-  border: 1px solid #dcdcdc;
-  border-radius: 6px;
-  overflow: hidden;
-}
-.prompt-toolbar {
-  display: flex;
-  gap: 15px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20px 22px 0;
-}
-.prompt-toolbar h2 {
-  font-size: 16px;
-}
-.prompt-toolbar button {
-  font-size: 12px;
-  white-space: nowrap;
-  min-height: 36px;
-}
-.copy-status {
-  margin: 12px 22px 18px;
-  font-size: 12px;
-  color: var(--muted);
-}
 pre {
   margin: 0;
   background: #fafafa;
@@ -754,9 +729,6 @@ pre {
   margin-top: 7px;
   color: var(--muted);
   font-size: 12px;
-}
-.start-page pre {
-  max-height: none;
 }
 .contribute-note {
   margin-top: 34px;
@@ -974,18 +946,6 @@ pre {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px 20px;
-  }
-  .prompt-toolbar {
-    padding: 16px 16px 0;
-  }
-  .prompt-toolbar h2 {
-    font-size: 14px;
-  }
-  .prompt-toolbar button {
-    padding-inline: 11px;
-  }
-  .copy-status {
-    margin-inline: 16px;
   }
   pre {
     padding: 16px;
@@ -1579,35 +1539,177 @@ h1 em {
   line-height: 1.6;
   text-wrap: pretty;
 }
-.contribution-prompt {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 16px;
-  padding: 20px 24px;
-  margin-top: 20px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: var(--surface);
+/* Prompt + copy (web/site/prompt.ts), one component sitewide. The words are
+   the hero: set in the reading face because they are a sentence said to Muse,
+   not code. Hairline frame, small ghost copy control, nothing wider than the
+   text column. */
+.prompt {
+  --prompt-line: #e2e2e2;
+  border: 1px solid var(--prompt-line);
+  border-radius: 12px;
+  background: #fff;
   text-align: left;
 }
-.contribution-prompt pre {
-  min-width: 0;
+.prompt .prompt-text {
   margin: 0;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 14px;
-  line-height: 1.6;
+  padding: 0;
+  border: 0;
+  background: none;
+  max-height: none;
+  overflow: visible;
+  font: inherit;
+  color: var(--ink);
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
-.contribution-prompt button {
-  align-self: flex-end;
+.prompt-short {
+  display: flow-root;
+  max-width: 40rem;
+  margin: 24px auto 0;
+  padding: 6px 6px 6px 20px;
+}
+.prompt-short .prompt-copy {
+  float: right;
+  margin-left: 12px;
+}
+.prompt-short .prompt-text {
+  padding: 7px 0 9px;
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: -0.005em;
+  text-wrap: pretty;
+}
+.prompt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 6px 6px 22px;
+  border-bottom: 1px solid var(--rule);
+}
+.prompt-head h2 {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.prompt-long .prompt-text {
+  padding: 20px 22px 24px;
+  font-size: 15px;
+  line-height: 1.7;
+  color: #262626;
+  text-wrap: pretty;
+  max-height: 26rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.start-page .prompt-long .prompt-text {
+  max-height: none;
+}
+/* Inside a page column (not a centred hero) the bar runs the column's width. */
+.start-page .prompt-short,
+.detail-section .prompt-short {
+  max-width: none;
+  margin: 0;
+}
+.prompt-copy {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 0 12px 0 10px;
+  gap: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease;
+}
+.prompt-copy:hover {
+  background: #f2f2f2;
+  color: var(--ink);
+}
+.prompt-copy:active {
+  background: #eaeaea;
+}
+.prompt-copy:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+.prompt-copy[data-state='copied'] {
+  color: var(--ink);
+}
+.prompt-copy-label {
+  min-width: 3.3em;
+  text-align: left;
+}
+.prompt-icon {
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.prompt-icon-check,
+.prompt-copy[data-state='copied'] .prompt-icon-copy {
+  display: none;
+}
+.prompt-copy[data-state='copied'] .prompt-icon-check {
+  display: block;
+  stroke-width: 1.7;
+}
+.prompt-hint {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+/* The button already shows "Copied"; the status line only speaks to screen
+   readers, except when copying fails and the reader must select by hand. */
+.copy-status:not([data-tone='error']) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
 }
-.contribute-hero .copy-status {
-  min-height: 20px;
-  margin: 8px 0 0;
-  font-size: 12px;
+.copy-status[data-tone='error'] {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #a3261b;
+}
+@supports selector(:has(*)) {
+  .prompt-text:focus-visible {
+    outline: none;
+  }
+  .prompt:has(.prompt-text:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
+  }
+}
+@media (pointer: coarse) {
+  .prompt-copy {
+    min-height: 44px;
+  }
+  .prompt-short,
+  .prompt-head {
+    padding-block: 4px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes prompt-check {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+  }
+  .prompt-copy[data-state='copied'] .prompt-icon-check {
+    animation: prompt-check 220ms var(--ease);
+  }
 }
 .card-link {
   height: auto;
@@ -1669,9 +1771,8 @@ h1 em {
   max-width: 660px;
   margin: 24px auto 0;
 }
-.contribute-hero .contribution-prompt {
-  margin: 28px auto 0;
-  max-width: 860px;
+.contribute-hero .prompt {
+  margin-top: 32px;
 }
 .gallery {
   border-radius: 24px;
@@ -1695,7 +1796,6 @@ h1 em {
   line-height: 1.6;
   color: var(--muted);
 }
-.prompt-card,
 .slots article,
 .notice {
   border-radius: 16px;
@@ -1740,7 +1840,6 @@ h1 em {
     transform: translateY(-2px);
     box-shadow: 0 8px 22px rgb(0 0 0 / 6%);
   }
-  .contribution-prompt button:hover,
   .use-action .button:hover {
     transform: translateY(-2px);
   }
@@ -1764,7 +1863,8 @@ h1 em {
   .contribute-hero .hero-description {
     animation: enter 420ms var(--ease) 60ms backwards;
   }
-  .contribute-hero .contribution-prompt {
+  .hero-contribute,
+  .contribute-hero .prompt {
     animation: enter 420ms var(--ease) 120ms backwards;
   }
   .recipe-card {
@@ -1826,19 +1926,20 @@ h1 em {
   .hero-description {
     font-size: 15px;
   }
-  .contribution-prompt {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 16px;
-    padding: 18px;
-    margin-top: 16px;
+  .prompt-short {
+    margin-top: 20px;
+    padding-left: 16px;
   }
-  .contribution-prompt pre {
-    font-size: 13px;
+  .prompt-short .prompt-text {
+    font-size: 15px;
   }
-  .contribution-prompt button {
-    align-self: stretch;
-    width: 100%;
+  .prompt-head {
+    padding-left: 16px;
+  }
+  .prompt-long .prompt-text {
+    padding: 16px 16px 20px;
+    font-size: 14px;
+    line-height: 1.65;
   }
   .browse-heading {
     padding-top: 36px;
@@ -1856,7 +1957,7 @@ h1 em {
   .contribute-hero .hero-description {
     margin-top: 20px;
   }
-  .contribute-hero .contribution-prompt {
+  .contribute-hero .prompt {
     margin-top: 24px;
   }
   .detail-description {
