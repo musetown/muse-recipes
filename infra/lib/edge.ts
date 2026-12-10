@@ -13,7 +13,13 @@ import {
 } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import { WELL_KNOWN_PATH_PATTERN } from '@muse-recipes/auth/config';
-import { DOMAIN_NAME, PUBLISHED_ASSETS_PREFIX, WWW_DOMAIN_NAME } from './config';
+import {
+  DOMAIN_NAME,
+  LEGACY_DOMAIN_NAME,
+  PUBLISHED_ASSETS_PREFIX,
+  REDIRECT_DOMAIN_NAMES,
+  WWW_DOMAIN_NAME,
+} from './config';
 import { wwwRedirectFunctionCode } from './www-redirect';
 
 /**
@@ -40,8 +46,9 @@ export const LOCKED_CSP = "default-src 'none'; frame-ancestors 'none'";
 export interface EdgeProps {
   /** Must be in us-east-1 and cover the apex and `www`. */
   readonly certificate: acm.ICertificate;
-  /** The existing `muse-recipes.com` zone. */
+  /** The verified `ohhana.ai` zone. */
   readonly hostedZone: route53.IHostedZone;
+  readonly legacyHostedZone: route53.IHostedZone;
   readonly siteBucket: s3.Bucket;
   readonly assetsBucket: s3.Bucket;
   readonly httpApi: apigwv2.HttpApi;
@@ -68,10 +75,10 @@ export class Edge extends Construct {
 
     const wwwRedirect = new cloudfront.Function(this, 'WwwRedirect', {
       functionName: 'muse-recipes-prod-www-redirect',
-      comment: `301 ${WWW_DOMAIN_NAME} to ${DOMAIN_NAME}`,
+      comment: `301 www and legacy domains to ${DOMAIN_NAME}`,
       runtime: cloudfront.FunctionRuntime.JS_2_0,
       code: cloudfront.FunctionCode.fromInline(
-        wwwRedirectFunctionCode({ apex: DOMAIN_NAME, www: WWW_DOMAIN_NAME }),
+        wwwRedirectFunctionCode({ apex: DOMAIN_NAME, redirects: REDIRECT_DOMAIN_NAMES }),
       ),
     });
     // On every behaviour, so www never serves content of its own.
@@ -124,7 +131,7 @@ export class Edge extends Construct {
 
     this.distribution = new cloudfront.Distribution(this, 'Distribution', {
       comment: DOMAIN_NAME,
-      domainNames: [DOMAIN_NAME, WWW_DOMAIN_NAME],
+      domainNames: [DOMAIN_NAME, ...REDIRECT_DOMAIN_NAMES],
       certificate: props.certificate,
       minimumProtocolVersion: cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
       httpVersion: cloudfront.HttpVersion.HTTP2_AND_3,
@@ -197,11 +204,14 @@ export class Edge extends Construct {
     );
 
     const target = route53.RecordTarget.fromAlias(new targets.CloudFrontTarget(this.distribution));
-    for (const [id, recordName] of [
-      ['Apex', DOMAIN_NAME],
-      ['Www', WWW_DOMAIN_NAME],
+    for (const [id, recordName, zone] of [
+      // Preserve the deployed logical IDs and old records; add the new zone.
+      ['Apex', LEGACY_DOMAIN_NAME, props.legacyHostedZone],
+      ['Www', `www.${LEGACY_DOMAIN_NAME}`, props.legacyHostedZone],
+      ['OhhanaApex', DOMAIN_NAME, props.hostedZone],
+      ['OhhanaWww', WWW_DOMAIN_NAME, props.hostedZone],
     ] as const) {
-      const record = { zone: props.hostedZone, recordName: `${recordName}.`, target };
+      const record = { zone, recordName: `${recordName}.`, target };
       new route53.ARecord(this, `${id}A`, record);
       new route53.AaaaRecord(this, `${id}Aaaa`, record);
     }

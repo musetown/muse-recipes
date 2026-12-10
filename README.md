@@ -2,12 +2,12 @@
 
 Muse Spaces built by the community.
 
-Ohhana is the public brand (ohhana.ai). The live service, MCP endpoint, OAuth issuer/callbacks, and contact email remain on muse-recipes.com until the separate domain migration.
+The primary site, MCP endpoint and OAuth issuer/callback use `ohhana.ai`; legacy domains redirect to it. See [the domain migration runbook](docs/domain-migration.md) for verified DNS, deployment order, rollback and checks. Takedowns use `/admin` and the in-site report flow; no takedown email is required.
 
 A person shares a Muse Space as a reusable template. Another person pastes one prompt into their Muse and gets their own clean copy — no one else's data.
 
 - Template = scaffold + build instructions + design language/UI, not a fixed copy. Slots are decided per template, and the installing user's Muse asks them questions to customise it.
-- Onboarding: muse-recipes.com/start + MCP at muse-recipes.com/mcp, Google sign-in.
+- Onboarding: ohhana.ai/start + MCP at ohhana.ai/mcp, Google sign-in.
 - Versioned templates, daily update check by the Skill, auto-apply updates.
 - Review: Yash alone, immediately on submission. Star ratings for registered users.
 - Analytics: downloads and uses per template, shown to contributors.

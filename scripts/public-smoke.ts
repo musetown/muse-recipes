@@ -1,6 +1,6 @@
 import { checkServices } from '../web/src/health';
 async function main() {
-  const origin = process.env.SMOKE_ORIGIN ?? 'https://muse-recipes.com';
+  const origin = process.env.SMOKE_ORIGIN ?? 'https://ohhana.ai';
   if (new URL(origin).origin !== origin || !origin.startsWith('https://'))
     throw new Error('SMOKE_ORIGIN must be an HTTPS origin');
   for (const path of ['/', '/start']) {

@@ -20,7 +20,7 @@ import type { Assets } from '../../src/product/assets';
 import { Catalog } from '../../src/catalog/service';
 import { DynamoCatalogStore } from '../../src/catalog/store';
 import type { Version } from '../../src/catalog/model';
-export const issuer = 'https://muse-recipes.com';
+export const issuer = 'https://ohhana.ai';
 export const signingKey = 'test-only-signing-key-for-m5-not-a-secret';
 export const checks = Object.fromEntries(REVIEW_CHECKS.map((key) => [key, true]));
 export function bundle(sub = 'creator', change?: (m: Manifest) => void, drift = false) {

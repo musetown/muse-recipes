@@ -15,7 +15,7 @@ describe('Lambda wiring', () => {
     const secret = 'test-secret-and-person@example.com';
     const logs: unknown[] = [];
     const app = createAuthApp({
-      issuer: 'https://muse-recipes.com',
+      issuer: 'https://ohhana.ai',
       now: () => new Date(),
       store: {
         createClient: () => Promise.reject(Object.assign(new Error(secret), { name: secret })),
@@ -122,7 +122,7 @@ describe('secrets from SSM Parameter Store', () => {
   it('answers 503 "not configured" while a deploy input is missing, and logs which one', async () => {
     const logs: unknown[] = [];
     const app = createAuthApp({
-      issuer: 'https://muse-recipes.com',
+      issuer: 'https://ohhana.ai',
       signingKey: () =>
         Promise.reject(new ConfigurationError('SSM parameter /p/signing-key is missing')),
       log: (entry: unknown) => logs.push(entry),

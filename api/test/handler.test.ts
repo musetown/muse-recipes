@@ -15,7 +15,7 @@ async function setup() {
   const log = vi.fn();
   const handler = createApiHandler({
     catalog: f.catalog,
-    issuer: 'https://muse-recipes.com',
+    issuer: 'https://ohhana.ai',
     guard: () => {
       throw new Error('Public reads must not load secrets');
     },
@@ -78,10 +78,10 @@ describe('API authentication on public reads', () => {
     const { createGuard } = await import('@muse-recipes/auth/guard');
     const handler = createApiHandler({
       catalog: f.catalog,
-      issuer: 'https://muse-recipes.com',
+      issuer: 'https://ohhana.ai',
       guard: () =>
         createGuard({
-          issuer: 'https://muse-recipes.com',
+          issuer: 'https://ohhana.ai',
           signingKey: () => Promise.resolve('test-key-that-is-at-least-thirty-two-bytes'),
         }),
       log: () => {},

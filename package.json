@@ -2,7 +2,7 @@
   "name": "muse-recipes",
   "version": "0.0.0",
   "private": true,
-  "description": "Free marketplace for Muse Space templates \u2014 muse-recipes.com",
+  "description": "Free marketplace for Muse Space templates \u2014 ohhana.ai",
   "repository": "github:musetown/muse-recipes",
   "engines": {
     "node": ">=22.12.0"
@@ -27,7 +27,8 @@
     "muse-recipe": "tsx template-spec/cli/src/main.ts",
     "validate:templates": "tsx template-spec/cli/src/main.ts validate templates/apartment-gym-workout",
     "secrets:scan": "tsx scripts/secrets-scan.ts",
-    "smoke:prod": "tsx scripts/prod-smoke.ts"
+    "smoke:prod": "tsx scripts/prod-smoke.ts",
+    "smoke:domain": "tsx scripts/domain-smoke.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

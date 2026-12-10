@@ -8,11 +8,8 @@ describe('CertificateStack', () => {
     expect(stacks.certificate.region).toBe('us-east-1');
   });
 
-  it('creates the certificate and nothing else', () => {
-    expect(inventory(certificate)).toEqual({ 'AWS::CertificateManager::Certificate': 1 });
-  });
-
-  it('covers the apex and every subdomain, validated through the existing zone', () => {
+  it('retains the deployed legacy certificate and output for staged deployment and rollback', () => {
+    expect(inventory(certificate)).toEqual({ 'AWS::CertificateManager::Certificate': 2 });
     certificate.hasResourceProperties('AWS::CertificateManager::Certificate', {
       DomainName: 'muse-recipes.com',
       SubjectAlternativeNames: ['*.muse-recipes.com'],
@@ -21,17 +18,33 @@ describe('CertificateStack', () => {
         { DomainName: 'muse-recipes.com', HostedZoneId: { Ref: 'HostedZoneId' } },
       ],
     });
+    certificate.hasOutput('PublishOutputRefCertificate4E7ABB08FF286F7F', {
+      Value: { Ref: 'Certificate4E7ABB08' },
+    });
   });
 
-  it('takes the hosted zone ID as its only parameter, typed so CloudFormation checks it', () => {
+  it('adds one certificate covering all four aliases, validated in the correct zones', () => {
+    certificate.hasResourceProperties('AWS::CertificateManager::Certificate', {
+      DomainName: 'ohhana.ai',
+      SubjectAlternativeNames: ['www.ohhana.ai', 'muse-recipes.com', 'www.muse-recipes.com'],
+      ValidationMethod: 'DNS',
+      DomainValidationOptions: [
+        { DomainName: 'ohhana.ai', HostedZoneId: { Ref: 'OhhanaHostedZoneId' } },
+        { DomainName: 'www.ohhana.ai', HostedZoneId: { Ref: 'OhhanaHostedZoneId' } },
+        { DomainName: 'muse-recipes.com', HostedZoneId: { Ref: 'HostedZoneId' } },
+        { DomainName: 'www.muse-recipes.com', HostedZoneId: { Ref: 'HostedZoneId' } },
+      ],
+    });
+  });
+
+  it('adds an explicit new zone parameter without reinterpreting the saved legacy zone', () => {
     const parameters = certificate.findParameters('*');
-    delete parameters.BootstrapVersion; // CDK's own
-    expect(Object.keys(parameters)).toEqual(['HostedZoneId']);
-    expect(parameters.HostedZoneId).toMatchObject({ Type: 'AWS::Route53::HostedZone::Id' });
-    expect(parameters.HostedZoneId).not.toHaveProperty('Default');
-  });
-
-  it('creates no hosted zone: the zone already exists', () => {
+    delete parameters.BootstrapVersion;
+    expect(Object.keys(parameters).sort()).toEqual(['HostedZoneId', 'OhhanaHostedZoneId']);
+    for (const value of Object.values(parameters)) {
+      expect(value).toMatchObject({ Type: 'AWS::Route53::HostedZone::Id' });
+      expect(value).not.toHaveProperty('Default');
+    }
     expect(inventory(certificate)).not.toHaveProperty('AWS::Route53::HostedZone');
   });
 });
