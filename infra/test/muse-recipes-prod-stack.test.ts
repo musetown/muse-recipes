@@ -36,11 +36,11 @@ describe('MuseRecipesProdStack', () => {
       'AWS::Events::Rule': 1,
       'AWS::ApiGatewayV2::Stage': 1,
       // Edge
-      'AWS::CloudFront::Distribution': 1,
-      'AWS::CloudFront::Function': 1,
+      'AWS::CloudFront::Distribution': 2,
+      'AWS::CloudFront::Function': 2,
       'AWS::CloudFront::OriginAccessControl': 1,
-      'AWS::CloudFront::ResponseHeadersPolicy': 3,
-      'AWS::Route53::RecordSet': 8,
+      'AWS::CloudFront::ResponseHeadersPolicy': 5,
+      'AWS::Route53::RecordSet': 10,
       // Alarms
       'AWS::CloudWatch::Alarm': 6,
       'AWS::Logs::MetricFilter': 6,
@@ -162,6 +162,7 @@ describe('MuseRecipesProdStack', () => {
     const outputs = main.findOutputs('*');
     expect(outputs).toMatchObject({
       SiteUrl: { Value: 'https://ohhana.ai' },
+      AdminUrl: { Value: 'https://admin.ohhana.ai' },
       GoogleRedirectUri: {
         Value: 'https://ohhana.ai/api/auth/google/callback',
       },

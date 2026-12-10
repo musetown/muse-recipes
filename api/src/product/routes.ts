@@ -1,5 +1,6 @@
 import { clientIp } from '../catalog/client-ip';
 import { Feedback } from './feedback';
+import { AdminConsole } from './admin';
 import type { Delivery } from './delivery';
 import { harvest, harvestUpdates, throttle } from '../catalog/rate-limit';
 import { Engagement } from './engagement';
@@ -49,7 +50,7 @@ export async function productRoute(
   const admin = event.rawPath.startsWith('/api/admin/');
   if (
     admin &&
-    !/^\/api\/admin\/(templates|takedown|reports(?:\/resolve)?|feedback(?:\/resolve)?|review(?:\/decision|\/[^/]+\/[^/]+)?)$/.test(
+    !/^\/api\/admin\/(overview|submissions|users(?:\/[^/]+)?|templates|takedown|reports(?:\/resolve)?|feedback(?:\/resolve)?|review(?:\/decision|\/[^/]+\/[^/]+)?)$/.test(
       event.rawPath,
     )
   )
@@ -91,6 +92,16 @@ export async function productRoute(
     throw new CatalogError(400, 'invalid_json', 'Send a JSON object.');
   }
   const engagement = new Engagement(service, deps.catalog);
+  // The admin console's read-only views (admin.ohhana.ai).
+  if (admin && method === 'GET' && /^\/api\/(overview|submissions|users)(\/|$)/.test(path)) {
+    await throttle(deps.catalog.store, clientIp(event), principal.sub);
+    const consoleViews = new AdminConsole(service.store, service.now);
+    const query = new URLSearchParams(event.rawQueryString);
+    if (path === '/api/overview') return consoleViews.overview(principal);
+    if (path === '/api/submissions') return consoleViews.submissionHistory(principal);
+    if (path === '/api/users') return consoleViews.users(principal, query.get('query') ?? '');
+    return consoleViews.user(principal, path.slice('/api/users/'.length));
+  }
   if (admin && path.startsWith('/api/feedback')) {
     await throttle(deps.catalog.store, clientIp(event), principal.sub);
     const feedback = new Feedback(service);

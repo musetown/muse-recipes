@@ -9,7 +9,7 @@ describe('CertificateStack', () => {
   });
 
   it('retains the deployed legacy certificate and output for staged deployment and rollback', () => {
-    expect(inventory(certificate)).toEqual({ 'AWS::CertificateManager::Certificate': 2 });
+    expect(inventory(certificate)).toEqual({ 'AWS::CertificateManager::Certificate': 3 });
     certificate.hasResourceProperties('AWS::CertificateManager::Certificate', {
       DomainName: 'muse-recipes.com',
       SubjectAlternativeNames: ['*.muse-recipes.com'],
@@ -20,6 +20,16 @@ describe('CertificateStack', () => {
     });
     certificate.hasOutput('PublishOutputRefCertificate4E7ABB08FF286F7F', {
       Value: { Ref: 'Certificate4E7ABB08' },
+    });
+  });
+
+  it('adds a separate certificate for the admin console, leaving the live one untouched', () => {
+    certificate.hasResourceProperties('AWS::CertificateManager::Certificate', {
+      DomainName: 'admin.ohhana.ai',
+      ValidationMethod: 'DNS',
+      DomainValidationOptions: [
+        { DomainName: 'admin.ohhana.ai', HostedZoneId: { Ref: 'OhhanaHostedZoneId' } },
+      ],
     });
   });
 

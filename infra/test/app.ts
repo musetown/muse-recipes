@@ -63,6 +63,15 @@ export function only(template: Template, type: string): Resource {
   return found[0];
 }
 
+/** The CloudFront distribution that answers for `alias`. */
+export function distributionFor(template: Template, alias: string): Resource {
+  const found = Object.values(resourcesOf(template, 'AWS::CloudFront::Distribution')).filter((d) =>
+    (d.Properties.DistributionConfig as { Aliases: string[] }).Aliases.includes(alias),
+  );
+  if (found.length !== 1 || !found[0]) throw new Error(`No single distribution for ${alias}`);
+  return found[0];
+}
+
 /** How many resources of each type the template has, ignoring CDK's own version-reporting resource. */
 export function inventory(template: Template): Record<string, number> {
   const resources = (template.toJSON() as { Resources?: Record<string, Resource> }).Resources;

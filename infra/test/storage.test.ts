@@ -95,8 +95,11 @@ describe('Storage', () => {
   });
 
   describe('bucket policies', () => {
-    const distributionId = Object.keys(resourcesOf(main, 'AWS::CloudFront::Distribution'))[0];
-    const onlyOurDistribution = {
+    const distributionId = (alias: string) =>
+      Object.entries(resourcesOf(main, 'AWS::CloudFront::Distribution')).find(([, d]) =>
+        (d.Properties.DistributionConfig as { Aliases: string[] }).Aliases.includes(alias),
+      )![0];
+    const onlyDistribution = (alias: string) => ({
       StringEquals: {
         'AWS:SourceArn': {
           'Fn::Join': [
@@ -105,12 +108,14 @@ describe('Storage', () => {
               'arn:aws:cloudfront::',
               { Ref: 'AWS::AccountId' },
               ':distribution/',
-              { Ref: distributionId },
+              { Ref: distributionId(alias) },
             ],
           ],
         },
       },
-    };
+    });
+    const onlyOurDistribution = onlyDistribution('ohhana.ai');
+    const onlyAdminDistribution = onlyDistribution('admin.ohhana.ai');
     const site = policyStatements(logicalId('muse-recipes-site-prod'));
     const assets = policyStatements(logicalId('muse-recipes-assets-prod'));
     const allows = (statements: Statement[]) => statements.filter((s) => s.Effect === 'Allow');
@@ -127,17 +132,23 @@ describe('Storage', () => {
       }
     });
 
-    it('allow no one but CloudFront, and only this distribution', () => {
+    it('allow no one but CloudFront, and only our two distributions', () => {
       const all = [...allows(site), ...allows(assets)];
-      expect(all).toHaveLength(3);
+      expect(all).toHaveLength(4);
       for (const statement of all) {
         expect(statement.Principal).toEqual({ Service: 'cloudfront.amazonaws.com' });
-        expect(statement.Condition).toEqual(onlyOurDistribution);
+        expect(statement.Condition).toEqual(
+          statement.Sid === 'AdminCloudFrontReadSite' ? onlyAdminDistribution : onlyOurDistribution,
+        );
       }
     });
 
-    it('let CloudFront read and list the site bucket', () => {
-      expect(allows(site).map((s) => s.Action)).toEqual(['s3:GetObject', 's3:ListBucket']);
+    it('let CloudFront read and list the site bucket, and the admin console read it', () => {
+      expect(allows(site).map((s) => [s.Sid, s.Action])).toEqual([
+        ['CloudFrontReadSite', 's3:GetObject'],
+        ['CloudFrontListSite', 's3:ListBucket'],
+        ['AdminCloudFrontReadSite', 's3:GetObject'],
+      ]);
     });
 
     it('let CloudFront read published assets only: nothing under drafts/, and no listing', () => {

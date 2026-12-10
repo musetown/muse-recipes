@@ -1,3 +1,5 @@
+import { isTrustedOrigin } from '../config';
+
 /**
  * The request and response the auth routes work with: plain data, so the routes
  * run the same under a test and under Lambda. `handler.ts` converts.
@@ -117,5 +119,5 @@ export function formBody(request: AuthRequest): URLSearchParams | undefined {
  * another site from acting with the user's cookies, on top of SameSite.
  */
 export function isSameOrigin(request: AuthRequest, issuer: string): boolean {
-  return request.headers.origin === issuer;
+  return isTrustedOrigin(request.headers.origin, issuer);
 }

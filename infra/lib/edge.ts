@@ -69,6 +69,8 @@ export interface EdgeProps {
  */
 export class Edge extends Construct {
   readonly distribution: cloudfront.Distribution;
+  /** The one access control both distributions sign bucket reads with. */
+  readonly bucketAccess: cloudfront.S3OriginAccessControl;
 
   constructor(scope: Construct, id: string, props: EdgeProps) {
     super(scope, id);
@@ -105,10 +107,14 @@ export class Edge extends Construct {
 
     // One access control for both buckets. The bucket policies below say what
     // the distribution may read; nothing is public.
-    const bucketAccess = new cloudfront.S3OriginAccessControl(this, 'BucketAccess', {
-      originAccessControlName: 'muse-recipes-prod-buckets',
-      signing: cloudfront.Signing.SIGV4_NO_OVERRIDE,
-    });
+    const bucketAccess = (this.bucketAccess = new cloudfront.S3OriginAccessControl(
+      this,
+      'BucketAccess',
+      {
+        originAccessControlName: 'muse-recipes-prod-buckets',
+        signing: cloudfront.Signing.SIGV4_NO_OVERRIDE,
+      },
+    ));
     const bucketOrigin = (bucket: s3.IBucket) =>
       origins.S3BucketOrigin.withBucketDefaults(bucket, {
         originAccessControlId: bucketAccess.originAccessControlId,

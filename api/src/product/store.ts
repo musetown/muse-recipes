@@ -1,6 +1,7 @@
 import {
   GetCommand,
   QueryCommand,
+  ScanCommand,
   TransactWriteCommand,
   UpdateCommand,
   type DynamoDBDocumentClient,
@@ -48,6 +49,35 @@ export class ProductStore {
       cursor = result.LastEvaluatedKey;
     } while (cursor);
     return rows;
+  }
+  /**
+   * Every item whose sort key is one of `kinds` or starts with a `prefixes`
+   * entry, for the admin console's counts and user search. It reads the whole
+   * table, so it stops after `maxPages` (1 MB each) and says so.
+   */
+  async scan(kinds: string[], prefixes: string[] = [], maxPages = 40) {
+    const rows: Row[] = [];
+    let cursor: Record<string, unknown> | undefined;
+    let pages = 0;
+    do {
+      const result = await this.client.send(
+        new ScanCommand({
+          TableName: this.table,
+          FilterExpression: [
+            ...kinds.map((_, i) => `SK = :k${i}`),
+            ...prefixes.map((_, i) => `begins_with(SK, :p${i})`),
+          ].join(' OR '),
+          ExpressionAttributeValues: Object.fromEntries([
+            ...kinds.map((kind, i) => [`:k${i}`, kind]),
+            ...prefixes.map((prefix, i) => [`:p${i}`, prefix]),
+          ]) as Record<string, string>,
+          ExclusiveStartKey: cursor,
+        }),
+      );
+      rows.push(...((result.Items ?? []) as Row[]));
+      cursor = result.LastEvaluatedKey;
+    } while (cursor && ++pages < maxPages);
+    return { rows, truncated: cursor !== undefined };
   }
   /** Optimistic transactions prevent stale reviews/uploads/deletions from winning. */
   async commit(changes: Change[], activeSub?: string) {

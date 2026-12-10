@@ -78,6 +78,17 @@ A future authorized deploy uploads these pages/assets and updates the API/MCP re
 
 The auth test helper also waits for dynalite tables to become ACTIVE before initial OAuth registration, with a deterministic delayed-activation regression. No production auth logic changed.
 
+## Admin console (admin.ohhana.ai)
+
+`https://admin.ohhana.ai` is the admin console: **Overview** (users, submissions, downloads and uses, recent activity), **Users** (search by name, email, @username or ID; one user's templates and activity) and **Submissions** (the review queue, each submission's automated review report, and the decision). It is for the admin role only.
+
+- **Its own host, certificate and distribution.** `AdminCertificate` (in `MuseRecipesProdCert`) and `AdminEdge` (in `MuseRecipesProd`) add a second CloudFront distribution with A/AAAA records in the `ohhana.ai` zone. The public site's distribution and certificate are unchanged. The admin host serves one static page (`/admin-console.html` in the site bucket) and reaches only `/api/admin/*`, the console's session endpoints and `/delivery/*`; every other `/api/` path is a 404 there.
+- **Same Google sign-in, separate session.** Session cookies are host-only, so the console gets its own through a hand-off: `/api/auth/admin/login` (admin host, sets a state cookie) → `/api/auth/admin/grant` (site: a one-minute grant, only if the signed-in user's stored role is `admin`) → `/api/auth/admin/callback` (admin host: grant + matching state start a session). No change is needed on the Google OAuth client. A non-admin gets no grant and no session.
+- **Every API call re-checks the role in the table** (`verifyCurrent`), so a demoted admin loses access at once. The page itself is a shell with no data in it.
+- **APIs** (`api/src/product/admin.ts`, read-only): `GET /api/admin/overview`, `/api/admin/users?query=`, `/api/admin/users/{id}`, `/api/admin/submissions`. Counts and search read the whole table with one bounded `Scan` (the API function's only one); responses say `truncated` if the bound is hit. The queue, detail and decision use the existing `/api/admin/review` endpoints; the automated review report is the `moderation` field on them, and `POST /api/admin/review/moderation/approve` records that the admin approved the report. The console shows "No automated review" where that field is absent.
+- **Look at it locally:** `npm run dev`, then `http://localhost:5173/admin-console.html?demo` (made-up data, dev server only; add `&route=/submissions` etc., or `?demo=signed-out` / `?demo=forbidden`).
+- **Granting admin:** set `role` to `admin` on the user's `USER#<sub>` / `PROFILE` item. Nothing in the product can do this.
+
 ## Authentication code
 
 `auth/` owns Google code + S256 PKCE sign-in, user profiles/roles, 1-hour HS256 access JWTs and hashed, rotating 90-day refresh sessions. Refresh reuse and code replay revoke the session. Ordinary access tokens remain valid until expiry; reviewer/admin gates read current role/session state. No Google tokens are retained, and no credentials or personal profile fields are logged.
