@@ -2,7 +2,7 @@ import { contributionPrompt } from './contribute';
 
 export function productShell(path: string) {
   if (path === '/create' || path === '/upload')
-    return `<div class="contribute-page"><a class="back-link" href="/browse">← Browse templates</a><header class="contribute-hero"><h1>Create a template<br /> from your Space.</h1><p class="hero-description">Paste this prompt into Muse to create and share a template from your Space.</p>${contributionPrompt()}<p class="micro">Once you submit, you get a link you can share right away: anyone with it can use your template. We review it before it is listed on ohhana.ai.</p><p class="micro">Everything shared on Ohhana is free for anyone to use and remix, with credit to you. <a href="/terms#licence">Terms</a></p></header></div>`;
+    return `<div class="contribute-page"><header class="contribute-hero"><h1>Create a template<br /> from your Space.</h1><p class="hero-description">Paste this prompt into Muse to create and share a template from your Space.</p>${contributionPrompt()}<p class="micro">Once you submit, you get a link you can share right away: anyone with it can use your template. We review it before it is listed on ohhana.ai.</p><p class="micro">Everything shared on Ohhana is free for anyone to use and remix, with credit to you. <a href="/terms#licence">Terms</a></p></header></div>`;
   const titles: Record<string, [string, string]> = {
     '/account': ['Your Account', 'Manage the templates you create and give feedback to others.'],
     '/submissions': ['Your Submissions', 'Share links, listing status and review feedback.'],
