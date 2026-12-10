@@ -445,6 +445,18 @@ export function renderRecipe(manifest: Manifest, prompt: string): string {
   block([`# ${manifest.name}`]);
   block([`**${manifest.tagline}**`]);
   block([manifest.description]);
+  if (manifest.brief !== undefined) {
+    const brief = manifest.brief;
+    const list = (title: string, lines: string[]) =>
+      lines.length === 0 ? [] : [[`**${title}**`, '', ...lines.map((line) => `- ${line}`)]];
+    for (const part of [
+      ['**What it does**', '', brief.what_it_does],
+      ...list('How people use it', brief.how_to_use),
+      ...list('Caveats', brief.caveats),
+      ...list('How your Muse customizes it', brief.customization),
+    ])
+      block(part);
+  }
   block([
     '1. **Copy the prompt** — one block, everything included.',
     slots.length > 0

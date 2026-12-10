@@ -1,10 +1,17 @@
 # Ohhana skill changelog
 
+Newest first. The first bullet of each entry is the one line shown to owners when their skill updates.
+
+## 2.0.8 — 2026-12-10
+
+- Templates now carry a plain-language brief: what the template does, how people use it, what to know first, and how your Muse customizes it. New templates need one before they can be submitted.
+- **Brief.** *Creator mode* step 7 now has the creator's Muse write `brief` in the manifest: `what_it_does` (one short paragraph), `how_to_use` (2–5 lines), `caveats` (0–5 lines) and `customization` (1–6 lines, what the owner's Muse asks or changes). It is written from the real Space in plain words, read to the author, and added to the publish checklist. `description` stays the 1–3 sentence summary.
+- **Rules.** Plain text only: no markdown, links, placeholders or builder terms, no personal data, and nothing about sharing, credit or licence terms. The validator checks this as `BRIEF`; a bundle without a brief is a draft and cannot be submitted. The brief is also written into `recipe.md`. `prompt.txt` is unchanged.
+- Template format stays 1.0. `brief` is optional in the schema, so templates published earlier remain valid and installable; they gain a brief with their next version.
+
 ## 2.0.7 — 2026-12-10
 
 Templates share permanent random `/s/<short-uuid>` URLs. Resolve pasted short links to the template slug and relay the returned `share_url`. The old recipe URL scheme is unsupported.
-
-Newest first. The first bullet of each entry is the one line shown to owners when their skill updates.
 
 ## 2.0.6 — 2026-12-10
 
