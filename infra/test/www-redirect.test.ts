@@ -53,9 +53,10 @@ describe('www redirect function', () => {
       ]) {
         const input = request(host, uri, { q: { value: '%2F%26%3D' } });
         input.method = 'POST';
+        // 308, not 301: a client may turn a redirected POST into a GET.
         expect(handler({ request: input })).toEqual({
-          statusCode: 301,
-          statusDescription: 'Moved Permanently',
+          statusCode: 308,
+          statusDescription: 'Permanent Redirect',
           headers: { location: { value: `https://ohhana.ai${uri}?q=%2F%26%3D` } },
         });
       }
