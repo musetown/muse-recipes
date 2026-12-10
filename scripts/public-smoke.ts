@@ -1,3 +1,4 @@
+import { verifyPublicSkill } from './skill-smoke';
 import { checkServices } from '../web/src/health';
 async function main() {
   const origin = process.env.SMOKE_ORIGIN ?? 'https://ohhana.ai';
@@ -27,6 +28,8 @@ async function main() {
   const checks = await checkServices(origin);
   for (const check of checks)
     console.log(`${check.state === 'available' ? 'PASS' : 'FAIL'} ${check.name}`);
+  await verifyPublicSkill(origin);
+  console.log('PASS Hosted skill, public MCP skill tools and whoami OAuth challenge');
   if (checks.some((check) => check.state !== 'available')) process.exitCode = 1;
 }
 void main().catch(() => {

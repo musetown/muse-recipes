@@ -72,6 +72,7 @@ const headersPolicy = (name: string) => {
 };
 const site = headersPolicy('muse-recipes-prod-site');
 const locked = headersPolicy('muse-recipes-prod-locked');
+const mcp = headersPolicy('muse-recipes-prod-mcp');
 
 // DESIGN.md §3.4.
 describe('Edge', () => {
@@ -227,29 +228,17 @@ describe('Edge', () => {
     });
   });
 
-  describe('MCP WWW-Authenticate restore', () => {
-    it('runs on /mcp viewer responses only', () => {
-      const functionId = cfFunction('muse-recipes-prod-mcp-auth-header');
-      expect(behaviour('/mcp').FunctionAssociations).toContainEqual({
-        EventType: 'viewer-response',
-        FunctionARN: { 'Fn::GetAtt': [functionId, 'FunctionARN'] },
-      });
-      for (const b of behaviours.filter((x) => x.PathPattern !== '/mcp')) {
-        expect(b.FunctionAssociations.map((a) => a.EventType)).not.toContain('viewer-response');
-      }
-    });
-  });
-
   describe('response headers', () => {
-    it('gives pages the site policy and everything else the locked one', () => {
+    it('scopes the OAuth challenge policy to MCP and preserves page/API policies', () => {
       expect(behaviour(undefined).ResponseHeadersPolicyId).toEqual({ Ref: site.id });
-      for (const pattern of ['/mcp', '/api/*', '/.well-known/oauth-*', '/assets/*']) {
+      expect(behaviour('/mcp').ResponseHeadersPolicyId).toEqual({ Ref: mcp.id });
+      for (const pattern of ['/api/*', '/.well-known/oauth-*', '/assets/*']) {
         expect(behaviour(pattern).ResponseHeadersPolicyId).toEqual({ Ref: locked.id });
       }
     });
 
-    it('sets HSTS, nosniff, no framing and a referrer policy on both', () => {
-      for (const { security } of [site, locked]) {
+    it('sets HSTS, nosniff, no framing and a referrer policy on all policies', () => {
+      for (const { security } of [site, locked, mcp]) {
         expect(security).toMatchObject({
           StrictTransportSecurity: {
             AccessControlMaxAgeSec: 365 * 24 * 60 * 60,
