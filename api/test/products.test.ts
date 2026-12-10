@@ -375,6 +375,7 @@ describe('M5 private writes, review and account lifecycle', () => {
       slug: 'pocket-budget',
       visibility: 'draft',
       share_url: null,
+      tagline: null,
       thumbnail_url: null,
       screenshots: [],
     });
@@ -388,6 +389,9 @@ describe('M5 private writes, review and account lifecycle', () => {
     await w.products.review(w.principal('reviewer'), decision);
     const live = await mine();
     expect(live).toMatchObject({ visibility: 'listed', current_version: '1.1.0' });
+    // The live version's tagline comes with the list, so the manage page shows it at once.
+    expect(typeof live.tagline).toBe('string');
+    expect(String(live.tagline).length).toBeGreaterThan(3);
     expect(String(live.description).length).toBeGreaterThan(20);
     expect(typeof live.share_url).toBe('string');
     expect(String(live.thumbnail_url)).toMatch(
