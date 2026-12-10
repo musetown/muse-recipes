@@ -25,6 +25,38 @@ describe('static public pages', () => {
   it('has a real favicon', () => {
     expect(existsSync(new URL('../public/favicon.svg', import.meta.url))).toBe(true);
   });
+  it('renders a public creator shelf and stars-only rating controls without invented reviews', () => {
+    const data = structuredClone(snapshot);
+    data.source = 'api';
+    const r = data.entries[0]!.recipe;
+    const handle = `creator_${'a'.repeat(32)}`;
+    r.author.handle = handle;
+    r.rating = {
+      count: 10,
+      average: 4.1,
+      distribution: { '1': 0, '2': 1, '3': 1, '4': 4, '5': 4 },
+    };
+    data.creator = {
+      handle,
+      display_name: 'Example Creator',
+      member_since: '2026-01-01T00:00:00Z',
+      installs: 7,
+      downloads: 12,
+    };
+    const profile = renderPage(`/creator/${handle}`, data);
+    expect(profile).toContain('Example Creator · Muse Recipes');
+    expect(profile).toContain('Downloaded 12 times · Used 7 times');
+    expect(profile).toContain(`/recipe/${r.slug}`);
+    expect(profile).not.toContain('data-rating=');
+    delete data.creator;
+    const detail = renderPage(`/recipe/${r.slug}`, data);
+    expect(detail).toContain(`href="/creator/${handle}"`);
+    expect(detail).toContain('aria-label="Rating distribution"');
+    expect(detail.match(/data-stars=/g)).toHaveLength(5);
+    expect(detail).toContain(`/api/templates/${r.slug}/download?version=${r.version}`);
+    expect(detail).toContain('No written reviews yet');
+    expect(detail).not.toContain('<textarea');
+  });
   it('uses the onboarding prompt verbatim from DESIGN §2.1, including its backticks', () => {
     const design = readFileSync(new URL('../../DESIGN.md', import.meta.url), 'utf8');
     const section = design.split('Draft onboarding prompt')[1]!.split('### 2.2')[0]!;
@@ -57,7 +89,7 @@ describe('static public pages', () => {
     expect(html).toContain('Fresh-paste test pending');
     expect(html).not.toContain('Fidelity 0');
     expect(html).toContain('0 installs');
-    expect(html).toContain('No reviews yet — be the first');
+    expect(html).toContain('No written reviews yet');
     expect(html).toContain('Downloads not recorded yet');
     expect(html).toContain('Report this template');
   });

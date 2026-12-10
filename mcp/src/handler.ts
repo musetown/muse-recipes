@@ -1,3 +1,4 @@
+import { Engagement } from '@muse-recipes/api/engagement';
 import { runtimeProducts } from '@muse-recipes/api/product-runtime';
 import { creatorId, ValidationError, type Products } from '@muse-recipes/api/products';
 import type {
@@ -153,7 +154,7 @@ export function createMcpHandler(deps: Deps) {
         deps.catalog.store,
         event.requestContext.http.sourceIp,
         principal?.sub,
-        tool === 'check_for_updates',
+        tool === 'check_for_updates' || tool === 'use_template',
       );
       if (rpc.id === undefined) return respond(202);
       switch (rpc.method) {
@@ -173,7 +174,7 @@ export function createMcpHandler(deps: Deps) {
             throw new RpcError(-32602, 'Invalid clientInfo.');
           return result({
             protocolVersion: PROTOCOL,
-            serverInfo: { name: 'muse-recipes', version: '0.5.0' },
+            serverInfo: { name: 'muse-recipes', version: '0.6.0' },
             capabilities: { tools: { listChanged: false } },
             instructions:
               'Browse templates, upload validated drafts and submit them for human review. Use MCP 2025-06-18; upgrade if unsupported. Sessions are stateless and not resumable.',
@@ -192,6 +193,12 @@ export function createMcpHandler(deps: Deps) {
               break;
             case 'get_template':
               value = await deps.catalog.get(args);
+              if (deps.products)
+                await new Engagement(deps.products, deps.catalog).download(
+                  value.slug,
+                  event.requestContext.http.sourceIp,
+                  principal?.sub,
+                );
               break;
             case 'whoami':
               if (Object.keys(args).length)
@@ -202,6 +209,20 @@ export function createMcpHandler(deps: Deps) {
                 public_creator_id: creatorId(principal.sub),
               };
               break;
+            case 'rate_template':
+            case 'use_template':
+            case 'my_installs': {
+              if (!principal) throw new AuthError('missing_token');
+              if (!deps.products) throw new Error('Product service missing');
+              const engagement = new Engagement(deps.products, deps.catalog);
+              value =
+                tool === 'rate_template'
+                  ? await engagement.rate(principal, args)
+                  : tool === 'use_template'
+                    ? await engagement.use(principal, args)
+                    : await engagement.myInstalls(principal, args);
+              break;
+            }
             case 'upload_template':
             case 'update_template':
             case 'submit_template':

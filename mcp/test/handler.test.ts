@@ -70,7 +70,16 @@ const body = (response: APIGatewayProxyStructuredResultV2) =>
 async function setup() {
   const f = await fixture();
   const log = vi.fn();
-  const guard = vi.fn(() => createGuard({ issuer, signingKey: () => Promise.resolve(key) }));
+  const guard = vi.fn(() =>
+    createGuard({
+      issuer,
+      signingKey: () => Promise.resolve(key),
+      current: {
+        getSession: () => Promise.resolve({ expiresAt: Math.floor(Date.now() / 1000) + 600 }),
+        getUser: () => Promise.resolve({ role: 'user' as const }),
+      },
+    }),
+  );
   f.put({
     PK: 'USER#test-user',
     SK: 'PROFILE',
@@ -114,6 +123,9 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
       'get_template',
       'whoami',
       'check_for_updates',
+      'rate_template',
+      'my_installs',
+      'use_template',
       'upload_template',
       'update_template',
       'submit_template',
@@ -202,19 +214,19 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
       ).toBe(status);
     }
   });
-  it('does not execute authenticated deferred writes or advertise them', async () => {
+  it('rejects unknown tools before any database access', async () => {
     const f = await setup();
     const response = await f.handler(
       request(
         'tools/call',
-        { name: 'rate_template', arguments: {} },
+        { name: 'unknown_tool', arguments: {} },
         { token: token('recipes:rate') },
       ),
       context,
     );
-    expect(response.statusCode).toBe(200);
-    expect(body(response).result.isError).toBe(true);
-    expect(f.send.mock.calls).toHaveLength(1); // rate counter only
+    expect(response.statusCode).toBe(400);
+    expect(body(response).error.code).toBe(-32602);
+    expect(f.send.mock.calls).toHaveLength(0);
   });
   it('returns tool errors for inaccessible templates and protocol errors for invalid arguments', async () => {
     const f = await setup();

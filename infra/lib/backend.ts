@@ -67,6 +67,7 @@ export class Backend extends Construct {
     const integration = new integrations.HttpLambdaIntegration('ApiIntegration', this.apiFunction);
     this.httpApi.addRoutes({ path: '/api/{proxy+}', integration });
     this.httpApi.addRoutes({ path: '/recipe/{proxy+}', integration });
+    this.httpApi.addRoutes({ path: '/creator/{proxy+}', integration });
     for (const path of ['/', '/browse', '/index.html'])
       this.httpApi.addRoutes({ path, integration });
 

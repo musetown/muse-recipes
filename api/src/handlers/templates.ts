@@ -1,4 +1,5 @@
-import { pageAssets, recipePage, marketplacePage } from '../product/pages';
+import { Engagement } from '../product/engagement';
+import { pageAssets, recipePage, marketplacePage, creatorPage } from '../product/pages';
 import { runtimeProducts } from '../product/runtime';
 import { productRoute } from '../product/routes';
 import { ValidationError, type Products } from '../product/service';
@@ -21,6 +22,22 @@ interface Deps {
   log: (entry: Record<string, unknown>) => void;
 }
 export function createApiHandler(deps: Deps) {
+  const publicPrincipal = async (event: APIGatewayProxyEventV2) => {
+    const headers = Object.fromEntries(
+      Object.entries(event.headers).map(([k, v]) => [k.toLowerCase(), v]),
+    );
+    if (!headers.authorization && !event.cookies?.length && !headers.cookie) return undefined;
+    try {
+      return await authorizeApi(deps.guard(), deps.issuer, {
+        method: 'GET',
+        headers,
+        cookies: event.cookies,
+      });
+    } catch (error) {
+      if (!headers.authorization && error instanceof AuthError) return undefined;
+      throw error;
+    }
+  };
   return async (event: APIGatewayProxyEventV2, context: Context) => {
     let status = 500;
     const started = Date.now();
@@ -28,16 +45,24 @@ export function createApiHandler(deps: Deps) {
       const path = event.rawPath;
       if (
         (path.startsWith('/recipe/') ||
+          path.startsWith('/creator/') ||
           ['/', '/browse', '/browse/', '/index.html'].includes(path)) &&
         deps.pageAssets &&
         event.requestContext.http.method === 'GET'
       ) {
         await throttle(deps.catalog.store, event.requestContext.http.sourceIp, undefined);
-        const body = await (path.startsWith('/recipe/') ? recipePage : marketplacePage)(
-          deps.catalog,
-          path === '/index.html' ? '/' : path.replace(/\/$/, '') || '/',
-          await deps.pageAssets(),
-        );
+        const body =
+          path.startsWith('/creator/') && deps.products
+            ? await creatorPage(
+                new Engagement(deps.products, deps.catalog),
+                path,
+                await deps.pageAssets(),
+              )
+            : await (path.startsWith('/recipe/') ? recipePage : marketplacePage)(
+                deps.catalog,
+                path === '/index.html' ? '/' : path.replace(/\/$/, '') || '/',
+                await deps.pageAssets(),
+              );
         status = 200;
         return {
           statusCode: 200,
@@ -45,12 +70,32 @@ export function createApiHandler(deps: Deps) {
           body,
         };
       }
-      if (/^\/api\/(account|uploads|my|review)(\/|$)/.test(path) && deps.products) {
+      if (/^\/api\/(account|uploads|my|review|engagement)(\/|$)/.test(path) && deps.products) {
         return json(
           (status = 200),
           context.awsRequestId,
           await productRoute(event, { ...deps, products: deps.products }),
         );
+      }
+      const bundle = /^\/api\/templates\/([^/]+)\/download$/.exec(path);
+      const creator = /^\/api\/creators\/([^/]+)$/.exec(path);
+      if ((bundle || creator) && deps.products && event.requestContext.http.method === 'GET') {
+        const principal = await publicPrincipal(event);
+        await throttle(deps.catalog.store, event.requestContext.http.sourceIp, principal?.sub);
+        const engagement = new Engagement(deps.products, deps.catalog);
+        if (creator)
+          return json((status = 200), context.awsRequestId, await engagement.creator(creator[1]!));
+        const query = new URLSearchParams(event.rawQueryString);
+        if ([...query.keys()].some((k) => k !== 'version') || query.getAll('version').length > 1)
+          throw new CatalogError(400, 'invalid_arguments', 'Invalid query.');
+        const location = await engagement.bundle(
+          bundle![1]!,
+          query.get('version') ?? undefined,
+          event.requestContext.http.sourceIp,
+          principal?.sub,
+        );
+        status = 302;
+        return { statusCode: 302, headers: { location, 'cache-control': 'no-store' }, body: '' };
       }
       const detail = /^\/api\/templates\/([^/]+)$/.exec(path);
       if (path !== '/api/templates' && !detail)
@@ -60,13 +105,7 @@ export function createApiHandler(deps: Deps) {
           ...json((status = 405), context.awsRequestId, { error: 'method_not_allowed' }),
           headers: { ...json(405, context.awsRequestId, {}).headers, allow: 'GET' },
         };
-      const headers = Object.fromEntries(
-        Object.entries(event.headers).map(([k, v]) => [k.toLowerCase(), v]),
-      );
-      const principal =
-        headers.authorization === undefined
-          ? undefined
-          : await authorizeApi(deps.guard(), deps.issuer, { method: 'GET', headers });
+      const principal = await publicPrincipal(event);
       await throttle(deps.catalog.store, event.requestContext.http.sourceIp, principal?.sub);
       const query = new URLSearchParams(event.rawQueryString);
       // Repeated scalar arguments are ambiguous; tags are the only multi-value filter.
@@ -81,6 +120,12 @@ export function createApiHandler(deps: Deps) {
           slug: detail[1],
           ...(query.has('version') ? { version: query.get('version') } : {}),
         });
+        if (deps.products)
+          await new Engagement(deps.products, deps.catalog).download(
+            result.slug,
+            event.requestContext.http.sourceIp,
+            principal?.sub,
+          );
       } else {
         const args: Record<string, unknown> = Object.fromEntries(query);
         if (query.has('limit')) args.limit = Number(query.get('limit'));

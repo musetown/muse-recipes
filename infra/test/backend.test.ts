@@ -54,6 +54,10 @@ describe('Backend', () => {
         RouteKey: 'ANY /api/{proxy+}',
         AuthorizationType: 'NONE',
       });
+      main.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+        RouteKey: 'ANY /creator/{proxy+}',
+        AuthorizationType: 'NONE',
+      });
       main.hasResourceProperties('AWS::ApiGatewayV2::Integration', {
         IntegrationType: 'AWS_PROXY',
         IntegrationUri: { 'Fn::GetAtt': [apiId, 'Arn'] },
@@ -105,7 +109,7 @@ describe('Backend', () => {
     const permissions = Object.values(resourcesOf(main, 'AWS::Lambda::Permission'))
       .map((p) => p.Properties)
       .filter((p) => (p.FunctionName as { 'Fn::GetAtt': string[] })['Fn::GetAtt'][0] === apiId);
-    expect(permissions).toHaveLength(5);
+    expect(permissions).toHaveLength(6);
     for (const permission of permissions)
       expect(permission).toEqual(
         expect.objectContaining({
