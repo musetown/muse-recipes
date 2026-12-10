@@ -24,7 +24,7 @@ function api(
     delivery: new Delivery(
       w.catalog,
       w.products,
-      async () => 'test-signing-key-at-least-thirty-two-bytes',
+      () => Promise.resolve('test-signing-key-at-least-thirty-two-bytes'),
       issuer,
     ),
     log: vi.fn(),

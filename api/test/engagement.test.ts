@@ -63,7 +63,7 @@ function api(
     delivery: new Delivery(
       w.catalog,
       w.products,
-      async () => 'test-signing-key-for-delivery-at-least-32',
+      () => Promise.resolve('test-signing-key-for-delivery-at-least-32'),
       issuer,
     ),
     log: vi.fn(),
@@ -249,7 +249,7 @@ describe('M6 ratings, counters and private installs', () => {
       new Delivery(
         w.catalog,
         w.products,
-        async () => 'test-signing-key-for-delivery-at-least-32',
+        () => Promise.resolve('test-signing-key-for-delivery-at-least-32'),
         issuer,
       ).bundle(w.principal('other'), 'private-draft'),
     ).rejects.toMatchObject({ status: 404 });

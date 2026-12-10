@@ -61,6 +61,11 @@ export class Delivery {
       ),
     };
   }
+  async inspect(p: Principal, slug: string, version: string, reviewer: boolean) {
+    return this.products.inspect(p, slug, version, reviewer, (file) =>
+      this.ticket(p, slug, version, `${reviewer ? 'review' : 'owner'}:${file}`),
+    );
+  }
   async protect<T>(p: Principal, value: T): Promise<T> {
     if (Array.isArray(value)) return (await Promise.all(value.map((v) => this.protect(p, v)))) as T;
     if (!value || typeof value !== 'object') return value;
@@ -99,24 +104,42 @@ export class Delivery {
       this.catalog.store,
       ip,
       p.sub,
-      { slug, bundle: claims.file === 'bundle' },
+      { slug, bundle: typeof claims.file === 'string' && /(^|:)bundle$/.test(claims.file) },
       this.now(),
     );
-    // Recheck live status on every redemption; rejection/takedown invalidates outstanding tickets.
-    const recipe = await this.catalog.get({ slug, version });
     const row = await this.products.store.get(`TEMPLATE#${slug}`, `VERSION#${version}`);
     let key: string | undefined,
       type = 'application/zip',
       name = `${slug}-${version}.mrec`;
-    if (claims.file === 'bundle')
-      key = typeof row?.bundleKey === 'string' ? row.bundleKey : undefined;
-    else if (typeof claims.file === 'string' && /^screenshot:\d+$/.test(claims.file)) {
-      const shot = recipe.screenshots[Number(claims.file.slice(11))];
-      key = shot?.url.replace(/^\//, '');
-      type = key?.endsWith('.webp') ? 'image/webp' : 'image/png';
-      name = key?.split('/').pop() ?? 'screenshot.png';
+    const inspection = typeof claims.file === 'string' && /^(review|owner):/.test(claims.file);
+    if (inspection) {
+      const file = String(claims.file).replace(/^(review|owner):/, '');
+      // Recheck ownership/reviewer role and review eligibility on every private preview request.
+      const preview = await this.products.inspect(
+        p,
+        slug,
+        version,
+        String(claims.file).startsWith('review:'),
+        (path) => Promise.resolve(path),
+      );
+      if (typeof row?.bundleKey === 'string') {
+        if (file === 'bundle') key = row.bundleKey;
+        else if (preview.screenshots.some((shot) => shot.url === file))
+          key = `${row.bundleKey.slice(0, -'bundle.mrec'.length)}${file}`;
+      }
+    } else {
+      // Public delivery rechecks live status; rejection/takedown invalidates outstanding tickets.
+      const recipe = await this.catalog.get({ slug, version });
+      if (claims.file === 'bundle')
+        key = typeof row?.bundleKey === 'string' ? row.bundleKey : undefined;
+      else if (typeof claims.file === 'string' && /^screenshot:\d+$/.test(claims.file))
+        key = recipe.screenshots[Number(claims.file.slice(11))]?.url.replace(/^\//, '');
     }
     if (!key) throw new CatalogError(404, 'not_found', 'Download unavailable.');
+    if (key.endsWith('.png') || key.endsWith('.webp')) {
+      type = key.endsWith('.webp') ? 'image/webp' : 'image/png';
+      name = key.split('/').pop()!;
+    }
     const bytes = await this.products.assets.read(key);
     if (claims.file === 'bundle')
       await new Engagement(this.products, this.catalog).download(slug, ip, p.sub);

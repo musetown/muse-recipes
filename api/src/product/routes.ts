@@ -129,6 +129,8 @@ export async function productRoute(
   if (path === '/api/review/decision' && method === 'POST') return service.review(principal, input);
   const detail = /^\/api\/(my\/templates|review)\/([^/]+)\/([^/]+)$/.exec(path);
   if (detail && method === 'GET')
-    return service.inspect(principal, slugOf(detail[2]), versionOf(detail[3]), reviewer);
+    return deps.delivery
+      ? deps.delivery.inspect(principal, slugOf(detail[2]), versionOf(detail[3]), reviewer)
+      : service.inspect(principal, slugOf(detail[2]), versionOf(detail[3]), reviewer);
   throw new CatalogError(404, 'not_found', 'Endpoint not found.');
 }

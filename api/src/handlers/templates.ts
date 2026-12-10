@@ -296,7 +296,8 @@ export function createApiHandler(deps: Deps) {
           ? await deps.delivery.protect(principal, result)
           : result,
       );
-    } catch (error) {
+    } catch (caught) {
+      let error: unknown = caught;
       if (
         error instanceof CatalogError &&
         error.status === 404 &&

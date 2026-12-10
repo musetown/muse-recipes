@@ -15,8 +15,6 @@ export const escape = (value: string | number | null | undefined): string =>
         char
       ]!,
   );
-const list = (items: string[]) =>
-  `<ul class="prose-list">${items.map((item) => `<li>${escape(item)}</li>`).join('')}</ul>`;
 const date = (value: string) =>
   new Date(value).toLocaleDateString('en-US', {
     month: 'short',

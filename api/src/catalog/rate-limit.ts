@@ -76,7 +76,7 @@ export async function harvestUpdates(
   )
     return;
   if (input.installed.length > 50) return; // Catalog validation rejects oversized batches without reading rows.
-  for (const entry of input.installed) {
+  for (const entry of input.installed as unknown[]) {
     if (entry && typeof entry === 'object' && 'template_id' in entry)
       await harvest(store, ip, sub, { slug: entry.template_id });
   }

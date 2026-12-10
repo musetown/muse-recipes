@@ -1,5 +1,6 @@
+import { createDeliveryHandler } from '../src/handlers/delivery';
 import { createHash, randomUUID } from 'node:crypto';
-import type { APIGatewayProxyEventV2, Context, LambdaFunctionURLEvent } from 'aws-lambda';
+import type { APIGatewayProxyEventV2, Context } from 'aws-lambda';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { cleanup } from '../../template-spec/cli/test/fixture';
 import { bundle, issuer, world } from './support/products';
@@ -23,11 +24,11 @@ async function setup() {
   const delivery = new Delivery(
     w.catalog,
     w.products,
-    async () => 'delivery-test-key-with-32-bytes-minimum',
+    () => Promise.resolve('delivery-test-key-with-32-bytes-minimum'),
     issuer,
     () => now,
   );
-  const deps = { ...w, delivery, issuer, log: vi.fn(), pageAssets: async () => '' };
+  const deps = { ...w, delivery, issuer, log: vi.fn(), pageAssets: () => Promise.resolve('') };
   return {
     ...w,
     delivery,
@@ -93,11 +94,46 @@ describe('signed-in install boundary', () => {
         accept: 'application/json, text/event-stream',
         'mcp-protocol-version': PROTOCOL,
       };
-      const response = await mcp(req as LambdaFunctionURLEvent, context);
+      const response = await mcp(req, context);
       expect(response.statusCode).toBe(401);
       expect(JSON.parse(response.body!)).toMatchObject({
         error: { code: -32001, message: 'missing_token' },
       });
+    }
+  });
+  it('protects raw asset paths and delivers original screenshots and review files only with a matching session', async () => {
+    const w = await setup();
+    const handler = createDeliveryHandler({
+      delivery: w.delivery,
+      guard: w.guard,
+      issuer,
+      log: vi.fn(),
+    });
+    const raw = '/assets/templates/pocket-budget/1.1.0/bundle.mrec';
+    expect((await handler(event(raw), context)).statusCode).toBe(401);
+    expect(
+      (await handler(event(raw, w.token('other', 'api', 'recipes:install')), context)).statusCode,
+    ).toBe(403);
+    const inspected = await w.delivery.inspect(w.principal('creator'), slug, '1.1.0', false);
+    const path = new URL(inspected.bundle_url).pathname;
+    expect((await handler(event(path), context)).statusCode).toBe(401);
+    expect(
+      (await handler(event(path, w.token('other', 'api', 'recipes:install')), context)).statusCode,
+    ).toBe(403);
+    const own = await handler(event(path, w.token('creator', 'api', 'recipes:install')), context);
+    expect(own.statusCode).toBe(200);
+    expect(Buffer.isBuffer(own.body)).toBe(true);
+    expect(own.headers['cache-control']).toContain('no-store');
+    if (inspected.screenshots.length) {
+      const image = await handler(
+        event(
+          new URL(inspected.screenshots[0]!.url).pathname,
+          w.token('creator', 'api', 'recipes:install'),
+        ),
+        context,
+      );
+      expect(image.statusCode).toBe(200);
+      expect(image.headers['content-type']).toMatch(/^image\//);
     }
   });
   it('accepts a signed-in installer without username and issues same-account expiring URLs', async () => {
@@ -174,6 +210,21 @@ describe('signed-in install boundary', () => {
 });
 
 describe('harvest detection', () => {
+  it('throttles repeated missing-slug probes across pages and preview API', async () => {
+    const w = await setup(),
+      api = createApiHandler(w.deps);
+    for (let i = 0; i < 20; i++) {
+      const path = i % 2 ? '/recipe/unknown-template' : '/api/templates/unknown-template/preview';
+      expect((await api(event(path), context)).statusCode).toBe(404);
+    }
+    const denied = await api(event('/recipe/unknown-template'), context);
+    expect(denied.statusCode).toBe(429);
+    expect(Number(denied.headers?.['retry-after'])).toBeGreaterThan(0);
+    expect(w.deps.log).toHaveBeenCalledWith(
+      expect.objectContaining({ event: 'harvest_detected', pattern: 'missing_templates' }),
+    );
+  });
+
   it('allows repeated normal work, blocks many distinct/guessed slugs and rotates the window', async () => {
     const w = await world(),
       log = vi.fn();

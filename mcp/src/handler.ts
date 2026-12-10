@@ -368,7 +368,8 @@ export function createMcpHandler(deps: Deps) {
         default:
           throw new RpcError(-32601, 'Method not found.');
       }
-    } catch (error) {
+    } catch (caught) {
+      let error: unknown = caught;
       if (
         error instanceof CatalogError &&
         error.status === 404 &&
