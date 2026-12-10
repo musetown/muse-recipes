@@ -2,7 +2,7 @@
   "id": "recipe:apartment-gym-workout",
   "slug": "apartment-gym-workout",
   "name": "Apartment Gym Workout",
-  "tagline": "One prompt. Your own copy of the app.",
+  "tagline": "A workout app for an apartment gym and a home mat.",
   "version": "1.0.1",
   "template_format_version": "1.0.0",
   "author": {
@@ -1123,10 +1123,10 @@
   "assets": {
     "cover": {
       "path": "assets/cover.png",
-      "sha256": "67c43afac9d3b6794b2b3b85e6f8f6317a8a374c5f1dbfa430beb5d305fb4230",
+      "sha256": "96299b2e8eaec2766042acfd050f56af14c9a1ff461cd5fa293358326bdc2bf3",
       "width": 1200,
       "height": 630,
-      "alt": "Apartment Gym Workout: one prompt, your own copy of the app.",
+      "alt": "Title card: Apartment Gym Workout. A workout app for an apartment gym and a home mat. 5 sessions, 16 exercises, starts empty.",
       "caption": "Marketplace card. A composed title card, not a screenshot."
     },
     "screenshots": [
