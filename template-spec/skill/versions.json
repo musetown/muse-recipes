@@ -3,7 +3,7 @@
   "releases": [
     {
       "version": "2.0.4",
-      "sha256": "4baa8678bfc8b3a65835d7f07e279a7eecc6c1046ab0ddaf120898a4e8c96459",
+      "sha256": "391961cd788396b96f663ce2ab8aa6e1e8d23e0086c17cfff7532a0894cbeb06",
       "released_at": "2026-12-10",
       "supports_formats": ["1.0.0"],
       "summary": "Smoother first run: the skill opens with what Ohhana is, who it is for and what it never does, then setup. Using a template now needs one Google sign-in. Every template can be used and remixed by the community, with credit to its creator. Screenshots default to a cropped phone view."

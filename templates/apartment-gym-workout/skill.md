@@ -424,7 +424,7 @@ Never overwrite a version in review or a published version, and never infer appr
 
 **Browsing is free and needs no account. Using a template needs a free account: one Google sign-in on the Ohhana connection. Publishing also needs a claimed username.** Ask for the sign-in once, when the first call needs it, and never ask for a username to use a template.
 
-When the owner wants to use a template and the connection is not signed in, say once: "Using a template on Ohhana needs a free account. You'll sign in with Google once." Then start the connection's sign-in, and retry the call that needed it.
+When the owner wants to use a template and a call answers that sign-in is needed (HTTP 401, `missing_token`), say once: "Using a template on Ohhana needs a free account. You'll sign in with Google once." Then start the connection's sign-in, and retry the call that needed it.
 
 **Publishing needs a free Ohhana account and a claimed username.**
 
