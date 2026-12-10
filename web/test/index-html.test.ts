@@ -262,7 +262,10 @@ describe('footer', () => {
     for (const path of ['/', '/browse', '/create', '/status']) {
       const html = renderPage(path, snapshot);
       const footer = html.slice(html.indexOf('<footer'));
-      expect(footer).toContain('<p>Not affiliated with Meta.</p>');
+      expect(footer).toContain(
+        '<footer class="site-footer"><p>Not affiliated with Meta.</p><div class="footer-links">',
+      );
+      expect(footer).not.toMatch(/<img|footer-mark|footer-about/);
       expect(footer).not.toMatch(/Service status|trademark|href="\/status"/);
     }
   });
