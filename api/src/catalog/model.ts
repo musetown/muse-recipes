@@ -13,6 +13,8 @@ export interface Metadata {
   tags: string[];
   author: { display_name: string; username?: string };
   status: 'draft' | 'in_review' | 'published' | 'deprecated' | 'removed';
+  /** Listing review for a live template. Absent on rows listed before unlisted sharing. */
+  listing?: Listing;
   currentVersion: string;
   createdAt: string;
   updatedAt: string;
@@ -45,7 +47,7 @@ export interface Profile {
   deletedAt?: string;
 }
 export interface CatalogStore {
-  published(): Promise<Metadata[]>;
+  published(partition?: 'published' | 'unlisted'): Promise<Metadata[]>;
   metadata(slug: string): Promise<Metadata | undefined>;
   version(slug: string, version: string): Promise<Version | undefined>;
   profile(sub: string): Promise<Profile | undefined>;
@@ -60,5 +62,32 @@ export class CatalogError extends Error {
     super(message);
   }
 }
+export type Listing = 'pending' | 'listed' | 'changes_requested';
+/** What creators, reviewers and agents see: one unambiguous word per state. */
+export type Visibility =
+  'draft' | 'unlisted' | 'changes_requested' | 'listed' | 'deprecated' | 'taken_down';
+type State = { status: string; listing?: Listing | null };
+/** Live templates open at their URL to anyone with the link. */
+export const isLive = (m: State) => m.status === 'published' || m.status === 'deprecated';
+/** Only listed templates appear in browse, home, search, list_templates and profiles. */
+export const isListed = (m: State) =>
+  m.status === 'published' && (m.listing ?? 'listed') === 'listed';
+export function visibility(m: State): Visibility {
+  if (m.status === 'removed') return 'taken_down';
+  if (m.status === 'deprecated') return 'deprecated';
+  if (m.status !== 'published') return 'draft';
+  const listing = m.listing ?? 'listed';
+  return listing === 'pending' ? 'unlisted' : listing;
+}
+/** GSI1 partitions: listed rows feed the public catalog; unlisted ones only the admin list. */
+export const listingIndex = (m: State & { category: string; createdAt: string }) =>
+  m.status === 'published'
+    ? {
+        GSI1PK: isListed(m) ? 'STATUS#published' : 'STATUS#unlisted',
+        GSI1SK: `${m.category}#${m.createdAt}`,
+      }
+    : undefined;
+export const shareUrl = (slug: string) =>
+  `${process.env.AUTH_ISSUER ?? 'https://ohhana.ai'}/recipe/${slug}`;
 export const templateKey = (slug: string) => `TEMPLATE#${slug}`;
 export const versionKey = (version: string) => `VERSION#${version}`;

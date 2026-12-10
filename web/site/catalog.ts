@@ -46,6 +46,7 @@ export function fixture(): Snapshot {
           downloads: null,
           rating: { count: 0, average: null },
           status: 'published',
+          listed: true,
           master_prompt: readFileSync(new URL('prompt.txt', root), 'utf8'),
           spec: m.spec,
           slots: m.slots,

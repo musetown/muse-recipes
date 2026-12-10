@@ -1,6 +1,13 @@
 {
-  "latest": "2.0.2",
+  "latest": "2.0.3",
   "releases": [
+    {
+      "version": "2.0.3",
+      "sha256": "ca4ba023987b7e86f08cccbb59525007e524891c012f241fd4b77511adb40b0c",
+      "released_at": "2026-12-10",
+      "supports_formats": ["1.0.0"],
+      "summary": "Submitting a new template makes it shareable by link at once as unlisted; review decides whether it is listed on ohhana.ai. The skill relays the share link and the new visibility states."
+    },
     {
       "version": "2.0.2",
       "sha256": "61d157a4e0f7caddfae5fdad5361f0789b663afe0b9525ebbc6ee3ad5346fb0c",

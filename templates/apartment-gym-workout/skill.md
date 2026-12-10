@@ -2,7 +2,7 @@
 name: ohhana-templates
 description: Turn a fine-tuned Muse Space into an Ohhana template that another Muse can rebuild faithfully for a different owner, or install, customise and keep an Ohhana template up to date. Use for "share/publish my Space as a template", "use/install this template", a pasted Ohhana prompt, or an update check.
 metadata:
-  version: 2.0.2
+  version: 2.0.3
 ---
 
 # Create and use Ohhana templates
@@ -11,7 +11,7 @@ Share prompt: **Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help 
 
 Ohhana is the template marketplace at https://ohhana.ai. Preserve the wire names (`recipe:`, `.mrec`, `muse-recipe`, `muse_account_id`) below. They are format identifiers, not branding to rename. Do not claim affiliation with Meta.
 
-Skill version 2.0.2. Template format 1.0. A copy is embedded in every `.mrec` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
+Skill version 2.0.3. Template format 1.0. A copy is embedded in every `.mrec` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
 
 ## First time here
 
@@ -33,8 +33,8 @@ Walk these steps in this order. Do not skip, reorder or improvise; each step nam
 5. **Make the template**: *Creator mode* steps 1–7a (purpose, inputs, capture, decisions, layers and privacy checklist, ambiguities, manifest, the template's own Skill).
 6. **Screenshots from fictional data only**: *Creator mode* step 8. Never the owner's live Space. Every image checked, and the owner confirms the set before anything is uploaded.
 7. **Validate and test**: *Creator mode* steps 9–10 (generate, validate, the fresh-build test).
-8. **Submit**: *Creator mode* steps 11–12 (publish checklist, package, upload the private draft, submit for review when the owner asks).
-9. **Report the status**: the exact version, its status from `my_templates`, any blockers, and https://ohhana.ai/submissions. Review feedback is *Creator mode* step 13.
+8. **Submit**: *Creator mode* steps 11–12 (publish checklist, package, upload the private draft, submit when the owner asks; a new template is shareable by link at once).
+9. **Report the status**: the exact version, its `visibility` and share link from `my_templates`, any blockers, and https://ohhana.ai/submissions. Review feedback is *Creator mode* step 13.
 
 ## What a template is
 
@@ -375,14 +375,17 @@ An expired upload needs a new prepare and transfer. If a save result is uncertai
 {"name":"my_templates","arguments":{}}
 ```
 
-Report the exact version, observed status, remaining blockers and **https://ohhana.ai/submissions**. A template can be `published` while its new version is `in_review`; always read `versions`. Do not call it live until that version is `published`.
+Tell the author what the submit result's `message` says, in substance: *Your submission is in review. It will be highlighted on ohhana.ai once approved. You can start sharing it now: `share_url` — anyone with the link can use it.* A template that is not listed yet goes live at once as unlisted (`status: published`, `visibility: unlisted`); give the author its `share_url`. Unlisted templates do not appear in browse, search or `list_templates` until a reviewer lists them. An update to a listed template, or a submission flagged by the safety scan, returns `status: in_review` and is not live until approved; say which version the link still serves.
+
+Then report the exact version, its `visibility`, remaining blockers and **https://ohhana.ai/submissions**. Always read `versions`. Never say a template is listed until its `visibility` is `listed`.
 
 ### 13. Review feedback and new versions
 
-- `draft`: private and editable. `in_review`: awaiting a reviewer. `publishing`: being finalised; do not upload over it. `published`: live and immutable. A deprecated or removed template accepts no new draft.
-- Read `feedback` for the version (`decision`, `reason`, `note`, and each comment's `file`, `line`, `text`). Changes requested or rejected returns it to `draft`. Map comments on generated lines back to the manifest and show a short feedback → fix → validation summary.
-- Fix with `update_template` on the **same** `template_id` and version. Never invent a new slug to evade a rejection. Repeat privacy, validation and fresh-build checks, and resubmit only when all feedback is addressed. Stop for disputed feedback or missing evidence. Two rejections lock the template; report the appeal path.
-- For a published template: keep the slug, increment semver, update `updated_at`, prepend a changelog entry (`breaking` for major, `feature` for minor, `fix`/`docs`/`assets` for patch; `version_bump` uses `major`/`minor`/`patch`). Any change to stored data needs a `migrations` behaviour rule for that version, or installers will ask their owners instead of auto-applying. Reset verification until a new fresh test has run.
+- Template `visibility`: `draft` (never submitted), `unlisted` (live by link, listing review pending), `changes_requested` (still live by link, unlisted until a fixed version is submitted), `listed` (on ohhana.ai), `taken_down` (rejected or removed: the link no longer works and the template accepts no new draft), `deprecated`.
+- Version `status`: `draft`: private and editable. `in_review`: awaiting a reviewer before it goes live. `publishing`: being finalised; do not upload over it. `published`: live and immutable.
+- Read `feedback` for the version (`decision`, `reason`, `note`, and each comment's `file`, `line`, `text`). Changes requested on a live version leaves it live and unlisted: fix it as a new version (below) and submit that, which goes live at once and returns to review. Changes requested on a version in review returns it to `draft`. Reject takes the whole template down. Map comments on generated lines back to the manifest and show a short feedback → fix → validation summary.
+- Fix a `draft` version with `update_template` on the **same** `template_id` and version. Never invent a new slug to evade a rejection or takedown. Repeat privacy, validation and fresh-build checks, and resubmit only when all feedback is addressed. Stop for disputed feedback or missing evidence. For a takedown, report the reason and the appeal path (https://ohhana.ai/report).
+- For a live template: keep the slug, increment semver, update `updated_at`, prepend a changelog entry (`breaking` for major, `feature` for minor, `fix`/`docs`/`assets` for patch; `version_bump` uses `major`/`minor`/`patch`). Any change to stored data needs a `migrations` behaviour rule for that version, or installers will ask their owners instead of auto-applying. Reset verification until a new fresh test has run.
 
 ```json
 {"name":"update_template","arguments":{"template_id":"recipe:pocket-budget","upload_id":"0123456789abcdef0123456789abcdef","version_bump":"patch"}}
