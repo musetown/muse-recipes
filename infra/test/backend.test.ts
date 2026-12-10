@@ -58,11 +58,21 @@ describe('Backend', () => {
         RouteKey: 'ANY /creator/{proxy+}',
         AuthorizationType: 'NONE',
       });
-      for (const path of ['/skill', '/skill/{proxy+}', '/{username}', '/{proxy+}'])
+      for (const path of ['/skill', '/skill/{proxy+}', '/{username}'])
         main.hasResourceProperties('AWS::ApiGatewayV2::Route', {
           RouteKey: `ANY ${path}`,
           AuthorizationType: 'NONE',
         });
+      // The catch-all for CloudFront's 404 fallback. ANY /{proxy+} at the root
+      // conflicts with ANY /{username} in API Gateway (409), so it is $default.
+      main.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+        RouteKey: '$default',
+        AuthorizationType: 'NONE',
+      });
+      const routeKeys = Object.values(resourcesOf(main, 'AWS::ApiGatewayV2::Route')).map(
+        (r) => r.Properties.RouteKey,
+      );
+      expect(routeKeys).not.toContain('ANY /{proxy+}');
       main.hasResourceProperties('AWS::ApiGatewayV2::Integration', {
         IntegrationType: 'AWS_PROXY',
         IntegrationUri: { 'Fn::GetAtt': [apiId, 'Arn'] },
