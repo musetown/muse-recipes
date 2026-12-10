@@ -48,7 +48,7 @@ describe('creator submissions', () => {
       const html = submissionsList([{ ...template, status, locked: true, downloads: 0 }]);
       expect(html).toContain('0 downloads · 3 uses');
       expect(html).not.toContain('View live template');
-      expect(html).not.toContain('Upload a revision');
+      expect(html).not.toContain('Share a revision');
       expect(html).not.toContain('Send for review');
     }
     expect(submissionsList([])).toContain('No submissions yet.');

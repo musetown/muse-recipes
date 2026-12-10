@@ -2,6 +2,12 @@
 
 Newest first. The first bullet of each entry is the one line shown to owners when their skill updates.
 
+## 2.0.1 — 2026-12-10
+
+- A first-time Muse can start from the short share prompt: the skill now says how to install itself, add the Ohhana MCP server, when sign-in is needed, and to ask which Space to share.
+- New "First time here" section: validated first install from `/skill/version.json`, add MCP server `https://ohhana.ai/mcp` if missing, browsing/installing/updating need no sign-in, publishing needs Google sign-in and a claimed username.
+- The share prompt is now: "Share my best Muse Space as a template on Ohhana. Fetch https://ohhana.ai/skill and follow it — it covers connecting the Ohhana MCP, templating my Space, and submitting it for review."
+
 ## 2.0.0 — 2026-12-10
 
 - Rebuilds keep the creator's design decisions, states and flows; every template carries its own playbook; installs ask at most five questions; the skill and templates update themselves safely.

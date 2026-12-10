@@ -306,7 +306,7 @@ Local validation covers mocked DynamoDB/S3 ratings, thresholds/deltas, ownership
 
 The homepage pairs a discovery hero and one quick search with a short copyable contribution prompt. Real catalog entries fill horizontal shelves; an empty catalog gets an honest invitation to share, with no fabricated templates or activity. Shelves support touch, keyboard and arrow controls without autoplay; search covers the full catalog. Cards link directly to their creators, and detail pages lead with images, description and reviews.
 
-Contribute (`/upload`) starts with “Share your best Spaces with the community” and “Share my best Muse Space as a template on ohhana.ai”. Copy it into Muse to start. The hero does not ask for sign-in. Existing file uploads remain under “Already have a template file?”; opening it loads account state. The Account sign-in flow remains available.
+Contribute (`/upload`) starts with “Share your best Spaces with the community” and a short share prompt: “Share my best Muse Space as a template on Ohhana. Fetch https://ohhana.ai/skill and follow it — it covers connecting the Ohhana MCP, templating my Space, and submitting it for review.” Copy it into Muse to start; the skill’s “First time here” section installs the skill, adds the MCP server and handles sign-in when publishing. The page has no sign-in, upload form or username claim. The Account sign-in flow remains available.
 
 M4C screenshots: `/home/hatch/workspace/muse-recipes/m4c-screenshots/` (outside git), covering desktop/mobile home, contribution and canonical detail preview. A future approved deploy must update the web assets/`page-assets.json` and API bundle with the shared renderer. M4C does not merge, deploy or publish a template.
 
