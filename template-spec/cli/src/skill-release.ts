@@ -53,3 +53,10 @@ export function readSkillRelease(version?: string) {
 export function skillChangelog(): string {
   return readFileSync(new URL('CHANGELOG.md', root), 'utf8');
 }
+/** The closed manifest schema and a complete valid example, published beside the skill. */
+export function manifestSchema(): string {
+  return readFileSync(new URL('../schema/template-1.0.json', root), 'utf8');
+}
+export function manifestExample(): string {
+  return readFileSync(new URL('manifest-example.json', root), 'utf8');
+}

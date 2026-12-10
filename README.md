@@ -20,7 +20,7 @@ A person shares a Muse Space as a reusable template. Another person pastes one p
 
 M1 is not finished. Two of its acceptance criteria are open, and both are launch gates:
 
-1. **Recipe #1 has no screenshots.** The format needs 6 real ones. They are declared in the manifest and missing from the bundle, so `muse-recipe validate` fails on Recipe #1 and says so.
+1. **Recipe #1 has no screenshots.** The format needs 6 real ones. They are declared in the manifest and missing from the bundle, so `ohhana validate` fails on Recipe #1 and says so.
 2. **The fresh-paste test has never been run.** Recipe #1 records no fidelity score and is a draft that cannot publish.
 
 M2's own acceptance criteria (`DESIGN.md` §5) are all about the deployed site, so they are open too.
@@ -132,8 +132,8 @@ Vite emits the canonical schema into `web/dist/schema/template-1.0.json`; CloudF
 A template is a scaffold + build instructions + design language, not a fixed copy (`DESIGN.md` §1). Its source is a folder under `templates/`; `manifest.json` is the only file anyone edits.
 
 ```sh
-npm run muse-recipe -- build templates/apartment-gym-workout      # regenerate recipe.md, prompt.txt, skill.md
-npm run muse-recipe -- validate templates/apartment-gym-workout   # schema, lint L01–L15, integrity, privacy
+npm run ohhana -- build templates/apartment-gym-workout      # regenerate recipe.md, prompt.txt, skill.md
+npm run ohhana -- validate templates/apartment-gym-workout   # schema, lint L01–L15, integrity, privacy
 npm run validate:templates                                        # the same validate, for every shipped template
 ```
 
@@ -141,7 +141,7 @@ npm run validate:templates                                        # the same val
 | --------------------------------------- | ------------------------------------------------------------------------- |
 | `template-spec/schema/template-1.0.json` | JSON Schema for `manifest.json`. Emitted byte-for-byte into the site build at `/schema/template-1.0.json`. |
 | `template-spec/schema/lint-rules.md`    | Every rule `validate` enforces.                                           |
-| `template-spec/cli/`                    | The `muse-recipe` CLI and its tests.                                      |
+| `template-spec/cli/`                    | The `ohhana` CLI and its tests.                                      |
 | `template-spec/skill/skill.md`          | The embedded Skill: how a Muse turns any Space into a template, and how it installs one. `build` copies it into each template. |
 
 `recipe.md`, `prompt.txt` and `skill.md` inside a template are generated. Change the manifest and run `build`; a hand-edited file fails `validate`, and a CI test fails if the committed files are not what `build` writes.
@@ -289,11 +289,13 @@ GitHub: `musetown/muse-recipes`. Domain: muse-recipes.com.
 
 ## M5 contribution and account flow (not deployed)
 
-1. Sign in at `/account`. Copy the public creator ID into `manifest.author.muse_account_id` when preparing a bundle. Use `muse-recipe build` and `validate`; the server uses the identical validator.
+1. Sign in at `/account`. Copy the public creator ID into `manifest.author.muse_account_id` when preparing a bundle. Use `ohhana build` and `validate`; the server uses the identical validator.
 2. At `/upload`, choose a new template or an owned template revision, select the `.mrec`, and save a private draft. A validation failure names the offending fields. Send the saved draft for review explicitly.
 3. Yash's operator-assigned reviewer account opens `/review`, reads the files/screenshots, and approves with all checklist items checked, requests changes with line comments, or rejects with a reason and note. No automatic approval. The creator sees every decision in Account and MCP `my_templates`.
 4. Approval immediately exposes the version in public API/MCP and the same M4B marketplace/detail renderer. Existing published versions remain live while updates are reviewed. Failed publication copies can be retried by approving the same `publishing` version.
 5. Account offers a JSON export and explicit `DELETE` confirmation. Deactivation is immediate; the hourly worker purges after 30 days and applies the displayed Former creator/low-use unpublication rule.
+
+No CLI is needed to create a template: `build_template({manifest})` checks a manifest and returns the generated `prompt.txt` and `recipe.md`, and `upload_template` accepts a ZIP of `manifest.json` and `assets/` alone, writing the generated files and recording asset hashes itself. The closed schema is served at `/skill/manifest-schema.json` and a complete valid example at `/skill/manifest-example.json`.
 
 MCP: `upload_template({bundle_base64})` for small bundles; otherwise `upload_template({action:"prepare",bytes})`, POST the file with the returned signed S3 form fields, then `upload_template({upload_id})`. Update uses the same flow with `update_template` and `template_id`. Call `submit_template({template_id,version})` separately. Requires `recipes:create`; `my_templates` requires `recipes:read`. `whoami.public_creator_id` supplies the author ID. No draft payload is ever returned by public `get_template`.
 

@@ -1,4 +1,5 @@
 import { clientIp } from '../../api/src/catalog/client-ip';
+import { buildManifest } from '@muse-recipes/template-spec/archive';
 import { Feedback } from '../../api/src/product/feedback';
 import { Delivery } from '../../api/src/product/delivery';
 import { runtimeSigningKey } from '@muse-recipes/auth/runtime';
@@ -333,6 +334,20 @@ export function createMcpHandler(deps: Deps) {
                   tool === 'rate_template'
                     ? await engagement.rate(principal, args)
                     : await engagement.myInstalls(principal, args);
+              }
+              break;
+            }
+            case 'build_template': {
+              if (!principal) throw new AuthError('missing_token');
+              if (
+                Object.keys(args).some((key) => key !== 'manifest') ||
+                args.manifest === undefined
+              )
+                throw new RpcError(-32602, 'Send the manifest.json object as manifest.');
+              try {
+                value = buildManifest(args.manifest);
+              } catch {
+                throw new RpcError(-32602, 'manifest: exceeds 500 KB.');
               }
               break;
             }

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { Ajv } from 'ajv';
 import { afterAll, describe, expect, it } from 'vitest';
 import { TOOLS } from '../../../mcp/src/tools';
-import { validateArchive } from '../src/archive';
+import { buildManifest, completeArchive, validateArchive } from '../src/archive';
 import { SKILL_PATH } from '../src/validate';
 import { baseManifest, cleanup, makeBundle } from './fixture';
 
@@ -14,7 +14,7 @@ const skill = readFileSync(SKILL_PATH, 'utf8');
 const blocks = [...skill.matchAll(/^```json\n([\s\S]*?)\n```/gm)].map(
   (match) => JSON.parse(match[1]!) as Record<string, unknown>,
 );
-const calls = blocks.filter((block) => 'name' in block) as {
+const calls = blocks.filter((block) => 'name' in block && 'arguments' in block) as {
   name: string;
   arguments: Record<string, unknown>;
 }[];
@@ -29,6 +29,7 @@ describe('embedded skill examples', () => {
     expect(new Set(calls.map((call) => call.name))).toEqual(
       new Set([
         'whoami',
+        'build_template',
         'upload_template',
         'submit_template',
         'my_templates',
@@ -49,6 +50,15 @@ describe('embedded skill examples', () => {
       expect(validate(call.arguments), JSON.stringify(validate.errors)).toBe(true);
     });
   }
+
+  it('embeds the published example manifest, and it is valid as written', () => {
+    const example = readFileSync(new URL('manifest-example.json', SKILL_PATH), 'utf8');
+    const embedded = blocks.find((block) => 'template_format_version' in block);
+    expect(embedded).toEqual(JSON.parse(example));
+    const built = buildManifest(embedded);
+    expect(built.findings).toEqual([]);
+    expect(built.status).toBe('pass');
+  });
 
   it('uses declared, type-valid answers and the actual version in the installer example', () => {
     const manifest = baseManifest();
@@ -75,7 +85,7 @@ describe('embedded skill examples', () => {
     ]);
   });
 
-  it('packages the documented root layout with the current embedded skill', () => {
+  it('packages the documented root layout, and the upload completes it with the current skill', () => {
     const dir = join(scratch, 'template');
     cpSync(makeBundle(), dir, { recursive: true });
     // Execute the actual portable command from the skill, without shell evaluation.
@@ -84,10 +94,14 @@ describe('embedded skill examples', () => {
     const [executable, ...args] = command!.split(' ');
     expect(executable).toBe('python3');
     expect(args.slice(0, 3)).toEqual(['-m', 'zipfile', '-c']);
+    // The documented bundle holds manifest.json and assets only: no generated files.
+    expect(args.slice(4)).toEqual(['manifest.json', 'assets']);
     const result = spawnSync(executable!, args, { cwd: dir, encoding: 'utf8' });
     expect(result.error).toBeUndefined();
     expect(result.status, result.stderr).toBe(0);
-    const { files, report } = validateArchive(readFileSync(join(dir, args[3]!)));
+    const completed = completeArchive(readFileSync(join(dir, args[3]!)));
+    expect(completed.generated).toEqual(['prompt.txt', 'recipe.md', 'skill.md']);
+    const { files, report } = validateArchive(completed.bytes);
     expect(report.findings).toEqual([]);
     expect(report.status).toBe('pass');
     expect(Buffer.from(files['skill.md']!).toString('utf8')).toBe(skill);

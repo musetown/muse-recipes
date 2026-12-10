@@ -38,7 +38,7 @@ Severity: **P0** blocks launch · **P1** fix before or right after launch · **P
 - 04-player shows one ticked set, the rest timer at 1:29 and the session timer at 0:04. The capture created these by starting a workout and ticking one set in the empty profile, because the screenshot's spec requires the rest timer to be visible. They are not real-use data.
 - The capture script is not committed. It is a one-off and lives in the session scratchpad.
 
-`muse-recipe validate` now passes with no screenshot errors.
+`ohhana validate` now passes with no screenshot errors.
 
 **Gate 2, fresh-build test and fidelity score — not run. Blocked: it needs a fresh Muse, and this session can't open one.**
 
@@ -72,7 +72,7 @@ Why this can't be done from here, checked again on 2026-12-10:
 
    Fidelity = 0.3·structure + 0.3·content + 0.2·behaviour + 0.2·visual, rounded. Publish bar: **≥ 80, with no failure in `builds`, `starts_empty`, `content` or `behaviour`.**
 8. If it's below the bar, fix the **manifest** (never the build), rebuild, and rerun in another fresh Muse. Stop after 3 rounds that don't improve.
-9. Record the final run in `manifest.json` → `verification`: `fidelity_score`, `grade`, `scores`, `checked_at`, `muse_version`, `method: "fresh-paste"`, `failed_checks`. Then run `muse-recipe build` and `muse-recipe validate --publish` (it must pass with no DRAFT line), and open a PR. Publishing or seeding happens only after that PR merges.
+9. Record the final run in `manifest.json` → `verification`: `fidelity_score`, `grade`, `scores`, `checked_at`, `muse_version`, `method: "fresh-paste"`, `failed_checks`. Then run `ohhana build` and `ohhana validate --publish` (it must pass with no DRAFT line), and open a PR. Publishing or seeding happens only after that PR merges.
 
 Consequence for launch: the catalog launches empty unless that test is run and scores ≥ 80 first.
 

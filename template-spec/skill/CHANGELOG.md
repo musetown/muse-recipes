@@ -2,6 +2,15 @@
 
 Newest first. The first bullet of each entry is the one line shown to owners when their skill updates.
 
+## 2.0.10 — 2026-12-10
+
+- Creating a template now needs nothing installed: your Muse builds and validates through the Ohhana connection. Screenshots come from a clean copy of your actual Space in your own theme, never a mock-up, and the skill carries a full example manifest.
+- **No tool to install.** A first-time creator could not finish: the skill told Muse to run a command-line tool that is not on any owner's machine. Building and validating now go through the Ohhana connection. `build_template` checks a manifest and returns the generated `prompt.txt` and `recipe.md`; `upload_template` accepts a ZIP of `manifest.json` and `assets/` alone, writes the generated files into it, records asset hashes and sizes, and returns every finding. *The bundle*, *Creator mode* steps 9, 11 and 12 and the first-time flow are rewritten around this.
+- **Ohhana, not the old name.** The command-line tool used in the source repository is `ohhana` (`npm run ohhana -- build|validate`). The old tool name is gone from the skill, the help text, validator messages and the header of `recipe.md`. The wire names that remain are `recipe:`, `.mrec` and `muse_account_id`.
+- **Screenshots are the real Space.** Step 8 now gives one method: a clean copy of the author's actual Space, unchanged, in the theme and colours the author uses, with its data replaced by made-up data. Hand-made replicas, mock-ups, generated images, rebuilds and captures in another theme are named and ruled out. A new visual-fidelity gate compares every image with the real Space (theme, sampled colours against the recorded tokens, type, layout, navigation); a failing image is re-captured, never adjusted. The author confirms both that nothing personal is shown and that it looks like their Space.
+- **Manifest shapes are exact.** Step 7 carries a complete valid example manifest and a reference for the shapes most often guessed wrong (`collections`, `checklist`, `assets`, `verification`, `changelog`, `playbook` inside `spec`). The schema is published at https://ohhana.ai/skill/manifest-schema.json and the example at https://ohhana.ai/skill/manifest-example.json.
+- Unchanged: connecting by `https://ohhana.ai/mcp`, the checksum check on install, Google sign-in and `whoami`.
+
 ## 2.0.9 — 2026-12-10
 
 - Review comes first: a submitted template is in review and has no share link until a reviewer approves it. If the reviewer asks for changes, your Muse walks you through each point, fixes it with you and resubmits.

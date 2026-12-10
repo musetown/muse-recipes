@@ -361,6 +361,72 @@ describe('M5 private writes, review and account lifecycle', () => {
       code: 'not_found',
     });
   }, 15000);
+  it('builds and uploads with no CLI: a manifest-only check, then a bundle of manifest and assets alone', async () => {
+    const w = await world();
+    const complete = unpack(bundle());
+    const manifest = JSON.parse(Buffer.from(complete['manifest.json']!).toString('utf8')) as {
+      assets: { cover: Record<string, unknown>; screenshots: Record<string, unknown>[] };
+      slug?: string;
+    };
+    // build_template: generated files from the manifest alone, nothing saved.
+    const built = await mcp(w, 'build_template', { manifest }, 'creator', 'recipes:read');
+    expect(built.body.result?.structuredContent).toMatchObject({
+      status: 'pass',
+      findings: [],
+      files: {
+        'prompt.txt': Buffer.from(complete['prompt.txt']!).toString('utf8'),
+        'recipe.md': Buffer.from(complete['recipe.md']!).toString('utf8'),
+      },
+    });
+    expect((await mcp(w, 'build_template', { manifest })).status).toBe(401);
+    const broken = await mcp(
+      w,
+      'build_template',
+      { manifest: { ...manifest, slug: undefined, playbook: {} } },
+      'creator',
+      'recipes:read',
+    );
+    expect(broken.body.result?.structuredContent).toMatchObject({ status: 'fail', files: null });
+    expect(JSON.stringify(broken.body.result?.structuredContent.findings)).toContain('playbook');
+    expect(await w.products.myTemplates(w.principal('creator'))).toMatchObject({ templates: [] });
+
+    // upload_template: no generated files, no recorded hashes. Ohhana writes both.
+    for (const image of [manifest.assets.cover, ...manifest.assets.screenshots])
+      Object.assign(image, { sha256: null, width: null, height: null });
+    const bare = Object.fromEntries(
+      Object.entries(complete).filter(
+        ([name]) => !['prompt.txt', 'recipe.md', 'skill.md'].includes(name),
+      ),
+    );
+    bare['manifest.json'] = Buffer.from(JSON.stringify(manifest));
+    const saved = await mcp(
+      w,
+      'upload_template',
+      { bundle_base64: pack(bare).toString('base64') },
+      'creator',
+    );
+    expect(saved.body.result?.structuredContent).toMatchObject({
+      status: 'draft',
+      validation: { status: 'pass', findings: [] },
+      generated: ['manifest.json', 'prompt.txt', 'recipe.md', 'skill.md'],
+    });
+    // A complete bundle is stored as sent; a stale generated file is still refused.
+    const w2 = await world();
+    const whole = await mcp(
+      w2,
+      'upload_template',
+      { bundle_base64: bundle().toString('base64') },
+      'creator',
+    );
+    expect(whole.body.result?.structuredContent.generated).toEqual([]);
+    const stale = await mcp(
+      await world(),
+      'upload_template',
+      { bundle_base64: bundle('creator', undefined, true).toString('base64') },
+      'creator',
+    );
+    expect(stale.body.result?.isError).toBe(true);
+  }, 20000);
   it('gives the account page each submission with its description and public thumbnail, the same public screenshots as the template page, and the bundle’s four-part brief', async () => {
     const w = await world();
     await mcp(w, 'upload_template', { bundle_base64: bundle().toString('base64') }, 'creator');

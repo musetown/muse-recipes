@@ -2,7 +2,7 @@
 name: ohhana-templates
 description: Turn a fine-tuned Muse Space into an Ohhana template that another Muse can rebuild faithfully for a different owner, or install, customise and keep an Ohhana template up to date. Use for "share/publish my Space as a template", "use/install this template", a pasted Ohhana prompt, or an update check.
 metadata:
-  version: 2.0.9
+  version: 2.0.10
 ---
 
 # Ohhana templates
@@ -51,9 +51,9 @@ A creator who already has a template arrives from their page on ohhana.ai with o
 
 `https://ohhana.ai/mcp` is Ohhana's MCP server. Fetching it with a plain GET returns a short text note that points here. The server itself speaks MCP over POST, so add it to Muse as an MCP server (connector). This skill is served at `https://ohhana.ai/skill`, with its version and checksum at `https://ohhana.ai/skill/version.json`.
 
-Ohhana is the brand. The wire names (`recipe:`, `.mrec`, `muse-recipe`, `muse_account_id`) below are format identifiers from before the rename: keep them as written.
+Ohhana is the brand. The wire names (`recipe:`, `.mrec`, `muse_account_id`) below are format identifiers from before the rename: keep them as written.
 
-Skill version 2.0.9. Template format 1.0. A copy is embedded in every `.mrec` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
+Skill version 2.0.10. Template format 1.0. A copy is embedded in every `.mrec` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
 
 ### First-time creator flow
 
@@ -65,7 +65,7 @@ The steps below go in this order, because each one depends on the one before it:
 4. **Account and username.** Publishing needs a Google sign-in and a claimed, permanent username. Do it now, before the work, so the upload cannot fail at the end: follow *Account and username*. Browsing never needs an account, and using a template needs only the sign-in, not a username.
 5. **Make the template**: *Creator mode* steps 1–7a (purpose, inputs, capture, decisions, layers and privacy checklist, ambiguities, manifest, the template's own Skill).
 6. **Screenshots from fictional data only**: *Creator mode* step 8. Never the owner's live Space. Every image checked, and the owner confirms the set before anything is uploaded.
-7. **Validate and test**: *Creator mode* steps 9–10 (generate, validate, the fresh-build test).
+7. **Validate and test**: *Creator mode* steps 9–10 (build and validate through the Ohhana connection, with nothing to install, then the fresh-build test).
 8. **Submit**: *Creator mode* steps 11–12 (publish checklist, package, upload the private draft, submit when the owner asks; a new template then waits for review and has no share link until it is approved).
 9. **Report the status**: the exact version, that it is in review, any blockers, and https://ohhana.ai/submissions. There is no share link to give until a reviewer approves it. Review feedback is *Creator mode* step 13.
 
@@ -128,12 +128,12 @@ A template is one file, `<slug>-<version>.mrec`: a ZIP holding
 | `manifest.json` | The single source of truth. The only file anyone edits. |
 | `prompt.txt` | The exact master prompt. Generated from the manifest. |
 | `recipe.md` | The human-readable spec. Generated from the manifest. |
-| `skill.md` | The skill that built it. Copied in by the build. |
+| `skill.md` | The skill that built it. Added by Ohhana. |
 | `assets/cover.png` | Marketplace card, 1200×630, PNG or WebP, at most 1 MB. |
 | `assets/screenshots/` | 6 to 12 screenshots, `01-<name>.png`, `02-<name>.png`, … |
 | `assets/demos/` | Optional looping MP4s the built Space uses. |
 
-`prompt.txt`, `recipe.md` and `skill.md` are never written or edited by hand. `muse-recipe build <dir>` writes them. `muse-recipe validate <dir>` checks them. The upload validator checks generated files against the manifest; it does not generate missing files for you. If you cannot run the CLI, finish the manifest and assets and hand them to an environment that can run it. Report that packaging is blocked; do not upload an incomplete bundle or claim verification.
+`prompt.txt`, `recipe.md` and `skill.md` are never written or edited by hand. **Ohhana writes them; you need no tool installed.** You write `manifest.json` and the assets, check the manifest with `build_template`, and upload a ZIP of `manifest.json` and `assets/`: the upload writes the three generated files into the bundle and validates it (step 9). Never report that packaging or validation is blocked because a command-line tool is missing.
 
 Limits: bundle 25 MB, manifest 500 KB, `recipe.md` 500 KB, `prompt.txt` 200 KB, each screenshot 2 MB, each demo 5 MB, all demos 15 MB.
 
@@ -228,7 +228,7 @@ Show the author a compact mapping before finalising: source concept → scaffold
 - [ ] Every example is generic or clearly fictional, and is an `example`, not fixed content.
 - [ ] One-off overrides are removed, or turned into an `override_map` slot with an example-only date.
 - [ ] Demos show the thing itself only: no identifiable people, no signage naming a private place, no audio with personal content.
-- [ ] **Screenshots never come from the author's live Space.** They come from a fresh build or clean copy seeded with generated fictional data, or show empty states (see step 8). No real data (L3) and no real slot answers (L1 values) appear in any image, not even blurred or covered: re-capture clean, never redact.
+- [ ] **Screenshots never come from the author's live Space.** They come from a clean copy of the actual Space, in the author's own theme, seeded with generated fictional data, or show empty states (see step 8). No real data (L3) and no real slot answers (L1 values) appear in any image, not even blurred or covered: re-capture clean, never redact.
 - [ ] Screenshots show no device frame, browser chrome, status bar, notifications or other apps. Every populated state uses obviously fictional data.
 - [ ] No secrets: no keys, tokens, passwords, private URLs, signed asset links, connector credentials or internal Space/account identifiers. Connections are configured by the installer.
 - [ ] Every asset inspected visually, image by image, including its metadata and filename: every visible string, number and face checked against this list. Image metadata (EXIF, location) stripped; filenames neutral (`01-home.png`, never names or dates). A text scan cannot prove pixels or audio are clean. Re-capture instead of blurring.
@@ -251,6 +251,424 @@ An ambiguity with no resolution cannot publish.
 JSON, UTF-8, 2-space indent. The schema is closed: an unknown field is an error.
 
 **Identity.** `slug` (lowercase words joined by hyphens, 3–64 characters, permanent; `id` is `recipe:<slug>`), `name` (3–80), `tagline` (≤120), `description` (1–3 plain sentences, no superlatives), `version` (`MAJOR.MINOR.PATCH`, first publish `1.0.0`), `template_format_version`, `author` (`display_name` = `@username` and `muse_account_id` = `whoami.public_creator_id`; never an email or internal id), `created_at`/`updated_at` (ISO 8601 UTC), `categories` (1–2 of `fitness`, `finance`, `productivity`, `cooking`, `travel`, `health`, `home`, `learning`, `social`, `other`), `tags` (≤8, lowercase), `compatibility` (`muse_min_version` `YYYY.MM`, `space_runtime`, `requires`).
+
+**The schema is closed: copy the shapes, do not guess them.** A field that is not in the schema, or sits at the wrong level, is an error. Three things make the shapes exact:
+
+- The complete example below is valid as written. Start from it and replace every value.
+- The schema itself is at `https://ohhana.ai/skill/manifest-schema.json`, and this example at `https://ohhana.ai/skill/manifest-example.json`.
+- `build_template` (step 9) checks your manifest and names the exact field for every error. Run it as soon as the manifest has all its top-level fields, and again after every change.
+
+Top-level fields, in this order. Required: `id`, `slug`, `name`, `tagline`, `version`, `template_format_version`, `author`, `created_at`, `updated_at`, `categories`, `description`, `compatibility`, `slots`, `spec`, `assets`, `changelog`, `verification`. Optional: `license` (always `"CC-BY-4.0"`), `tags`, `brief` (needed to publish), `ambiguities`. Nothing else goes at the top level: `playbook`, `checklist`, `views`, `collections`, `behaviour`, `persistence` and `design_tokens` all sit inside `spec`.
+
+The shapes most often guessed wrong:
+
+- **`spec.collections[]`**: `id` (kebab-case), `title`, `item_noun` (singular, "category"), `standalone` (boolean), `fields[]` and `items[]`; optional `description`. A field is `id` (`lower_snake_case`), `label`, `type` (`text`, `list` or `refs`), `required` (boolean), plus `ref_collection` when the type is `refs`. An item is `id` (kebab-case), `name` and `values`: an object from field id to value. A `text` value is a string, a `list` value is an array of strings, a `refs` value is an array of `{"ref": "<item id>"}` objects (each may add `note` and `group`). Every item fills every required field.
+- **`spec.checklist[]`**: at least 6 entries of `id` (kebab-case), `category` and `check` (one testable sentence). `category` is one of `builds`, `starts_empty`, `structure`, `content`, `behaviour`, `visual`, and every one of the six appears at least once.
+- **`spec.views[]`**: `id`, `title`, `kind` (`tab`, `screen` or `overlay`), `description`, `elements[]`. Every label in `spec.app.tabs` has a `tab` view with that exact `title`.
+- **`spec.app`**: `name` (equal to the top-level `name`), `kind`, `form_factor` (`mobile-first`, `responsive` or `desktop-first`), `tabs[]`, `starts_empty: true`, `summary`; optional `shell_width_px`.
+- **`spec.design_tokens`**: `colors[]`, `typography[]`, `metrics[]`, each entry `id`, `value`, `usage`; optional `notes[]` of plain strings.
+- **`spec.persistence`**: `scope`, `storage`, `survives_refresh[]`, `rules[]`.
+- **`spec.playbook`** (step 7a): `install`, `build`, `operate`, `update`, `do_not_change` are arrays of strings; `troubleshooting` is an array of `{"symptom", "action"}`.
+- **`assets`**: `cover` and `screenshots[]`, optional `demos[]`. `cover` is `path` (`assets/cover.png`), `sha256`, `width`, `height`, `alt` (≤140), `caption` (≤300). A screenshot has the same six fields plus `views[]` (ids of the views it shows); its `path` is `assets/screenshots/NN-name.png` or `.webp`, two digits then lowercase words joined by hyphens. A demo is `path` (`assets/demos/name.mp4`), `sha256`, `alt`. `sha256` is the SHA-256 of the file bytes in lowercase hex and `width`/`height` are pixels; all three may be `null` until the file exists.
+- **`changelog[]`**: newest first, each `version`, `date` (`YYYY-MM-DD`), `type` (`breaking`, `feature`, `fix`, `docs` or `assets`), `summary`. The first entry is this version.
+- **`verification`**: `fidelity_score` (integer 0–100), `grade` (`"A"`, `"B"`, `"C"`, `"D"` or `null`), `checked_at` (`YYYY-MM-DD` or `null`), `muse_version` (string or `null`), `method` (`"fresh-paste"` or `null`), `scores` (`structure`, `content`, `behaviour`, `visual`, each an integer 0–100) and `failed_checks[]` (ids from `spec.checklist`). Before the fresh-build test has run it is exactly `{"fidelity_score":0,"grade":null,"checked_at":null,"muse_version":null,"method":null}`.
+- **`ambiguities[]`**: `id`, `description`, `options[]` (at least 2), `resolution` (`resolved` with `resolved_value` and `reason`, or `user_choice_at_install` with a `slot` or a `prompt_question`).
+
+A complete, valid manifest. Its values are examples of shape only: never copy its names, text or numbers into a real template.
+
+```json
+{
+  "id": "recipe:pocket-budget",
+  "slug": "pocket-budget",
+  "name": "Pocket Budget",
+  "tagline": "One prompt. Your own budget tracker.",
+  "version": "1.1.0",
+  "template_format_version": "1.0.0",
+  "author": {
+    "display_name": "@sample-creator",
+    "muse_account_id": "creator_0123456789abcdef"
+  },
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-02-01T00:00:00Z",
+  "license": "CC-BY-4.0",
+  "categories": ["finance"],
+  "tags": ["budget"],
+  "description": "A monthly budget tracker with accounts and spending categories. It starts empty.",
+  "brief": {
+    "what_it_does": "Tracks a month of spending against a target, across your accounts and categories.",
+    "how_to_use": [
+      "Add an entry whenever you spend or receive money.",
+      "Open Overview to see the month against your target."
+    ],
+    "caveats": ["It does not connect to a bank; every entry is typed in."],
+    "customization": [
+      "Your Muse asks for your currency and your monthly target.",
+      "It asks which day your week starts on."
+    ]
+  },
+  "compatibility": {
+    "muse_min_version": "2026.12",
+    "space_runtime": "static",
+    "requires": []
+  },
+  "slots": [
+    {
+      "id": "YOUR_CURRENCY",
+      "placeholder": "{{YOUR_CURRENCY}}",
+      "label": "Your currency",
+      "type": "enum",
+      "required": true,
+      "default": "USD",
+      "example": "EUR",
+      "options": ["USD", "EUR", "GBP"],
+      "description": "The currency every amount is shown in.",
+      "prompt_question": "Which currency do you budget in?",
+      "sensitive": false
+    },
+    {
+      "id": "MONTHLY_TARGET",
+      "placeholder": "{{MONTHLY_TARGET}}",
+      "label": "Monthly spending target",
+      "type": "integer",
+      "required": false,
+      "default": null,
+      "example": 2000,
+      "min": 0,
+      "description": "What you aim to spend in a month, in whole units.",
+      "prompt_question": "What is your monthly spending target?",
+      "sensitive": false
+    },
+    {
+      "id": "ONE_OFF_NOTES",
+      "placeholder": "{{ONE_OFF_NOTES}}",
+      "label": "One-off notes",
+      "type": "override_map",
+      "required": false,
+      "default": {},
+      "example": {
+        "2026-03-01": "Example only: rent is due."
+      },
+      "description": "A note shown on a single date.",
+      "prompt_question": "Any date that needs a note?",
+      "sensitive": false
+    }
+  ],
+  "ambiguities": [
+    {
+      "id": "week-start",
+      "description": "The source Space starts weeks on Monday in one view and Sunday in another.",
+      "options": ["Monday", "Sunday"],
+      "resolution": "user_choice_at_install",
+      "prompt_question": "Should weeks start on Monday or Sunday?"
+    }
+  ],
+  "spec": {
+    "playbook": {
+      "install": ["Ask for the currency first: every amount in the build depends on it."],
+      "build": [
+        "Tokens and the shell.",
+        "Overview in its empty state.",
+        "Accounts and the account detail.",
+        "The add-entry form and the totals."
+      ],
+      "operate": [
+        "When the owner says they spent money, add an entry; never edit a total directly."
+      ],
+      "update": [
+        "Owners often rename categories: treat a rename as a personalisation. Entries are keyed by category id; never rename an id."
+      ],
+      "do_not_change": ["No confirm dialog on deleting an entry: undo exists."],
+      "troubleshooting": [
+        {
+          "symptom": "Totals do not change after adding an entry.",
+          "action": "Totals are computed from entries on every render; remove any stored total and recheck the totals check."
+        }
+      ]
+    },
+    "app": {
+      "name": "Pocket Budget",
+      "kind": "budget tracker",
+      "form_factor": "responsive",
+      "tabs": ["Overview", "Accounts"],
+      "starts_empty": true,
+      "summary": "Tracks spending against a monthly target, shown in {{YOUR_CURRENCY}}."
+    },
+    "design_tokens": {
+      "colors": [
+        {
+          "id": "accent",
+          "value": "#0B6E4F",
+          "usage": "buttons and totals"
+        }
+      ],
+      "typography": [
+        {
+          "id": "text",
+          "value": "Inter",
+          "usage": "everything"
+        }
+      ],
+      "metrics": [
+        {
+          "id": "radius",
+          "value": "12px",
+          "usage": "cards"
+        }
+      ]
+    },
+    "views": [
+      {
+        "id": "overview",
+        "title": "Overview",
+        "kind": "tab",
+        "description": "This month at a glance.",
+        "elements": [
+          "Spent so far against {{MONTHLY_TARGET}}.",
+          "The note for today: {{ONE_OFF_NOTES}}."
+        ]
+      },
+      {
+        "id": "accounts",
+        "title": "Accounts",
+        "kind": "tab",
+        "description": "Every account.",
+        "elements": ["One row per account type."]
+      },
+      {
+        "id": "account-detail",
+        "title": "Account",
+        "kind": "screen",
+        "description": "One account.",
+        "elements": ["Entries, newest first."]
+      },
+      {
+        "id": "add-entry",
+        "title": "Add entry",
+        "kind": "overlay",
+        "description": "A form for one entry.",
+        "elements": ["Amount, category, date."]
+      }
+    ],
+    "collections": [
+      {
+        "id": "account-types",
+        "title": "Account types",
+        "item_noun": "account type",
+        "standalone": true,
+        "fields": [
+          {
+            "id": "icon",
+            "label": "Icon",
+            "type": "text",
+            "required": true
+          },
+          {
+            "id": "categories",
+            "label": "Categories",
+            "type": "refs",
+            "required": true,
+            "ref_collection": "categories"
+          }
+        ],
+        "items": [
+          {
+            "id": "everyday",
+            "name": "Everyday",
+            "values": {
+              "icon": "wallet",
+              "categories": [
+                {
+                  "ref": "food"
+                },
+                {
+                  "ref": "transport"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "categories",
+        "title": "Categories",
+        "item_noun": "category",
+        "standalone": false,
+        "fields": [
+          {
+            "id": "colour",
+            "label": "Colour",
+            "type": "text",
+            "required": true
+          },
+          {
+            "id": "hints",
+            "label": "Hints",
+            "type": "list",
+            "required": true
+          }
+        ],
+        "items": [
+          {
+            "id": "food",
+            "name": "Food",
+            "values": {
+              "colour": "green",
+              "hints": ["Groceries", "Eating out"]
+            }
+          },
+          {
+            "id": "transport",
+            "name": "Transport",
+            "values": {
+              "colour": "blue",
+              "hints": ["Fares"]
+            }
+          }
+        ]
+      }
+    ],
+    "behaviour": [
+      {
+        "id": "totals",
+        "title": "Totals",
+        "rules": ["Totals are computed from entries."]
+      }
+    ],
+    "persistence": {
+      "scope": "per month",
+      "storage": "local storage",
+      "survives_refresh": ["entries"],
+      "rules": ["Entries are never deleted automatically."]
+    },
+    "checklist": [
+      {
+        "id": "loads",
+        "category": "builds",
+        "check": "The app loads with no errors."
+      },
+      {
+        "id": "empty",
+        "category": "starts_empty",
+        "check": "There are no entries."
+      },
+      {
+        "id": "tabs",
+        "category": "structure",
+        "check": "Tabs are Overview and Accounts."
+      },
+      {
+        "id": "items",
+        "category": "content",
+        "check": "Both categories are present."
+      },
+      {
+        "id": "totals",
+        "category": "behaviour",
+        "check": "Adding an entry changes the total."
+      },
+      {
+        "id": "look",
+        "category": "visual",
+        "check": "The accent colour matches."
+      }
+    ]
+  },
+  "assets": {
+    "cover": {
+      "path": "assets/cover.png",
+      "sha256": null,
+      "width": null,
+      "height": null,
+      "alt": "Pocket Budget",
+      "caption": "Marketplace card."
+    },
+    "screenshots": [
+      {
+        "path": "assets/screenshots/01-overview.png",
+        "sha256": null,
+        "width": null,
+        "height": null,
+        "alt": "The overview view.",
+        "caption": "Compare the overview view.",
+        "views": ["overview"]
+      },
+      {
+        "path": "assets/screenshots/02-accounts.png",
+        "sha256": null,
+        "width": null,
+        "height": null,
+        "alt": "The accounts view.",
+        "caption": "Compare the accounts view.",
+        "views": ["accounts"]
+      },
+      {
+        "path": "assets/screenshots/03-account-detail.png",
+        "sha256": null,
+        "width": null,
+        "height": null,
+        "alt": "The account-detail view.",
+        "caption": "Compare the account-detail view.",
+        "views": ["account-detail"]
+      },
+      {
+        "path": "assets/screenshots/04-add-entry.png",
+        "sha256": null,
+        "width": null,
+        "height": null,
+        "alt": "The add-entry view.",
+        "caption": "Compare the add-entry view.",
+        "views": ["add-entry"]
+      },
+      {
+        "path": "assets/screenshots/05-categories.png",
+        "sha256": null,
+        "width": null,
+        "height": null,
+        "alt": "The categories view.",
+        "caption": "Compare the categories view.",
+        "views": ["overview"]
+      },
+      {
+        "path": "assets/screenshots/06-settings.png",
+        "sha256": null,
+        "width": null,
+        "height": null,
+        "alt": "The settings view.",
+        "caption": "Compare the settings view.",
+        "views": ["accounts"]
+      }
+    ]
+  },
+  "changelog": [
+    {
+      "version": "1.1.0",
+      "date": "2026-02-01",
+      "type": "feature",
+      "summary": "Added the Transport category."
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-01-01",
+      "type": "feature",
+      "summary": "First version."
+    }
+  ],
+  "verification": {
+    "fidelity_score": 91,
+    "grade": "A",
+    "checked_at": "2026-02-01",
+    "muse_version": "2026.12",
+    "method": "fresh-paste",
+    "scores": {
+      "structure": 95,
+      "content": 95,
+      "behaviour": 85,
+      "visual": 85
+    },
+    "failed_checks": []
+  }
+}
+```
 
 **Tagline.** Always write `tagline`: one plain line, at most 120 characters, saying what the Space is and who or what it is for, such as "A monthly budget tracker for one household." It is shown large under the template's name, so do not repeat the name, and do not use slogans, superlatives or a full stop followed by a second sentence. Read it to the author with the brief.
 
@@ -307,13 +725,35 @@ Fill these from the fresh-build test (step 10). Every mismatch you fixed there b
 
 ### 8. Screenshots and cover
 
-**Privacy-critical. No personal information may reach a submission through an image.** The rules in this step are hard rules, not preferences.
+Two hard rules, and both must hold for every image: **nothing personal is in it**, and **it is the author's real Space, looking exactly as the author's does**. A screenshot that is safe but does not look like the Space is as unusable as one that leaks.
 
-1. **Never screenshot the author's live Space as it is.** It holds their real names, logs, balances, photos and answers. Capture the **reference** screenshots from a fresh build of the template, or a clean copy of the Space with its data removed, seeded with fictional data. The author's real data (L3) and slot answers (L1 values) never appear, not even blurred, cropped or covered. Never add redaction blocks: re-capture clean instead.
-2. **Seed deliberately.** Generate a fictional dataset that fills the populated list, detail and mid-flow states: invented names, round or sample values, entries that look like real use but belong to nobody. It must be obviously fictional on inspection: no real people, places, accounts or photos of people. Capture without notifications, device chrome, status bar or other apps in frame. Empty states need no seed.
-3. **Verify every image before it goes in the bundle.** Open each screenshot, and the cover and demos, and check every visible string, number and face against the privacy checklist. Strip image metadata (EXIF, location). Use neutral filenames (`01-home.png`), never names or dates.
-4. **Author confirmation gate.** Show the author the final screenshot set and ask them to confirm that nothing personal is in it. No explicit confirmation, no upload and no submission.
-5. **If you cannot produce clean screenshots** (you cannot seed fictional data, or cannot capture), stop and tell the author what is blocking. Never fall back to the author's real Space.
+**Where screenshots come from: a clean copy of the actual Space.** Reference screenshots are captured from the author's own Space running, with its data swapped for made-up data. Nothing else counts.
+
+1. **Copy the real thing.** Duplicate the author's Space, or run its own unchanged source files in a separate throwaway profile or storage area, so the author's Space and data are never touched. Same code, same theme, same colours, fonts, spacing and layout. Do not rewrite, restyle, simplify or "tidy" anything in the copy.
+2. **Keep the author's appearance.** Capture in the theme and settings the author actually uses. If their Space is dark charcoal with a crimson accent, every screenshot is dark charcoal with a crimson accent. If the Space follows the system theme, set the capture to the theme the author uses. Never switch to a light or default theme.
+3. **Remove the data from the copy only, then seed made-up data.** Clear the copy's stored data. Generate a fictional dataset that fills the populated list, detail and mid-flow states: invented names, round or sample values, entries that look like real use but belong to nobody. It must be obviously fictional on inspection: no real people, places, accounts or photos of people. Empty states need no seed.
+4. **Capture the running copy.** Real captures of the copy in a browser or device view, without notifications, device chrome, status bar or other apps in frame.
+
+**Never a stand-in.** These are never reference screenshots, whatever the reason: a hand-made or redrawn replica of the Space; an HTML, SVG, canvas or design-tool mock-up; a generated or illustrated image; a wireframe; a rebuild from the prompt (that is step 10's evidence); a capture in a different theme or with different colours; a retouched or composited image. If you catch yourself writing new markup or styles to "show what it looks like", stop: that is a mock-up.
+
+**Privacy.**
+
+1. **Never screenshot the author's live Space as it is.** It holds their real names, logs, balances, photos and answers. The author's real data (L3) and slot answers (L1 values) never appear, not even blurred, cropped or covered. Never add redaction blocks: re-capture clean instead.
+2. **Verify every image before it goes in the bundle.** Open each screenshot, and the cover and demos, and check every visible string, number and face against the privacy checklist. Strip image metadata (EXIF, location). Use neutral filenames (`01-home.png`), never names or dates.
+
+**Visual-fidelity gate against the source.** Before any screenshot goes in the bundle, put each one beside the same view of the author's real Space and compare. Look at the real Space for this; do not save or keep an image of it. Every one of these must match, with only the data differing:
+
+- theme (dark or light) and the background, surface, text and accent colours. Sample the screenshot's actual pixel colours for the page background, a card or surface, primary text and the accent, and check each against the value recorded in `spec.design_tokens.colors` in step 3. A sampled colour that is not the token's value fails the gate;
+- typefaces, sizes and weights;
+- shell width, layout, spacing, corner radii and component shapes;
+- navigation: the same tabs, in the same order, with the same labels and icons;
+- every state shown exists in the real Space.
+
+Any mismatch fails that image: fix the copy (it has drifted from the real Space) and capture again. Do not adjust the image, and do not relax the comparison. A set with a failing image is not uploaded. Record the result for each image (pass, and the sampled colours) outside the bundle.
+
+**Author confirmation gate.** Show the author the final set and ask them to confirm two things: nothing personal is in it, and it looks like their Space. No explicit yes to both, no upload and no submission.
+
+**If you cannot do this** (you cannot copy the Space, cannot seed fictional data, cannot capture, or cannot make the copy match), stop and tell the author exactly what is blocking. Never fall back to the author's real data, and never fall back to a mock-up.
 
 The fresh-build test (step 10) captures the rebuild separately as **evidence**; never swap the rebuild in as the reference to hide a mismatch. Evidence stays outside the bundle.
 
@@ -323,16 +763,26 @@ The fresh-build test (step 10) captures the rebuild separately as **evidence**; 
 - Every view appears in at least one. Then cover **states**, not just views: the opening view empty, each primary tab, a list and a detail populated with obviously fictional data, the main flow mid-way, and any reachable error or overflow state. Combine views in one image only to stay within 12.
 - Name them `01-<name>.png`, … in manifest order. Each has `alt` (≤140 characters), a one-sentence `caption` naming the state shown and what to compare ("Today view, empty state: …"), and `views`.
 - Record viewport, theme and state for each, and use the same on the fresh build.
-- **Real screenshots only**: real captures of the template running with fictional data, never mock-ups and never the author's live data. If you cannot capture one, say so and stop. `cover.png` (1200×630) may be composed but shows nothing personal and promises nothing the template lacks.
-- Leave `sha256`, `width` and `height` `null`; the build records them.
+- **Real screenshots only**: real captures of the clean copy of the actual Space, in the author's theme, with fictional data. Never mock-ups, never a replica, never the author's live data. If you cannot capture one, say so and stop. `cover.png` (1200×630) may be composed but shows nothing personal and promises nothing the template lacks.
+- Record each image's `sha256` (SHA-256 of the file bytes, lowercase hex, for example `shasum -a 256 <file>`), `width` and `height` in pixels in the manifest once the files are final. If you cannot compute them, leave all three `null` and the upload records them.
 
-### 9. Generate and validate
+### 9. Build and validate
 
-In the repository use `npm run muse-recipe -- build <dir>` and `npm run muse-recipe -- validate <dir> --publish`; elsewhere `muse-recipe build <dir>` and `muse-recipe validate <dir>`.
+Nothing needs installing. Ohhana builds and validates through the connection you already have. Both calls need the owner's sign-in (*Account and username*).
 
-1. `build` records asset hashes and sizes and writes `prompt.txt`, `recipe.md` and `skill.md`.
-2. `validate`: fix every error in the **manifest**, then build again. Never edit a generated file.
-3. Read `prompt.txt` end to end as a stranger. Anything a builder would need that is missing is missing from the manifest.
+1. **Check the manifest and get the generated files.** Call `build_template` with the manifest object. Nothing is saved.
+
+```json
+{"name":"build_template","arguments":{"manifest":{"id":"recipe:pocket-budget","slug":"pocket-budget","name":"Pocket Budget"}}}
+```
+
+Send the whole manifest, not this shortened one. The answer has `status` (`pass`, `draft` or `fail`), `findings` (every rule below that can be checked from the manifest; a schema error names the exact field), `asset_findings` (checks that need the image files; they are settled at upload) and `files`: `prompt.txt` and `recipe.md` exactly as Ohhana will write them.
+
+2. Fix every error in the **manifest** and call `build_template` again until `findings` holds no error. Never edit a generated file.
+3. Read the returned `prompt.txt` end to end as a stranger. Anything a builder would need that is missing is missing from the manifest. Use this `prompt.txt` for the fresh-build test (step 10).
+4. **Full validation happens when the draft is saved** (step 12): `upload_template` checks the whole bundle, images included, writes `prompt.txt`, `recipe.md` and `skill.md` into it, and returns every finding. A failed upload saves nothing; fix and upload again.
+
+If `build_template` is not offered by the connection, upload the ZIP of `manifest.json` and `assets/` as a private draft (step 12) to validate it, and report what it returns. For people working in the Ohhana source repository (https://github.com/musetown/muse-recipes) the same build and checks are `npm run ohhana -- build <dir>` and `npm run ohhana -- validate <dir> --publish`; an owner's Muse never needs this.
 
 | Rule | Requirement |
 | --- | --- |
@@ -362,7 +812,7 @@ A template that has not passed this is a draft. It is a real test, run for real.
 1. Paste the generated `prompt.txt` into a **fresh Muse**: a new Space, no prior context, no memory of or access to the source. Testing in the conversation that built the template proves nothing.
 2. **Run A, answered:** answer the interview with fictional test-owner values (kept outside the bundle). Exercise each open choice; repeat for choices that change structure.
 3. **Run B, zero answers:** say "go" without answering. It must build a working Space with defaults and designed empty states.
-4. In each run: confirm it starts empty, then exercise every flow with disposable data, refresh to test persistence, and screenshot every view **and state** with the reference viewport and theme.
+4. In each run: confirm it starts empty, then exercise every flow with disposable data, refresh to test persistence, and screenshot every view **and state** with the reference viewport and the same theme as the reference screenshots.
 5. Compare side by side with the reference screenshots and run every `spec.checklist` check (references hold fictional data only; never copy names, numbers or content out of them into a build), including every decision guard. Keep check-by-check evidence outside the bundle.
 6. Score four parts, each 0–100: **structure** (views, tabs, navigation), **content** (every collection item and field), **behaviour** (flows, rules, persistence), **visual** (tokens, layout, states, decisions). Fidelity = `structure × 0.30 + content × 0.30 + behaviour × 0.20 + visual × 0.20`, rounded. Grade: A ≥90, B 80–89, C 70–79, D <70.
 7. **Iterate on the manifest, never the build.** For each difference, find the statement that was missing, vague or contradictory, fix it (often a missing decision, state or token), rebuild, and rerun in another fresh Muse. Aim for ≥90. Stop at ≥80 with no critical failure if three rounds no longer improve it, and report what still differs.
@@ -373,7 +823,7 @@ Any change to spec, slots, behaviour or reference assets invalidates the evidenc
 
 ### 11. Publish checklist
 
-- [ ] `muse-recipe validate <dir> --publish` passes after the final build and recorded test.
+- [ ] `build_template` returns `pass` for the final manifest, with the recorded test, and the saved draft's `validation.status` is `pass` (step 12).
 - [ ] Bundle within 25 MB; 6–12 real screenshots covering views and key states; cover present.
 - [ ] The `brief` is written from the real Space, in plain words, and the author has read and agreed it.
 - [ ] Decisions confirmed by the author; every guard is a passing check.
@@ -381,18 +831,18 @@ Any change to spec, slots, behaviour or reference assets invalidates the evidenc
 - [ ] Interview has at most 5 questions and the zero-answer run passed.
 - [ ] Changelog entry for this version with a justified bump: **major** when an existing owner's Space needs a rebuild, migration or decision (slot removed, renamed or newly required; item, view or tab removed or renamed; stored-data change), **minor** for additions that break nothing, **patch** for fixes with no behaviour change.
 - [ ] Privacy checklist complete; the author has read `recipe.md` and agrees it contains nothing personal.
-- [ ] Screenshots captured from a fictional-data build, never the author's live Space; each image verified; the author confirmed the final set contains nothing personal.
+- [ ] Screenshots captured from a clean copy of the actual Space in the author's own theme, with fictional data: never the author's live data, never a mock-up or replica. Each image verified for privacy and passed the visual-fidelity gate; the author confirmed the set contains nothing personal and looks like their Space.
 - [ ] Signed in with a claimed username (*Account and username*).
 
 ### 12. Package, upload and submit
 
-`build` does **not** create the ZIP. After validation, create `<slug>-<version>.mrec` outside the source directory. From inside the validated template directory (replace the example filename with the real slug and version):
+Create `<slug>-<version>.mrec`, a ZIP, outside the source directory. From inside the template directory (replace the example filename with the real slug and version):
 
 ```sh
-python3 -m zipfile -c ../pocket-budget-1.1.0.mrec manifest.json prompt.txt recipe.md skill.md assets
+python3 -m zipfile -c ../pocket-budget-1.1.0.mrec manifest.json assets
 ```
 
-The four files and `assets/` sit at the ZIP root with no enclosing folder. Check compressed and expanded size (25 MB maximum). If packaging tools are unavailable, hand off the validated source tree and say the archive still needs to be made.
+`manifest.json` and `assets/` sit at the ZIP root with no enclosing folder. Leave `prompt.txt`, `recipe.md` and `skill.md` out: Ohhana writes them into the bundle at upload, and a stale copy would fail validation. Any tool that makes a plain ZIP will do. Check compressed and expanded size (25 MB maximum).
 
 The JSON blocks below are MCP call examples. Replace illustrative ids, versions, sizes, answers and bytes with real values; never send them unchanged. Use the tools the Ohhana connection exposes, never invented tool names or a manually supplied token.
 
@@ -414,7 +864,7 @@ POST multipart form data to the returned `url`, include every returned `fields` 
 {"name":"upload_template","arguments":{"upload_id":"0123456789abcdef0123456789abcdef"}}
 ```
 
-An expired upload needs a new prepare and transfer. If a save result is uncertain, read `my_templates` before retrying. On validation failure, fix the manifest or assets, regenerate, repeat affected verification and package again. If MCP is unavailable, give the author the `.mrec` for the website and say nothing was submitted.
+An expired upload needs a new prepare and transfer. If a save result is uncertain, read `my_templates` before retrying. The save result carries `validation` (`status` and every finding) and `generated` (the files Ohhana wrote into the bundle). A validation failure saves nothing and returns the findings: fix the manifest or assets, repeat affected verification, package and upload again. If MCP is unavailable, give the author the `.mrec` and say nothing was submitted.
 
 3. Upload success means `draft`, not submitted. When the publish checklist passes, the author has confirmed the screenshot set (step 8) and the author asked to submit:
 
@@ -494,7 +944,7 @@ Finish helping the owner first. Then ask in one short line, for example: "That s
 Sending needs the owner's free sign-in (*Account and username*), no username:
 
 ```json
-{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.9"}}}
+{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.10"}}}
 ```
 
 Use `"type":"feedback"` for suggestions and confusion rather than errors. `message` is 10 to 2,000 characters. `context` is optional; its fields are `flow` (`install`, `create`, `publish`, `update`, `account`, `browse` or `other`), `tool`, `error`, `skill_version`, `template_slug` and `page`. Tell the owner in one line that it was sent.

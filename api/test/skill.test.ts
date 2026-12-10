@@ -8,8 +8,31 @@ import {
   skillRegistry,
 } from '@muse-recipes/template-spec/skill-release';
 import { getSkill, checkSkillUpdates, skillHttp } from '../src/skill';
+import { buildManifest } from '@muse-recipes/template-spec/archive';
 import { createApiHandler } from '../src/handlers/templates';
 import { fixture } from './support/catalog';
+
+describe('published manifest schema and example', () => {
+  it('serves the closed schema and a complete example that passes it', () => {
+    const schema = skillHttp('/skill/manifest-schema.json', 'GET');
+    expect(schema.statusCode).toBe(200);
+    expect(schema.headers['content-type']).toContain('application/json');
+    expect(schema.body).toBe(
+      readFileSync(
+        new URL('../../template-spec/schema/template-1.0.json', import.meta.url),
+        'utf8',
+      ),
+    );
+    const example = skillHttp('/skill/manifest-example.json', 'GET');
+    expect(skillHttp('/skill/manifest-example.json', 'GET', example.headers.etag).statusCode).toBe(
+      304,
+    );
+    const built = buildManifest(JSON.parse(example.body));
+    expect(built.findings).toEqual([]);
+    expect(built.status).toBe('pass');
+    expect(built.files?.['prompt.txt']).toContain('Pocket Budget');
+  });
+});
 
 describe('versioned Ohhana skill distribution', () => {
   it('serves exact released bytes with checksum, immutable versions and conditional reads', () => {

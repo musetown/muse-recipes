@@ -48,6 +48,7 @@ const TOOL_SCOPES = {
   upload_template: 'recipes:create',
   update_template: 'recipes:create',
   submit_template: 'recipes:create',
+  build_template: 'recipes:read',
   submit_feedback: 'recipes:read',
   rate_template: 'recipes:rate',
   my_templates: 'recipes:read',

@@ -1,22 +1,22 @@
 /**
- * muse-recipe — the template format's CLI.
+ * ohhana — the Ohhana template CLI.
  *
- *   muse-recipe build <template-dir>
- *   muse-recipe validate <template-dir> [--publish] [--json]
+ *   ohhana build <template-dir>
+ *   ohhana validate <template-dir> [--publish] [--json]
  */
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { buildBundle } from './build';
 import { validateBundle, type Finding, type Report } from './validate';
 
-const USAGE = `muse-recipe — build and validate Muse Recipe templates (.mrec source trees)
+const USAGE = `ohhana — build and validate Ohhana templates (.mrec source trees)
 
 Usage:
-  muse-recipe build <template-dir>
+  ohhana build <template-dir>
       Record asset hashes and sizes in manifest.json, then regenerate
       recipe.md, prompt.txt and skill.md from it. Never edit those three by hand.
 
-  muse-recipe validate <template-dir> [--publish] [--json]
+  ohhana validate <template-dir> [--publish] [--json]
       Schema, lint L01–L15, integrity (SHA-256, sizes), generation check,
       privacy scan, prompt-injection scan.
       Exit 0: valid (a draft is valid but says so). Exit 1: invalid.
@@ -33,7 +33,7 @@ function line(finding: Finding): string {
 function printReport(report: Report, publish: boolean): void {
   const out: string[] = [];
   const m = report.manifest;
-  out.push(`muse-recipe validate ${report.dir}`);
+  out.push(`ohhana validate ${report.dir}`);
   if (m !== undefined) {
     out.push(`  ${m.name} ${m.version} (${m.id}), template format ${m.template_format_version}`);
   }
@@ -91,7 +91,7 @@ function main(argv: string[]): number {
   // npm runs workspace scripts from the workspace folder; INIT_CWD is where the person was.
   const dir = resolve(process.env.INIT_CWD ?? process.cwd(), target);
   if (!existsSync(dir)) {
-    console.error(`muse-recipe: ${target} does not exist`);
+    console.error(`ohhana: ${target} does not exist`);
     return 1;
   }
 
@@ -99,15 +99,15 @@ function main(argv: string[]): number {
     const result = buildBundle(dir);
     if (result.errors.length > 0) {
       console.error(
-        `muse-recipe build ${target}: manifest.json does not match the schema; nothing was written`,
+        `ohhana build ${target}: manifest.json does not match the schema; nothing was written`,
       );
       console.error(result.errors.map(line).join('\n'));
       return 1;
     }
     console.log(
       result.written.length === 0
-        ? `muse-recipe build ${target}: up to date`
-        : `muse-recipe build ${target}: wrote ${result.written.join(', ')}`,
+        ? `ohhana build ${target}: up to date`
+        : `ohhana build ${target}: wrote ${result.written.join(', ')}`,
     );
     return 0;
   }
