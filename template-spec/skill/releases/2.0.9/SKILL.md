@@ -43,6 +43,12 @@ The owner usually arrives with one of these one-line prompts:
 - **"Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me create my first Space template."** The owner wants to create a template: follow the *first-time creator flow* below.
 - **"Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me find a Muse Space template."** The owner wants a template: do steps 1 and 2 below, then *Installer mode*. Using a template needs one Google sign-in, when the connection asks; no username.
 
+A creator who already has a template arrives from their page on ohhana.ai with one of these. The template is named by its share link (`https://ohhana.ai/s/…`) or, when nothing is live yet, by `"<name>" (<slug>)`. Do steps 1–3 below, then find the template in `my_templates` (match the link to its `share_url`, or the slug). If it is not among the owner's templates, say so and stop.
+
+- **"…help me create a new version of my template …"**: *Creator mode* step 13, a new version of a live template.
+- **"…publish version X.Y.Z of my template …"**: that version must be a `draft` in `my_templates`. Run the publish checklist (*Creator mode* step 11), then submit it (step 12). If the checklist fails, say what is missing instead of submitting. The site's "Publish" button and "submit" mean the same thing: the version goes to review.
+- **"…help me address the review feedback on my template …"**: *Creator mode* step 13, *Needs changes*.
+
 `https://ohhana.ai/mcp` is Ohhana's MCP server. Fetching it with a plain GET returns a short text note that points here. The server itself speaks MCP over POST, so add it to Muse as an MCP server (connector). This skill is served at `https://ohhana.ai/skill`, with its version and checksum at `https://ohhana.ai/skill/version.json`.
 
 Ohhana is the brand. The wire names (`recipe:`, `.mrec`, `muse-recipe`, `muse_account_id`) below are format identifiers from before the rename: keep them as written.
@@ -84,7 +90,7 @@ Every part of a built Space belongs to exactly one layer. Classify everything th
 
 ### Pick the mode
 
-- **Creator mode**: "turn my Space into a template", "publish/share this", "help me create my first Space template". A first-time owner follows the *first-time creator flow* in *Getting started*; otherwise read *Creator mode*.
+- **Creator mode**: "turn my Space into a template", "publish/share this", "help me create my first Space template", and for a template the owner already has: "create a new version of my template", "publish version X.Y.Z of my template", "address the review feedback on my template". A first-time owner follows the *first-time creator flow* in *Getting started*; otherwise read *Creator mode*.
 - **Installer mode**: "use/install this template", "help me find a Muse Space template", a pasted Ohhana prompt, "check my templates for updates". Read *Installer mode*.
 - **Account**: browsing needs none. Using a template needs one Google sign-in; publishing needs the sign-in and a username. Read *Account and username*.
 
@@ -245,6 +251,8 @@ An ambiguity with no resolution cannot publish.
 JSON, UTF-8, 2-space indent. The schema is closed: an unknown field is an error.
 
 **Identity.** `slug` (lowercase words joined by hyphens, 3–64 characters, permanent; `id` is `recipe:<slug>`), `name` (3–80), `tagline` (≤120), `description` (1–3 plain sentences, no superlatives), `version` (`MAJOR.MINOR.PATCH`, first publish `1.0.0`), `template_format_version`, `author` (`display_name` = `@username` and `muse_account_id` = `whoami.public_creator_id`; never an email or internal id), `created_at`/`updated_at` (ISO 8601 UTC), `categories` (1–2 of `fitness`, `finance`, `productivity`, `cooking`, `travel`, `health`, `home`, `learning`, `social`, `other`), `tags` (≤8, lowercase), `compatibility` (`muse_min_version` `YYYY.MM`, `space_runtime`, `requires`).
+
+**Tagline.** Always write `tagline`: one plain line, at most 120 characters, saying what the Space is and who or what it is for, such as "A monthly budget tracker for one household." It is shown large under the template's name, so do not repeat the name, and do not use slogans, superlatives or a full stop followed by a second sentence. Read it to the author with the brief.
 
 **Brief.** `brief` is what a person reads on the template's page to decide whether to use it. Write it for someone who has never seen the Space, in plain everyday words, from what the Space really does (steps 3–5), not from the name. Four parts:
 
@@ -433,12 +441,13 @@ Then report the exact version, its status, remaining blockers and **https://ohha
 - Template `visibility`: `draft` (not live: never submitted, in review, or sent back for changes; read the version `status` and `feedback` to tell which), `listed` (approved and on ohhana.ai), `taken_down` (rejected or removed: the link no longer works and the template accepts no new draft), `deprecated`. A template submitted before review came first may show `unlisted` or `changes_requested`: it is already live by its link and keeps that link.
 - Version `status`: `draft`: private and editable. `in_review`: with a reviewer, not live, no share link. `publishing`: approved and being finalised; do not upload over it. `published`: approved, live and immutable.
 - **Check on a review.** At the start of a session where the author has a version in review, and whenever they ask, call `my_templates` and report only what changed: still in review, approved (give the `share_url`), needs changes, or taken down.
-- **Needs changes.** A reviewer who wants changes sends the version back to `draft` with `feedback` whose `decision` is `request_changes`. Nothing is live and there is still no link. Tell the author plainly: *Ohhana's reviewer asked for changes before this can be approved.* Then:
+- **Needs changes.** A reviewer who wants changes sends the version back to `draft` with `feedback` whose `decision` is `request_changes`. Nothing is live and there is still no link. The site shows this as "Needs revision". Tell the author plainly: *Ohhana's reviewer asked for changes before this can be approved.* Then:
   1. Read the newest `feedback` for that version: `note`, and each comment's `file`, `line` and `text`. Relay every point in plain words, in the reviewer's order, without softening or dropping any. Map comments on generated lines (`recipe.md`, `prompt.txt`) back to the manifest field they come from.
   2. For each point, say what you would change and ask the author to agree. Stop and ask when a point is unclear, when the author disagrees, or when the fix needs something only they can give (a new screenshot from a fictional-data build, a decision about the Space). Never resubmit unchanged, and never argue a point by resubmitting.
   3. Make the fixes in the manifest or assets, rebuild, and repeat the privacy checklist, validation and any fresh-build check the change touches (steps 8–10).
   4. Save over the same draft with `update_template` on the **same** `template_id` and version. Never invent a new slug to get around feedback, a rejection or a takedown.
   5. Show the author a short summary, one line per point: what was asked → what changed → check passed. Resubmit with `submit_template` only when every point is addressed and the author says to. It goes back to in review, still with no link.
+- **Needs revision on a template that is already live.** A template that went live by link before review came first can show `changes_requested` while its version is `published`. A published version cannot be edited: make the same fixes as a new version (below), and submit that.
 - **Rejected.** Reject takes the whole template down. Report the `reason` and the appeal path (https://ohhana.ai/report). Do not resubmit it under another name.
 - For a live template: keep the slug, increment semver, update `updated_at`, prepend a changelog entry (`breaking` for major, `feature` for minor, `fix`/`docs`/`assets` for patch; `version_bump` uses `major`/`minor`/`patch`). Any change to stored data needs a `migrations` behaviour rule for that version, or installers will ask their owners instead of auto-applying. Reset verification until a new fresh test has run.
 

@@ -3,7 +3,7 @@
   "releases": [
     {
       "version": "2.0.9",
-      "sha256": "449c485be5a466d6cfbe3cca4ca063c73eae11d0a9bf536defa6ad44d5c949a0",
+      "sha256": "9d297144caadf5bf579644f1f0b6cb01dd3c3755ef672b564a9525010cc887a3",
       "released_at": "2026-12-10",
       "supports_formats": ["1.0.0"],
       "summary": "Review comes first: a submitted template is in review and has no share link until a reviewer approves it. If the reviewer asks for changes, your Muse walks you through each point, fixes it with you and resubmits."

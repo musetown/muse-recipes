@@ -8,6 +8,8 @@ Newest first. The first bullet of each entry is the one line shown to owners whe
 - **In review.** After `submit_template` the skill tells the author the template is in review, that a person reads it before anyone else can open it, and where to follow it (https://ohhana.ai/submissions). It no longer says a new template is live or shareable at once.
 - **No share link until approval.** A link is given only when a call returns a `share_url` that is not `null`. Until then the skill gives no template link, never builds one, and does not offer the bundle or prompt as a stand-in. On approval it gives the link once.
 - **Needs changes.** When a reviewer sends a version back, the skill says so plainly, relays every point, agrees each fix with the author, repeats the privacy, validation and build checks, saves over the same draft with `update_template`, shows a what was asked → what changed summary, and resubmits only when the author says to. It checks on a pending review at the start of a session and when asked.
+- **Prompts from the creator's page.** The skill recognises the three prompts ohhana.ai gives a creator for a template they already have (create a new version, publish version X.Y.Z, address the review feedback), finds the template in `my_templates` and goes to the right step. The site's "Publish" is the same as submit; "Needs revision" is a changes request.
+- **Tagline.** Creation always writes a one-line `tagline` saying what the Space is, without repeating the name; it is shown large under the template's name.
 - *What this skill never does*, *Getting started* steps 8–9 and *Creator mode* steps 12–13 are updated to match. Templates that went live by link before this keep their link.
 
 ## 2.0.8 — 2026-12-10
