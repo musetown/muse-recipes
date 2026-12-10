@@ -6,7 +6,7 @@ import {
   type aws_s3 as s3,
 } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
-import { STACK_NAMES, PRIMARY_REGION, GLOBAL_REGION } from './config';
+import { TABLE_NAME, STACK_NAMES, PRIMARY_REGION, GLOBAL_REGION } from './config';
 
 /** No account-wide bootstrap deploy-role assumption: CFN calls are restricted
  * to our three stacks. Only CloudFormation can receive the existing execution
@@ -49,7 +49,7 @@ export class GithubDeploy extends Construct {
     const allow = (
       actions: string[],
       resources: string[],
-      conditions?: Record<string, Record<string, string>>,
+      conditions?: Record<string, Record<string, string | string[]>>,
     ) => role.addToPolicy(new iam.PolicyStatement({ actions, resources, conditions }));
     const stacks = [
       [STACK_NAMES.certificate, GLOBAL_REGION],
@@ -87,6 +87,11 @@ export class GithubDeploy extends Construct {
       allow(['s3:GetBucketLocation', 's3:ListBucket'], [bucket]);
       allow(['s3:GetObject', 's3:PutObject'], [`${bucket}/muse-recipes/*`]);
     }
+    const tableArn = `arn:${partition}:dynamodb:${PRIMARY_REGION}:${account}:table/${TABLE_NAME}`;
+    allow(['dynamodb:Scan'], [tableArn]);
+    allow(['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:ConditionCheckItem'], [tableArn], {
+      'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['TEMPLATE#*', 'SHORT#*'] },
+    });
     allow(['s3:GetBucketLocation', 's3:ListBucket'], [site.bucketArn]);
     allow(['s3:GetObject', 's3:PutObject', 's3:DeleteObject'], [site.arnForObjects('*')]);
     allow(

@@ -7,6 +7,7 @@ export interface Metadata {
   ratingDistribution?: Record<string, number>;
   id: string;
   slug: string;
+  shortId?: string;
   title: string;
   description: string;
   category: string;
@@ -48,6 +49,7 @@ export interface Profile {
 }
 export interface CatalogStore {
   published(partition?: 'published' | 'unlisted'): Promise<Metadata[]>;
+  shortSlug(id: string): Promise<string | undefined>;
   metadata(slug: string): Promise<Metadata | undefined>;
   version(slug: string, version: string): Promise<Version | undefined>;
   profile(sub: string): Promise<Profile | undefined>;
@@ -92,7 +94,7 @@ export const listingIndex = (m: State & { category: string; createdAt: string })
         GSI1SK: `${m.category}#${m.createdAt}`,
       }
     : undefined;
-export const shareUrl = (slug: string) =>
-  `${process.env.AUTH_ISSUER ?? 'https://ohhana.ai'}/recipe/${slug}`;
+export const shareUrl = (shortId: string) =>
+  `${process.env.AUTH_ISSUER ?? 'https://ohhana.ai'}/s/${shortId}`;
 export const templateKey = (slug: string) => `TEMPLATE#${slug}`;
 export const versionKey = (version: string) => `VERSION#${version}`;

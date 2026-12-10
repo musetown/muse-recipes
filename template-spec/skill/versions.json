@@ -1,12 +1,19 @@
 {
-  "latest": "2.0.7",
+  "latest": "2.0.8",
   "releases": [
     {
-      "version": "2.0.7",
-      "sha256": "945e022e482dcf552fa2bb4b20859d177b0c4e2b7e724cdf3d6985106199714c",
+      "version": "2.0.8",
+      "sha256": "f9add46ade779d8120698b3a622e7cdf3c415c1fb9d02c277a2b5ba4b946d437",
       "released_at": "2026-12-10",
       "supports_formats": ["1.0.0"],
       "summary": "Templates now carry a plain-language brief: what the template does, how people use it, what to know first, and how your Muse customizes it. New templates need one before they can be submitted."
+    },
+    {
+      "version": "2.0.7",
+      "sha256": "d3bb25cc75ffb6fd2ee1e446142f0f1d1667a34d8718bd177582da6671dc1eb9",
+      "released_at": "2026-12-10",
+      "supports_formats": ["1.0.0"],
+      "summary": "Permanent random short URLs for sharing templates; resolve short links and relay canonical share_url. The old recipe URL scheme is unsupported."
     },
     {
       "version": "2.0.6",

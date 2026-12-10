@@ -17,10 +17,10 @@ export function notFoundPage(assets: string) {
 }
 
 export async function recipePage(catalog: Catalog, path: string, assets: string) {
-  const slug = path.replace(/^\/recipe\//, '').replace(/\/$/, '');
+  const slug = path.slice(3).replace(/\/$/, '');
   const recipe = await catalog.preview({ slug });
   return renderPage(
-    `/recipe/${slug}`,
+    `/s/${recipe.short_id}`,
     {
       source: 'api',
       entries: [{ recipe, ranks: { popular: 0, rating: 0, newest: 0, updated: 0 } }],

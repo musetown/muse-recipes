@@ -222,6 +222,7 @@ async function submissionsPage() {
   );
 }
 interface ReportEntry {
+  share_url?: string | null;
   id: string;
   reporter_id?: string;
   template_id: string | null;
@@ -233,7 +234,7 @@ async function adminReports() {
   const { reports } = await api<{ reports: ReportEntry[] }>('/api/admin/reports');
   const section = document.createElement('section');
   section.className = 'detail-section';
-  section.innerHTML = `<h2>Reports</h2>${reports.length ? reports.map((r, i) => `<article class="template-row"><h3>${r.template_id ? `<a href="/recipe/${encodeURIComponent(r.template_id)}">${e(r.template_id)}</a>` : 'Account or service issue'}</h3><p>${e(r.message)}</p><label for="report-response-${i}">Response to reporter</label><textarea id="report-response-${i}" maxlength="2000" rows="3"></textarea><p class="micro">Use Live Templates below to take content down, listed or unlisted.</p>${button('Resolve report', `resolve-report-${i}`, true)}</article>`).join('') : '<p>No open reports.</p>'}`;
+  section.innerHTML = `<h2>Reports</h2>${reports.length ? reports.map((r, i) => `<article class="template-row"><h3>${r.template_id ? (r.share_url ? `<a href="${e(r.share_url)}">${e(r.template_id)}</a>` : e(r.template_id)) : 'Account or service issue'}</h3><p>${e(r.message)}</p><label for="report-response-${i}">Response to reporter</label><textarea id="report-response-${i}" maxlength="2000" rows="3"></textarea><p class="micro">Use Live Templates below to take content down, listed or unlisted.</p>${button('Resolve report', `resolve-report-${i}`, true)}</article>`).join('') : '<p>No open reports.</p>'}`;
   content!.append(section);
   reports.forEach((r, i) =>
     act(`resolve-report-${i}`, async () => {
@@ -346,13 +347,18 @@ async function reviewPage() {
   const queue = await api<{
     items: Review[];
     checklist: string[];
-    rating_flags?: { slug: string; title: string; rating_count: number }[];
+    rating_flags?: {
+      share_url?: string | null;
+      slug: string;
+      title: string;
+      rating_count: number;
+    }[];
   }>(reviewApi);
   content!.innerHTML = `<div class="section-title"><h2>Review queue</h2><span class="micro">${queue.items.length} pending</span></div><p class="micro">New templates are live by link as soon as they are submitted. Your decision is whether to list them on ohhana.ai. Updates to listed templates and flagged submissions are not live until approved. Reject takes the template down.</p><div class="review-list">${queue.items.length ? queue.items.map((r, i) => `<article class="review-row"><div><h3>${e(r.title)}</h3><p class="micro">v${e(r.version)} · ${e(queueLabel(r))}${r.share_url ? ` · <a href="${e(r.share_url)}">Open link</a>` : ''}</p></div>${button('Review template →', `review-${i}`, true)}</article>`).join('') : '<div class="empty-account"><p>No submissions awaiting review.</p></div>'}</div>`;
   if (queue.rating_flags?.length)
     content!.insertAdjacentHTML(
       'beforeend',
-      `<section class="detail-section"><h2>Flagged ratings</h2><p class="micro">Unusual rating activity flagged for human review.</p>${queue.rating_flags.map((r) => `<p><a href="/recipe/${e(r.slug)}">${e(r.title)}</a> · ${r.rating_count} ratings</p>`).join('')}</section>`,
+      `<section class="detail-section"><h2>Flagged ratings</h2><p class="micro">Unusual rating activity flagged for human review.</p>${queue.rating_flags.map((r) => `<p><a href="${e(r.share_url ?? '')}">${e(r.title)}</a> · ${r.rating_count} ratings</p>`).join('')}</section>`,
     );
   queue.items.forEach((r, i) =>
     act(`review-${i}`, async () => {
@@ -368,6 +374,7 @@ async function reviewPage() {
 }
 async function publishedTemplates() {
   interface Published {
+    share_url?: string;
     slug: string;
     title: string;
     version: string;
@@ -388,7 +395,7 @@ async function publishedTemplates() {
   } while (cursor);
   const section = document.createElement('section');
   section.className = 'detail-section';
-  section.innerHTML = `<h2>Live Templates</h2><p class="micro">Listed and unlisted templates. Both open by link.</p>${templates.length ? templates.map((t, i) => `<article class="template-row"><h3><a href="/recipe/${encodeURIComponent(t.slug)}">${e(t.title)}</a></h3><p class="micro">v${e(t.version)}${t.visibility ? ` · ${e(t.visibility === 'listed' ? 'Listed' : 'Unlisted')}` : ''}</p><details><summary>Take down</summary><label for="takedown-reason-${i}">Reason for taking down</label><textarea id="takedown-reason-${i}" maxlength="2000" rows="3"></textarea><p class="micro">The link stops working, it leaves the catalog and new installs stop. The creator will see this reason.</p>${button('Take down template', `takedown-${i}`, true)}</details></article>`).join('') : '<p>No live templates.</p>'}`;
+  section.innerHTML = `<h2>Live Templates</h2><p class="micro">Listed and unlisted templates. Both open by link.</p>${templates.length ? templates.map((t, i) => `<article class="template-row"><h3><a href="${e(t.share_url ?? '')}">${e(t.title)}</a></h3><p class="micro">v${e(t.version)}${t.visibility ? ` · ${e(t.visibility === 'listed' ? 'Listed' : 'Unlisted')}` : ''}</p><details><summary>Take down</summary><label for="takedown-reason-${i}">Reason for taking down</label><textarea id="takedown-reason-${i}" maxlength="2000" rows="3"></textarea><p class="micro">The link stops working, it leaves the catalog and new installs stop. The creator will see this reason.</p>${button('Take down template', `takedown-${i}`, true)}</details></article>`).join('') : '<p>No live templates.</p>'}`;
   content!.append(section);
   templates.forEach((t, i) =>
     act(`takedown-${i}`, async () => {

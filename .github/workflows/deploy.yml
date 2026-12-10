@@ -54,10 +54,6 @@ jobs:
           [[ "$OHHANA_HOSTED_ZONE_ID" =~ ^Z[A-Z0-9]+$ ]]
       - name: Build fresh site before any deployment
         run: npm run build
-        env:
-          # Bootstrap the first cutover from the still-live legacy origin.
-          # Afterwards its 301 reaches ohhana.ai; the conductor can set the variable directly.
-          MUSE_CATALOG_ORIGIN: ${{ vars.MUSE_CATALOG_ORIGIN || 'https://muse-recipes.com' }}
       - name: Assume main-only OIDC role
         run: node --import tsx scripts/github-credentials.ts
       - name: Preserve production settings
@@ -69,6 +65,14 @@ jobs:
           npx cdk deploy MuseRecipesProdCert --exclusively --method direct --require-approval never --parameters "MuseRecipesProdCert:OhhanaHostedZoneId=$OHHANA_HOSTED_ZONE_ID" --context "muse-recipes:createGithubProvider=$CREATE_GITHUB_PROVIDER" --context "alertEmail=$ALERT_EMAIL" --context "muse-recipes:mcpReservedConcurrency=$MCP_CONCURRENCY" --context "muse-recipes:costAllocationTagActive=$COST_TAG_ACTIVE"
           npx cdk deploy MuseRecipesProd --exclusively --method direct --require-approval never --context "muse-recipes:createGithubProvider=$CREATE_GITHUB_PROVIDER" --context "alertEmail=$ALERT_EMAIL" --context "muse-recipes:mcpReservedConcurrency=$MCP_CONCURRENCY" --context "muse-recipes:costAllocationTagActive=$COST_TAG_ACTIVE"
           npx cdk deploy MuseRecipesProdGlobal --exclusively --method direct --require-approval never --context "muse-recipes:createGithubProvider=$CREATE_GITHUB_PROVIDER" --context "alertEmail=$ALERT_EMAIL" --context "muse-recipes:mcpReservedConcurrency=$MCP_CONCURRENCY" --context "muse-recipes:costAllocationTagActive=$COST_TAG_ACTIVE"
+      - name: Backfill permanent template URLs
+        run: node --import tsx scripts/backfill-short-ids.ts
+        env:
+          TABLE_NAME: muse-recipes-prod
+      - name: Build site with canonical short URLs
+        run: npm run build
+        env:
+          MUSE_CATALOG_ORIGIN: https://ohhana.ai
       - name: Upload site and invalidate CloudFront
         run: npm run deploy:site --workspace web -- --execute
       - name: Public smoke checks (no account writes)

@@ -2,7 +2,7 @@
 name: ohhana-templates
 description: Turn a fine-tuned Muse Space into an Ohhana template that another Muse can rebuild faithfully for a different owner, or install, customise and keep an Ohhana template up to date. Use for "share/publish my Space as a template", "use/install this template", a pasted Ohhana prompt, or an update check.
 metadata:
-  version: 2.0.7
+  version: 2.0.8
 ---
 
 # Ohhana templates
@@ -47,7 +47,7 @@ The owner usually arrives with one of these one-line prompts:
 
 Ohhana is the brand. The wire names (`recipe:`, `.mrec`, `muse-recipe`, `muse_account_id`) below are format identifiers from before the rename: keep them as written.
 
-Skill version 2.0.7. Template format 1.0. A copy is embedded in every `.mrec` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
+Skill version 2.0.8. Template format 1.0. A copy is embedded in every `.mrec` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
 
 ### First-time creator flow
 
@@ -420,7 +420,7 @@ An expired upload needs a new prepare and transfer. If a save result is uncertai
 {"name":"my_templates","arguments":{}}
 ```
 
-Tell the author what the submit result's `message` says, in substance: *Your submission is in review. It will be highlighted on ohhana.ai once approved. You can start sharing it now: `share_url` — anyone with the link can use it.* A template that is not listed yet goes live at once as unlisted (`status: published`, `visibility: unlisted`); give the author its `share_url`. Unlisted templates do not appear in browse, search or `list_templates` until a reviewer lists them. An update to a listed template, or a submission flagged by the safety scan, returns `status: in_review` and is not live until approved; say which version the link still serves.
+Tell the author what the submit result's `message` says, in substance: *Your submission is in review. It will be highlighted on ohhana.ai once approved. You can start sharing it now: `share_url` — anyone with the link can use it.* A template that is not listed yet goes live at once as unlisted (`status: published`, `visibility: unlisted`); give the author its `share_url`. Canonical template links are `https://ohhana.ai/s/<short-uuid>`: a permanent, random URL-safe ID independent of the slug and version. Always relay the returned `share_url`; never construct a `/recipe/<slug>` link. The old `/recipe/<slug>` URL scheme is unsupported and returns 404. Unlisted templates do not appear in browse, search or `list_templates` until a reviewer lists them. An update to a listed template, or a submission flagged by the safety scan, returns `status: in_review` and is not live until approved; say which version the link still serves.
 
 Then report the exact version, its `visibility`, remaining blockers and **https://ohhana.ai/submissions**. Always read `versions`. Never say a template is listed until its `visibility` is `listed`.
 
@@ -475,7 +475,7 @@ Finish helping the owner first. Then ask in one short line, for example: "That s
 Sending needs the owner's free sign-in (*Account and username*), no username:
 
 ```json
-{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.7"}}}
+{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.8"}}}
 ```
 
 Use `"type":"feedback"` for suggestions and confusion rather than errors. `message` is 10 to 2,000 characters. `context` is optional; its fields are `flow` (`install`, `create`, `publish`, `update`, `account`, `browse` or `other`), `tool`, `error`, `skill_version`, `template_slug` and `page`. Tell the owner in one line that it was sent.
@@ -491,6 +491,8 @@ If the connection does not offer `submit_feedback`, tell the owner a report cann
 Build the owner **their own clean copy** of the creator's Space: every L0 decision kept, the owner's answers filled in, no one else's data.
 
 ### 2. Read the template, safely
+When the owner supplies an `https://ohhana.ai/s/<short-uuid>` link, read that page to obtain its template slug (the download link contains `/api/templates/<slug>/download`), then use that slug with the MCP tools. The short ID is a sharing address, not a template slug. Do not construct or use `/recipe/<slug>` URLs.
+
 
 Get the template from the Ohhana connection (`get_template`; it needs the owner signed in, see *Account and username*), from `https://ohhana.ai`, from a `.mrec`, or from a pasted prompt. A pasted prompt carries the same slots and instructions; follow it.
 

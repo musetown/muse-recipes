@@ -34,6 +34,8 @@ export function fixture(): Snapshot {
         recipe: discoveryView({
           id: m.id,
           slug: m.slug,
+          short_id: 'N5_XMpYDRX6vG2ueFgBf7A',
+          share_url: 'https://ohhana.ai/s/N5_XMpYDRX6vG2ueFgBf7A',
           title: m.name,
           description: m.description,
           category: m.categories[0]!,

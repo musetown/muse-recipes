@@ -1,4 +1,5 @@
 import { clientIp } from '../catalog/client-ip';
+import { SHORT_ID } from '../catalog/short-id';
 import { discoveryView } from '../catalog/preview';
 import { Delivery } from '../product/delivery';
 import { runtimeSigningKey } from '@muse-recipes/auth/runtime';
@@ -132,7 +133,7 @@ export function createApiHandler(deps: Deps) {
         );
       }
       if (
-        (path.startsWith('/recipe/') ||
+        (path.startsWith('/s/') ||
           path.startsWith('/creator/') ||
           path.startsWith('/@') ||
           ['/', '/browse', '/browse/', '/index.html'].includes(path)) &&
@@ -141,31 +142,41 @@ export function createApiHandler(deps: Deps) {
       ) {
         const principal = await publicPrincipal(event);
         await throttle(deps.catalog.store, clientIp(event), principal?.sub);
-        if (path.startsWith('/recipe/'))
-          await harvest(
-            deps.catalog.store,
-            clientIp(event),
-            principal?.sub,
-            { slug: path.slice(8).replace(/\/$/, '') },
-            undefined,
-            deps.log,
-          );
         const assets = await deps.pageAssets();
         let body: string;
+        const templatePage = path.startsWith('/s/');
         try {
+          let slug: string | undefined;
+          if (templatePage) {
+            const id = path.slice(3).replace(/\/$/, '');
+            slug = SHORT_ID.test(id) ? await deps.catalog.store.shortSlug(id) : undefined;
+            await harvest(
+              deps.catalog.store,
+              clientIp(event),
+              principal?.sub,
+              { slug: slug ?? `short:${id}` },
+              undefined,
+              deps.log,
+            );
+            if (!slug) throw new CatalogError(404, 'not_found', 'Template not found.');
+          }
           body =
             (path.startsWith('/creator/') || path.startsWith('/@')) && deps.products
               ? await creatorPage(new Engagement(deps.products, deps.catalog), path, assets)
-              : await (path.startsWith('/recipe/') ? recipePage : marketplacePage)(
+              : await (templatePage ? recipePage : marketplacePage)(
                   deps.catalog,
-                  path === '/index.html' ? '/' : path.replace(/\/$/, '') || '/',
+                  templatePage
+                    ? `/s/${slug}`
+                    : path === '/index.html'
+                      ? '/'
+                      : path.replace(/\/$/, '') || '/',
                   assets,
                 );
         } catch (error) {
           // A browser asked for a page: a missing or removed template or creator
           // gets the site's not-found page, not the API's JSON error.
           if (error instanceof CatalogError && [404, 410].includes(error.status)) {
-            if (error.status === 404 && path.startsWith('/recipe/'))
+            if (error.status === 404 && templatePage)
               await harvest(
                 deps.catalog.store,
                 clientIp(event),

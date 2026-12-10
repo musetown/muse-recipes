@@ -29,12 +29,20 @@ export async function verifyInstallBoundary(
       throw new Error(
         `Public preview failed: HTTP ${preview.status}, unavailable or exposes template instructions`,
       );
-    const page = await request(`/recipe/${slug}`);
+    if (typeof metadata.short_id !== 'string' || !/^[A-Za-z0-9_-]{22}$/.test(metadata.short_id))
+      throw new Error('Template short ID is missing');
+    const path = `/s/${metadata.short_id}`;
+    const page = await request(path);
     const html = await page.text();
     if (!page.ok || html.includes('numbered-spec') || /href="[^"\s]*\.mrec"/.test(html))
       throw new Error(
         `Public recipe page failed: HTTP ${page.status}, unavailable or exposes build content/raw bundle`,
       );
+    if (!html.includes(`rel="canonical" href="${origin}${path}"`))
+      throw new Error('Template canonical URL differs');
+    const old = await request(`/recipe/${slug}`);
+    if (old.status !== 404 || old.headers.has('location'))
+      throw new Error('Old template URL must return 404 without a redirect');
     log('PASS Public template preview and recipe page');
   } else {
     log('SKIP Public template preview and recipe page: no listed templates');
