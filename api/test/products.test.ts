@@ -108,10 +108,14 @@ describe('M5 private writes, review and account lifecycle', () => {
       message: 'Review this content.',
     });
     expect(sent.statusCode).toBe(200);
-    const id = JSON.parse(sent.body!).id;
-    expect(JSON.parse((await api(w, '/api/reports', undefined, 'reviewer')).body!).reports).toEqual(
-      [],
-    );
+    const id = (JSON.parse(sent.body!) as { id: string }).id;
+    expect(
+      (
+        JSON.parse((await api(w, '/api/reports', undefined, 'reviewer')).body!) as {
+          reports: Record<string, unknown>[];
+        }
+      ).reports,
+    ).toEqual([]);
     for (const sub of ['creator', 'reviewer']) {
       expect((await api(w, '/api/admin/reports', undefined, sub)).statusCode).toBe(403);
       expect(
@@ -126,7 +130,9 @@ describe('M5 private writes, review and account lifecycle', () => {
       ).toBe(403);
     }
     w.put({ ...w.get('USER#reviewer', 'PROFILE')!, role: 'admin' });
-    const queue = JSON.parse((await api(w, '/api/admin/reports', undefined, 'reviewer')).body!);
+    const queue = JSON.parse((await api(w, '/api/admin/reports', undefined, 'reviewer')).body!) as {
+      reports: Record<string, unknown>[];
+    };
     expect(queue.reports).toEqual([
       expect.objectContaining({ id, reporter_id: 'creator', message: 'Review this content.' }),
     ]);
@@ -142,9 +148,15 @@ describe('M5 private writes, review and account lifecycle', () => {
       409,
     );
     expect(
-      JSON.parse((await api(w, '/api/admin/reports', undefined, 'reviewer')).body!).reports,
+      (
+        JSON.parse((await api(w, '/api/admin/reports', undefined, 'reviewer')).body!) as {
+          reports: Record<string, unknown>[];
+        }
+      ).reports,
     ).toEqual([]);
-    const own = JSON.parse((await api(w, '/api/reports')).body!).reports;
+    const own = (
+      JSON.parse((await api(w, '/api/reports')).body!) as { reports: Record<string, unknown>[] }
+    ).reports;
     expect(own).toEqual([
       expect.objectContaining({ id, status: 'resolved', response: 'Reviewed and resolved.' }),
     ]);
@@ -204,7 +216,7 @@ describe('M5 private writes, review and account lifecycle', () => {
     });
     expect((await api(w, '/api/admin/review/decision', decision, 'reviewer')).statusCode).toBe(200);
     const published = await api(w, '/api/admin/templates', undefined, 'reviewer');
-    expect(JSON.parse(published.body!).templates).toHaveLength(1);
+    expect((JSON.parse(published.body!) as { templates: unknown[] }).templates).toHaveLength(1);
     expect(
       (
         await api(

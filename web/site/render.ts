@@ -6,7 +6,7 @@ import { categories, type SearchCard } from '../src/browse';
 import type { Entry, Recipe, Snapshot } from './catalog';
 
 export const onboarding =
-  "Connect to Ohhana so I can browse, install, and update Space templates.\nMCP server: `https://muse-recipes.com/mcp`\nConnect to it now using OAuth sign-in (Google), then confirm who I'm signed in as, and tell me what template commands I can use.";
+  'Connect to Ohhana so I can browse, install, and update Muse Space templates.\nFetch https://ohhana.ai/skill/version.json, then fetch the skill from https://ohhana.ai/skill. Validate its version and checksum against the version metadata before installing it. Keep the last validated version if validation fails.\nAdd the MCP server https://ohhana.ai/mcp. Browsing, installing templates, and checking for updates do not require sign-in. Only uploading requires Google OAuth and a claimed Ohhana username. Ask me to sign in and claim a username when I choose to upload.\nCheck for skill updates on each use and daily if scheduling is supported. Apply only validated updates and tell me what changed in one line.';
 export const escape = (value: string | number | null | undefined): string =>
   String(value ?? '').replace(
     /[&<>"'\r]/g,

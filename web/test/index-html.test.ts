@@ -78,8 +78,9 @@ describe('static public pages', () => {
       .join('\n');
     expect(onboarding).toBe(exact);
     expect(onboarding).toContain('Connect to Ohhana');
-    expect(onboarding).toContain('https://muse-recipes.com/mcp');
-    expect(onboarding).not.toContain('https://ohhana.ai/mcp');
+    expect(onboarding).toContain('https://ohhana.ai/mcp');
+    expect(onboarding).toContain('https://ohhana.ai/skill/version.json');
+    expect(onboarding).toContain('Only uploading requires Google OAuth');
     expect(renderPage('/start', snapshot)).toContain(`data-prompt="${escape(exact)}"`);
   });
   it('renders all fixture slots, spec content and verification checks without JavaScript', () => {
