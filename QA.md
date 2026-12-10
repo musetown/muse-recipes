@@ -20,7 +20,7 @@ Severity: **P0** blocks launch · **P1** fix before or right after launch · **P
 | Unknown paths (`/nope`, `/contribute`, `/robots.txt`, `/sitemap.xml`) | **P1** — S3 `NoSuchKey` XML error document. Add a CloudFront custom error response (404 → `/404.html`) and a static 404 page. `/contribute` is linked as a concept in copy but the route is `/upload`; either add a redirect or keep the copy pointing at `/upload`. |
 | `/start`, `/account`, `/upload`, `/review`, `/status` | 200 (static shells). Sign-in flow not exercised end-to-end: needs a real Google account in a browser. |
 | `/submissions`, `/admin`, `/privacy`, `/terms` | Not on live or `main`. They are in the M4D brief (Addenda 5, 7, 8), in progress on `codex/m4d-appllama-design`. **P0 for launch if Yash wants them on day one.** |
-| OAuth metadata | `/.well-known/oauth-authorization-server` and `/.well-known/oauth-protected-resource[/mcp]` 200 with S256 PKCE, public clients, 4 scopes. `/api/auth/login` → 302 to Google with the prod client id. `/api/auth/authorize` with an unknown client → 302 to `/connect.html?error=unknown_client` (correct). Dynamic client registration works (201). **Note:** the probe registered one public test client named "QA probe" (`mrc_q8AuKFXQXX7S461ShcxiPg`, redirect `http://127.0.0.1:33418/callback`) in prod. Harmless, but it can be deleted. |
+| OAuth metadata | `/.well-known/oauth-authorization-server` and `/.well-known/oauth-protected-resource[/mcp]` 200 with S256 PKCE, public clients, 4 scopes. `/api/auth/login` → 302 to Google with the prod client id. `/api/auth/authorize` with an unknown client → 302 to `/connect.html?error=unknown_client` (correct). Dynamic client registration works (201). The probe registered one public test client, "QA probe" (`mrc_q8AuKFXQXX7S461ShcxiPg`, redirect `http://127.0.0.1:33418/callback`, never used). **Deleted 2026-12-10**: conditional DynamoDB delete on `OAUTHCLIENT#mrc_q8AuKFXQXX7S461ShcxiPg` / `CLIENT` in `muse-recipes-prod`, matched on entity, name and redirect URI. Verified gone: a consistent read returns no item, and live `/api/auth/authorize` with that client id now redirects to `?error=unknown_client`. |
 | MCP | `initialize` OK (protocol 2025-06-18, server 0.6.0). `tools/list` returns 11 tools: `list_templates`, `get_template`, `whoami`, `check_for_updates`, `rate_template`, `my_installs`, `use_template`, `upload_template`, `update_template`, `submit_template`, `my_templates`. `list_templates` works anonymously (empty). GET → 405. Unauthenticated calls → 401 (see F1). Server name and the `initialize` instructions still say "muse-recipes" (rebrand item C4). |
 | `/api/account` (account page data) | 401 when signed out, as expected. (`/api/me` 404s, but nothing calls it.) |
 | Ratings, upload/review end-to-end | Not exercised live: needs a signed-in Google session and a template that is published. Covered by mocked tests in `api/` and `mcp/` (CI). |
@@ -37,7 +37,39 @@ Severity: **P0** blocks launch · **P1** fix before or right after launch · **P
 
 `muse-recipe validate` now passes with no screenshot errors.
 
-**Gate 2, fresh-build test and fidelity score — cannot close here.** It needs a fresh Muse with no prior context: paste `prompt.txt`, build, then score the result against the spec and these screenshots (publish bar 80/100, no critical check failed). This session has no way to open a fresh Muse, and nobody has run that test. Scoring it here would mean inventing a number, so `verification` stays empty and **Recipe #1 stays a draft that cannot publish**. To close it, Yash (or a session with Muse access) runs the paste, records the score and Muse version in `manifest.json` `verification`, and re-runs `muse-recipe build`.
+**Gate 2, fresh-build test and fidelity score — not run. Blocked: it needs a fresh Muse, and this session can't open one.**
+
+Why this can't be done from here, checked again on 2026-12-10:
+- The test is only valid in a **fresh Muse**: a new Space with no prior context and no access to the source (`template-spec/skill/skill.md`, creator step 10). Running it in a session that built or can see the template proves nothing.
+- This Claude Code session has no tool that opens a Muse conversation or creates a Muse Space. The only Space-building path on this machine is the Hatch Space builder. It runs inside the workspace that holds the source Space (`~/workspace/ts-spaces/apartment-gym-workout/`) and the full spec, so it fails the "no access to the source" rule. A build there would be contaminated, and its score would not count.
+- Scoring by reading the spec is forbidden ("Never estimate a score from reading the spec. Never record a run that did not happen."). So `verification` stays at 0 / null, and **Recipe #1 stays a draft that cannot publish.** `api/seed` also refuses `--execute` until this is recorded.
+
+**Exact steps for whoever has Muse (Yash, about 30–45 min per round):**
+
+1. **Wait for the final prompt.** PR #16 (`codex/ohhana-skill-quality`) changes `templates/apartment-gym-workout/prompt.txt`. Any change to the spec, slots or reference assets invalidates a run. Run the test on `main` after #16 (and this PR) merge, then `npx tsx template-spec/cli/src/main.ts build templates/apartment-gym-workout`.
+2. **Fresh Muse:** open Muse, start a **new Space** in a new conversation with no memory or context of the workout Space. Don't use the account's existing `apartment-gym-workout` conversation.
+3. Paste the full contents of `templates/apartment-gym-workout/prompt.txt` (about 23 KB) as the first and only message. When it asks the 4 slot questions, give disposable answers that are not the owner's real gym or schedule. For example: gym "Generic hotel gym: leg press, chest press, lat pulldown, seated row, dumbbells, mat"; studio days "None"; podcast: skip; overrides: none.
+4. Let it build. Count how many follow-up messages it needs: ideally 0. Note the Muse app version.
+5. **Exercise it**:
+   - First launch is empty, with no owner records.
+   - Home shows today's session.
+   - Workouts lists all 5 sessions; open one.
+   - Start the workout: warm-up, then exercise 1. Tick a set; the rest timer starts; Skip rest works.
+   - Change the rep count; reorder an exercise.
+   - Open an exercise's form guide.
+   - Tips shows 5 session cues plus the by-exercise list.
+   - Refresh and check progress and order persist for that date only.
+   - Check light and dark mode.
+6. **Screenshot the same 6 views** in the same frame as `assets/screenshots/` (desktop 1440×900; 04 and 05 at full height). Keep them as evidence outside the bundle; never replace the reference shots with them.
+7. **Score** each part 0–100 against `recipe.md` §08 (11 checks) and the screenshots:
+   - structure (views, tabs, navigation)
+   - content (all 5 sessions, every exercise and field)
+   - behaviour (player, timers, set/rep state, per-date persistence)
+   - visual (480 px shell, tokens, both typefaces, dark featured card, light/dark)
+
+   Fidelity = 0.3·structure + 0.3·content + 0.2·behaviour + 0.2·visual, rounded. Publish bar: **≥ 80, with no failure in `builds`, `starts_empty`, `content` or `behaviour`.**
+8. If it's below the bar, fix the **manifest** (never the build), rebuild, and rerun in another fresh Muse. Stop after 3 rounds that don't improve.
+9. Record the final run in `manifest.json` → `verification`: `fidelity_score`, `grade`, `scores`, `checked_at`, `muse_version`, `method: "fresh-paste"`, `failed_checks`. Then run `muse-recipe build` and `muse-recipe validate --publish` (it must pass with no DRAFT line), and open a PR. Publishing or seeding happens only after that PR merges.
 
 Consequence for launch: the catalog launches empty unless that test is run and scores ≥ 80 first.
 
@@ -65,4 +97,3 @@ The rebrand is being implemented on `codex/m4d-appllama-design` (uncommitted, to
 - Infra deploy for F1 (conductor; no prod deploy from this session).
 - Fresh-build test for Recipe #1 (needs a fresh Muse).
 - Signed-in flows (account, submissions, ratings, upload, review): need a real Google sign-in in a browser.
-- Delete the "QA probe" OAuth client registered during the audit (optional).
