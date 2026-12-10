@@ -1,3 +1,4 @@
+import { pendingReview, type Moderator } from './moderation';
 import { usernameOf, requireUsername } from './usernames';
 import { expireInstallState } from './install-state';
 import { createHash, randomUUID } from 'node:crypto';
@@ -61,8 +62,6 @@ const awaitingListing = (m: Metadata, row: VersionRow) =>
   row.listingReview === 'pending';
 /** Updates to listed templates, and flagged submissions, are reviewed before they go live. */
 const awaitingApproval = (row: VersionRow) => ['in_review', 'publishing'].includes(row.status);
-const SHARE_NOW = (url: string) =>
-  `Your submission is in review. It will be highlighted on ohhana.ai once approved. You can start sharing it now: ${url} — anyone with the link can view it; using it needs a free Google sign-in.`;
 export const REVIEW_CHECKS = [
   'coherent',
   'starts_empty',
@@ -107,6 +106,7 @@ export class Products {
     readonly store: ProductStore,
     readonly assets: Assets,
     readonly now = () => new Date(),
+    readonly moderate: Moderator = () => Promise.resolve(pendingReview()),
   ) {}
   async active(sub: string) {
     const profile = await this.store.get(`USER#${sub}`, 'PROFILE');
@@ -369,19 +369,43 @@ export class Products {
     const { report, files } = validateArchive(await this.assets.read(row.bundleKey));
     if (report.status === 'fail' || !report.manifest) throw new ValidationError(report.findings);
     this.validateAuthor(report.manifest, p.sub, username);
+    const day = this.now().toISOString().slice(0, 10);
+    const limit = await this.store.get(`USER#${p.sub}`, `SUBMISSIONS#${day}`);
+    if (Number(limit?.count ?? 0) >= 5)
+      return fail(
+        429,
+        'submission_limit',
+        'You can submit up to 5 templates per account per UTC day. Try again tomorrow.',
+      );
+    const quota = {
+      before: limit,
+      after: {
+        PK: `USER#${p.sub}`,
+        SK: `SUBMISSIONS#${day}`,
+        count: Number(limit?.count ?? 0) + 1,
+        expiresAt: Math.floor(this.now().getTime() / 1000) + 172800,
+      },
+    };
+    let moderation;
+    try {
+      moderation = await this.moderate(files);
+    } catch {
+      moderation = pendingReview('service_unavailable');
+    }
     const at = this.now().toISOString(),
       url = shareUrl(m.shortId!),
       queued = {
+        moderation,
         submittedAt: at,
         GSI3PK: 'REVIEW#pending',
         GSI3SK: `${at}#${slug}#${version}`,
       };
-    const flagged = report.findings.some((f) => f.rule === 'INJECTION');
-    if (isListed(m) || flagged || m.publishingVersion) {
+    {
       // Listed templates keep reviewed content on the website and in auto-updates;
-      // flagged submissions wait for a person. Both stay as they are until approved.
+      // Every submission waits for a person, including an acceptance recommendation.
       await this.store.commit(
         [
+          quota,
           { before: row, after: { ...row, status: 'in_review', ...queued } },
           { before: m, after: { ...m, status: m.status === 'draft' ? 'in_review' : m.status } },
         ],
@@ -396,60 +420,9 @@ export class Products {
         share_url: live ? url : null,
         message: isListed(m)
           ? `Your update is in review. ${url} keeps serving v${m.currentVersion} until it is approved.`
-          : `Your submission is in review. An automated safety check flagged it for a person to read first. ${live ? `${url} keeps serving v${m.currentVersion} until then.` : 'It goes live after a reviewer clears it.'}`,
+          : `Your submission is in review. Yash will review it before it goes live. ${live ? `${url} keeps serving v${m.currentVersion} until then.` : 'It goes live after a reviewer clears it.'}`,
       };
     }
-    if (m.currentVersion && delta(version, m.currentVersion) <= 0)
-      return fail(409, 'version_order', 'manifest.version: must be greater than the live version.');
-    // Not listed yet: the version is live now by direct link, and review decides listing.
-    await this.publishFiles(row, files);
-    const manifest = report.manifest;
-    const next: Template = {
-      ...m,
-      status: 'published',
-      listing: 'pending',
-      currentVersion: version,
-      title: manifest.name,
-      description: manifest.description,
-      category: manifest.categories[0]!,
-      tags: manifest.tags ?? [],
-      author: { display_name: manifest.author.display_name, username },
-      updatedAt: at,
-      GSI2SK: at,
-    };
-    Object.assign(next, listingIndex(next));
-    const previous = m.currentVersion
-      ? await this.store.get<VersionRow>(m.PK, `VERSION#${m.currentVersion}`)
-      : undefined;
-    const superseded = previous?.GSI3PK
-      ? { ...previous, listingReview: 'superseded' as const }
-      : undefined;
-    if (superseded) omitIndex(superseded, 'GSI3');
-    await this.store.commit(
-      [
-        {
-          before: row,
-          after: {
-            ...row,
-            status: 'published',
-            publishedAt: at,
-            listingReview: 'pending',
-            ...queued,
-          },
-        },
-        { before: m, after: next },
-        ...(superseded ? [{ before: previous, after: superseded }] : []),
-      ],
-      p.sub,
-    );
-    return {
-      template_id: m.id,
-      version,
-      status: 'published',
-      visibility: 'unlisted',
-      share_url: url,
-      message: SHARE_NOW(url),
-    };
   }
   /** Revision-unique public prefix: a retried or abandoned copy never changes a live file. */
   private async publishFiles(row: VersionRow, files: Files) {
@@ -528,6 +501,7 @@ export class Products {
         visibility: visibility(m),
         share_url: isLive(m) && m.currentVersion ? shareUrl(m.shortId!) : null,
         submitted_at: row.submittedAt,
+        moderation: row.moderation ?? null,
         validation: row.validation,
       });
     }
@@ -569,6 +543,7 @@ export class Products {
       slug,
       version,
       status: row.status,
+      moderation: row.moderation ?? null,
       validation: row.validation,
       manifest: report.manifest,
       files: Object.fromEntries(
@@ -590,6 +565,20 @@ export class Products {
       ),
       bundle_url: delivery ? await delivery('bundle') : await this.assets.download(row.bundleKey),
     };
+  }
+  async approveModeration(p: Principal, input: unknown) {
+    requireRole(p, 'admin');
+    await this.active(p.sub);
+    const args = object(input),
+      slug = slugOf(args.template_id),
+      version = versionOf(args.version);
+    const row = await this.store.get<VersionRow>(`TEMPLATE#${slug}`, `VERSION#${version}`);
+    const report = row?.moderation as import('./moderation').ModerationReport | undefined;
+    if (!row || report?.status !== 'complete')
+      return fail(409, 'review_pending', 'A completed automated review is required.');
+    const moderation = { ...report, approved_at: this.now().toISOString(), approved_by: p.sub };
+    await this.store.commit([{ before: row, after: { ...row, moderation } }], p.sub);
+    return { moderation };
   }
   async review(p: Principal, input: unknown) {
     requireRole(p, 'reviewer');
@@ -794,7 +783,7 @@ export class Products {
       return {
         template_id: m.id,
         version,
-        status: 'draft',
+        status: decision === 'reject' ? 'removed' : 'draft',
         visibility: decision === 'reject' ? 'taken_down' : visibility(m),
       };
     }

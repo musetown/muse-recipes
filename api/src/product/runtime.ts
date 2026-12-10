@@ -1,3 +1,4 @@
+import { sonnetModerator } from './moderation';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { S3Client } from '@aws-sdk/client-s3';
@@ -17,6 +18,8 @@ export function runtimeProducts() {
         process.env.TABLE_NAME,
       ),
       new S3Assets(new S3Client({}), process.env.ASSETS_BUCKET),
+      () => new Date(),
+      sonnetModerator(),
     );
   }
   return products;

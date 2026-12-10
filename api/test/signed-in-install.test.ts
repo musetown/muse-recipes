@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { APIGatewayProxyEventV2, Context } from 'aws-lambda';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { cleanup } from '../../template-spec/cli/test/fixture';
-import { bundle, issuer, world } from './support/products';
+import { bundle, checks, issuer, world } from './support/products';
 import { createApiHandler } from '../src/handlers/templates';
 import { createMcpHandler, PROTOCOL } from '../../mcp/src/handler';
 import { Delivery, deliveryPrincipal } from '../src/product/delivery';
@@ -20,6 +20,17 @@ async function setup() {
   w.put(profile);
   await w.products.upload(w.principal('creator'), { bundle_base64: bundle().toString('base64') });
   await w.products.submit(w.principal('creator'), { template_id: slug, version: '1.1.0' });
+  await w.products.review(w.principal('reviewer'), {
+    template_id: slug,
+    version: '1.1.0',
+    decision: 'approve',
+    checklist: checks,
+  });
+  w.put({
+    ...w.get(`TEMPLATE#${slug}`, 'METADATA')!,
+    listing: 'pending',
+    GSI1PK: 'STATUS#unlisted',
+  });
   let now = 1900000000;
   const delivery = new Delivery(
     w.catalog,

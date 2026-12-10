@@ -109,6 +109,8 @@ export async function productRoute(
   if (admin && path === '/api/reports/resolve' && method === 'POST')
     return service.resolveReport(principal, input);
   if (admin && path === '/api/templates' && method === 'GET') return deps.catalog.liveTemplates();
+  if (admin && path === '/api/review/moderation/approve' && method === 'POST')
+    return service.approveModeration(principal, input);
   if (admin && path === '/api/takedown' && method === 'POST')
     return service.takedown(principal, input);
   if (path.startsWith('/api/engagement/') || path === '/api/my/installs')
