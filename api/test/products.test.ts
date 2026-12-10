@@ -88,6 +88,228 @@ const decision = {
   checklist: checks,
 };
 describe('M5 private writes, review and account lifecycle', () => {
+  it('keeps reports private, restricts resolution to admins, and includes responses in account export', async () => {
+    const w = await world();
+    expect((await api(w, '/api/reports', { message: '' })).statusCode).toBe(400);
+    expect(
+      (
+        await api(
+          w,
+          '/api/reports',
+          { message: 'Privacy concern' },
+          'creator',
+          { origin: 'https://other.example' },
+          true,
+        )
+      ).statusCode,
+    ).toBe(401);
+    const sent = await api(w, '/api/reports', {
+      template_id: 'pocket-budget',
+      message: 'Review this content.',
+    });
+    expect(sent.statusCode).toBe(200);
+    const id = (JSON.parse(sent.body!) as { id: string }).id;
+    expect(
+      (
+        JSON.parse((await api(w, '/api/reports', undefined, 'reviewer')).body!) as {
+          reports: Record<string, unknown>[];
+        }
+      ).reports,
+    ).toEqual([]);
+    for (const sub of ['creator', 'reviewer']) {
+      expect((await api(w, '/api/admin/reports', undefined, sub)).statusCode).toBe(403);
+      expect(
+        (
+          await api(
+            w,
+            '/api/admin/reports/resolve',
+            { reporter_id: 'creator', report_id: id, response: 'Reviewed.' },
+            sub,
+          )
+        ).statusCode,
+      ).toBe(403);
+    }
+    w.put({ ...w.get('USER#reviewer', 'PROFILE')!, role: 'admin' });
+    const queue = JSON.parse((await api(w, '/api/admin/reports', undefined, 'reviewer')).body!) as {
+      reports: Record<string, unknown>[];
+    };
+    expect(queue.reports).toEqual([
+      expect.objectContaining({ id, reporter_id: 'creator', message: 'Review this content.' }),
+    ]);
+    const resolution = {
+      reporter_id: 'creator',
+      report_id: id,
+      response: 'Reviewed and resolved.',
+    };
+    expect((await api(w, '/api/admin/reports/resolve', resolution, 'reviewer')).statusCode).toBe(
+      200,
+    );
+    expect((await api(w, '/api/admin/reports/resolve', resolution, 'reviewer')).statusCode).toBe(
+      409,
+    );
+    expect(
+      (
+        JSON.parse((await api(w, '/api/admin/reports', undefined, 'reviewer')).body!) as {
+          reports: Record<string, unknown>[];
+        }
+      ).reports,
+    ).toEqual([]);
+    const own = (
+      JSON.parse((await api(w, '/api/reports')).body!) as { reports: Record<string, unknown>[] }
+    ).reports;
+    expect(own).toEqual([
+      expect.objectContaining({ id, status: 'resolved', response: 'Reviewed and resolved.' }),
+    ]);
+    expect(own[0]).not.toHaveProperty('reporter_id');
+    expect((await w.products.exportAccount(w.principal('creator'))).reports).toEqual(own);
+    expect(w.get('USER#creator', `REPORT#${id}`)?.resolvedBy).toBe('reviewer');
+    await w.products.deleteAccount(w.principal('creator'));
+    w.advance(31);
+    await w.products.purgeDue();
+    expect(w.get('USER#creator', `REPORT#${id}`)).toBeUndefined();
+  });
+  it('gates Admin APIs on the current admin role and records review feedback and takedown atomically', async () => {
+    const w = await world();
+    await submit(w);
+    for (const sub of ['creator', 'reviewer']) {
+      for (const path of [
+        '/api/admin/review',
+        '/api/admin/templates',
+        '/api/admin/review/pocket-budget/1.1.0',
+      ])
+        expect((await api(w, path, undefined, sub)).statusCode).toBe(403);
+      expect((await api(w, '/api/admin/review/decision', decision, sub)).statusCode).toBe(403);
+      expect(
+        (
+          await api(
+            w,
+            '/api/admin/takedown',
+            { template_id: 'pocket-budget', reason: 'Test reason' },
+            sub,
+          )
+        ).statusCode,
+      ).toBe(403);
+    }
+    w.put({ ...w.get('USER#reviewer', 'PROFILE')!, role: 'admin' });
+    expect((await api(w, '/api/admin/review', undefined, 'reviewer')).statusCode).toBe(200);
+    expect(
+      (await api(w, '/api/admin/review/pocket-budget/1.1.0', undefined, 'reviewer')).statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await api(
+          w,
+          '/api/admin/review/decision',
+          { ...decision, decision: 'request_changes', note: 'Clarify the instructions.' },
+          'reviewer',
+        )
+      ).statusCode,
+    ).toBe(200);
+    expect((await w.products.myTemplates(w.principal('creator'))).templates[0]!.feedback).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ decision: 'request_changes', note: 'Clarify the instructions.' }),
+      ]),
+    );
+    await w.products.submit(w.principal('creator'), {
+      template_id: 'pocket-budget',
+      version: '1.1.0',
+    });
+    expect((await api(w, '/api/admin/review/decision', decision, 'reviewer')).statusCode).toBe(200);
+    const published = await api(w, '/api/admin/templates', undefined, 'reviewer');
+    expect((JSON.parse(published.body!) as { templates: unknown[] }).templates).toHaveLength(1);
+    expect(
+      (
+        await api(
+          w,
+          '/api/admin/takedown',
+          { template_id: 'pocket-budget', reason: ' ' },
+          'reviewer',
+        )
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await api(
+          w,
+          '/api/admin/takedown',
+          { template_id: 'pocket-budget', reason: 'Creator requested removal.' },
+          'reviewer',
+          { origin: 'https://other.example' },
+          true,
+        )
+      ).statusCode,
+    ).toBe(401);
+    expect(
+      (
+        await api(
+          w,
+          '/api/admin/takedown',
+          { template_id: 'pocket-budget', reason: 'Creator requested removal.' },
+          'reviewer',
+        )
+      ).statusCode,
+    ).toBe(200);
+    expect((await w.catalog.list({})).templates).toHaveLength(0);
+    expect((await api(w, '/api/templates/pocket-budget')).statusCode).toBe(410);
+    expect((await api(w, '/api/templates/pocket-budget/download')).statusCode).toBe(410);
+    const mine = (await w.products.myTemplates(w.principal('creator'))).templates[0]!;
+    expect(mine.status).toBe('removed');
+    expect(mine.feedback).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          decision: 'takedown',
+          reason: 'Creator requested removal.',
+          reviewer: 'Test Reviewer',
+        }),
+      ]),
+    );
+    expect(
+      (await w.products.store.query('ACTOR#reviewer', 'GSI2')).filter(
+        (r) => r.decision === 'takedown',
+      ),
+    ).toHaveLength(1);
+    expect(
+      (
+        await api(
+          w,
+          '/api/admin/takedown',
+          { template_id: 'pocket-budget', reason: 'Retry' },
+          'reviewer',
+        )
+      ).statusCode,
+    ).toBe(409);
+    await expect(
+      w.products.submit(w.principal('creator'), { template_id: 'pocket-budget', version: '1.1.0' }),
+    ).rejects.toMatchObject({ code: 'invalid_state' });
+    w.put({ ...w.get('USER#reviewer', 'PROFILE')!, role: 'user' });
+    expect((await api(w, '/api/admin/templates', undefined, 'reviewer')).statusCode).toBe(403);
+  }, 30000);
+  it('refuses a takedown while publication is in progress and hides removed revisions from the queue', async () => {
+    const w = await world();
+    await submit(w);
+    await w.products.review(w.principal('reviewer'), decision);
+    const metadata = w.get('TEMPLATE#pocket-budget', 'METADATA')!;
+    w.put({ ...metadata, publishingVersion: '1.1.1' });
+    const admin = { ...w.principal('reviewer'), role: 'admin' as const };
+    await expect(
+      w.products.takedown(admin, { template_id: 'pocket-budget', reason: 'Test removal' }),
+    ).rejects.toMatchObject({ code: 'publishing' });
+    expect((await w.catalog.list({})).templates).toHaveLength(1);
+    w.put({ ...metadata, status: 'removed' });
+    w.put({
+      ...w.get('TEMPLATE#pocket-budget', 'VERSION#1.1.0')!,
+      status: 'in_review',
+      GSI3PK: 'REVIEW#pending',
+      GSI3SK: 'pending',
+    });
+    expect((await w.products.reviewQueue(admin)).items).toHaveLength(0);
+    await expect(w.products.review(admin, decision)).rejects.toMatchObject({
+      code: 'invalid_state',
+    });
+    await expect(w.products.inspect(admin, 'pocket-budget', '1.1.0', true)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+  }, 15000);
   it('signs in an identity, uploads through MCP, submits, approves through the API and serves the published page and MCP payload', async () => {
     const w = await world();
     expect((await w.auth.getUser('creator'))?.role).toBe('user');
@@ -134,7 +356,7 @@ describe('M5 private writes, review and account lifecycle', () => {
     expect((await api(w, '/browse')).body).toContain('Pocket Budget');
     const page = await api(w, '/recipe/pocket-budget');
     expect(page.statusCode).toBe(200);
-    expect(page.body).toContain('Pocket Budget · Muse Recipes');
+    expect(page.body).toContain('<title>Ohhana - Muse Spaces built by the community</title>');
     expect(page.headers?.['cache-control']).toBe('no-store');
     expect([...w.objects.keys()].some((key) => key.startsWith('assets/templates/'))).toBe(true);
   }, 15000);

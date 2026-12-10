@@ -43,7 +43,7 @@ export const WELL_KNOWN_PATH_PATTERN = '/.well-known/oauth-*';
 export const RESOURCE_PATHS = { mcp: '/mcp', api: '/api' } as const;
 export type ResourceName = keyof typeof RESOURCE_PATHS;
 
-/** The audience value for a resource, e.g. `https://muse-recipes.com/mcp`. */
+/** The audience value for a resource, e.g. `https://ohhana.ai/mcp`. */
 export function resourceUrl(issuer: string, resource: ResourceName): string {
   return `${issuer}${RESOURCE_PATHS[resource]}`;
 }

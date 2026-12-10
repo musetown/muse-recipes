@@ -22,7 +22,7 @@ describe('Google auth infrastructure', () => {
   it('sets only secret parameter names and the public client ID in the environment', () => {
     expect(fn.Properties.Environment).toEqual({
       Variables: {
-        [ENV.issuer]: 'https://muse-recipes.com',
+        [ENV.issuer]: 'https://ohhana.ai',
         [ENV.googleClientId]: { Ref: 'GoogleClientId' },
         [ENV.tableName]: { Ref: Object.keys(resourcesOf(main, 'AWS::DynamoDB::Table'))[0] },
         [ENV.signingKeyParameter]: PARAMETERS.signingKey,
@@ -125,7 +125,7 @@ describe('Google auth infrastructure', () => {
 
   it('outputs the same-origin sign-in URL', () => {
     expect(main.findOutputs('SignInUrl').SignInUrl).toMatchObject({
-      Value: 'https://muse-recipes.com/api/auth/login',
+      Value: 'https://ohhana.ai/api/auth/login',
     });
   });
 });

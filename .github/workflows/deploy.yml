@@ -34,6 +34,7 @@ jobs:
       AWS_REGION: us-west-1
       CDK_DEFAULT_ACCOUNT: ${{ vars.AWS_ACCOUNT_ID }}
       DEPLOY_ROLE: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+      OHHANA_HOSTED_ZONE_ID: ${{ vars.OHHANA_HOSTED_ZONE_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,10 +50,13 @@ jobs:
           set -euo pipefail
           [[ "$CDK_DEFAULT_ACCOUNT" =~ ^[0-9]{12}$ ]]
           [[ "$DEPLOY_ROLE" == "arn:aws:iam::${CDK_DEFAULT_ACCOUNT}:role/muse-recipes-prod-github-deploy" ]]
+          [[ "$OHHANA_HOSTED_ZONE_ID" =~ ^Z[A-Z0-9]+$ ]]
       - name: Build fresh site before any deployment
         run: npm run build
         env:
-          MUSE_CATALOG_ORIGIN: https://muse-recipes.com
+          # Bootstrap the first cutover from the still-live legacy origin.
+          # Afterwards its 301 reaches ohhana.ai; the conductor can set the variable directly.
+          MUSE_CATALOG_ORIGIN: ${{ vars.MUSE_CATALOG_ORIGIN || 'https://muse-recipes.com' }}
       - name: Assume main-only OIDC role
         run: node --import tsx scripts/github-credentials.ts
       - name: Preserve production settings
@@ -61,7 +65,7 @@ jobs:
         run: |
           set -euo pipefail
           cd infra
-          npx cdk deploy MuseRecipesProdCert --exclusively --method direct --require-approval never --context "muse-recipes:createGithubProvider=$CREATE_GITHUB_PROVIDER" --context "alertEmail=$ALERT_EMAIL" --context "muse-recipes:mcpReservedConcurrency=$MCP_CONCURRENCY" --context "muse-recipes:costAllocationTagActive=$COST_TAG_ACTIVE"
+          npx cdk deploy MuseRecipesProdCert --exclusively --method direct --require-approval never --parameters "MuseRecipesProdCert:OhhanaHostedZoneId=$OHHANA_HOSTED_ZONE_ID" --context "muse-recipes:createGithubProvider=$CREATE_GITHUB_PROVIDER" --context "alertEmail=$ALERT_EMAIL" --context "muse-recipes:mcpReservedConcurrency=$MCP_CONCURRENCY" --context "muse-recipes:costAllocationTagActive=$COST_TAG_ACTIVE"
           npx cdk deploy MuseRecipesProd --exclusively --method direct --require-approval never --context "muse-recipes:createGithubProvider=$CREATE_GITHUB_PROVIDER" --context "alertEmail=$ALERT_EMAIL" --context "muse-recipes:mcpReservedConcurrency=$MCP_CONCURRENCY" --context "muse-recipes:costAllocationTagActive=$COST_TAG_ACTIVE"
           npx cdk deploy MuseRecipesProdGlobal --exclusively --method direct --require-approval never --context "muse-recipes:createGithubProvider=$CREATE_GITHUB_PROVIDER" --context "alertEmail=$ALERT_EMAIL" --context "muse-recipes:mcpReservedConcurrency=$MCP_CONCURRENCY" --context "muse-recipes:costAllocationTagActive=$COST_TAG_ACTIVE"
       - name: Upload site and invalidate CloudFront

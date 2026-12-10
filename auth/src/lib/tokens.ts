@@ -6,7 +6,7 @@ import type { AuthStore, Session, User } from './store';
 export interface TokenDeps {
   readonly store: AuthStore;
   readonly signingKey: () => Promise<string>;
-  /** `https://muse-recipes.com`: the `iss` of every token. */
+  /** `https://ohhana.ai`: the `iss` of every token. */
   readonly issuer: string;
   readonly now: () => Date;
 }

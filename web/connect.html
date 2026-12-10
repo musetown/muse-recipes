@@ -6,20 +6,35 @@
     <meta name="robots" content="noindex" />
     <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="light" />
-    <title>Connect · Muse Recipes</title>
-    <meta name="description" content="Review your Muse Recipes connection request." />
-    <link rel="canonical" href="https://muse-recipes.com/connect.html" />
+    <title>Ohhana - Muse Spaces built by the community</title>
+    <meta name="description" content="Review your Ohhana connection request." />
+    <link rel="canonical" href="https://ohhana.ai/connect.html" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Connect · Muse Recipes" />
-    <meta property="og:description" content="Review your Muse Recipes connection request." />
-    <meta property="og:url" content="https://muse-recipes.com/connect.html" />
+    <meta property="og:site_name" content="Ohhana - Muse Spaces built by the community" />
+    <meta property="og:title" content="Ohhana - Muse Spaces built by the community" />
+    <meta property="og:description" content="Review your Ohhana connection request." />
+    <meta property="og:url" content="https://ohhana.ai/connect.html" />
+    <meta property="og:image" content="https://ohhana.ai/brand/og-image.png" />
+    <meta property="og:image:alt" content="Ohhana - Muse Spaces built by the community" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/instrument-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="/src/styles.css" />
     <script type="module" src="/src/connect.ts"></script>
   </head>
   <body class="connect-page">
     <main>
-      <p class="mark">Muse Recipes</p>
+      <a class="brand" href="/" title="Ohhana - Muse Spaces built by the community"
+        ><img src="/brand/ohhana.svg" alt="Ohhana" width="132" height="29"
+      /></a>
       <h1 id="heading">Connect your account.</h1>
       <p class="lede" id="message" role="status">Loading your connection request…</p>
       <section id="consent" hidden>
@@ -32,7 +47,15 @@
         </div>
       </section>
       <noscript><p class="lede">Enable JavaScript to review this connection request.</p></noscript>
-      <p class="status"><a href="/">Back to Muse Recipes</a></p>
+      <p class="status"><a href="/">Back to Ohhana</a></p>
     </main>
+    <footer class="site-footer">
+      <div class="footer-about">
+        <img class="footer-mark" src="/brand/mark.svg" alt="Ohhana" width="28" height="28" />
+        <p>Community driven project, not affiliated with Meta.</p>
+        <small>Muse is a trademark of Meta.</small>
+      </div>
+      <div class="footer-links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
+    </footer>
   </body>
 </html>

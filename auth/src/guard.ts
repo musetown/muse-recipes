@@ -47,7 +47,7 @@ export interface CurrentState {
 }
 
 export interface GuardDeps {
-  /** `https://muse-recipes.com`. */
+  /** `https://ohhana.ai`. */
   readonly issuer: string;
   /** The HS256 key, e.g. from `signingKeyFromSsm`. */
   readonly signingKey: () => Promise<string>;

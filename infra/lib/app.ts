@@ -56,6 +56,7 @@ export function defineStacks(app: App): MuseRecipesStacks {
     synthesizer: synthesizer(),
     certificate: certificate.certificate,
     hostedZone: certificate.hostedZone,
+    legacyHostedZone: certificate.legacyHostedZone,
     alertEmail,
     mcpReservedConcurrency: optionalCount(
       CONTEXT.mcpReservedConcurrency,

@@ -70,7 +70,10 @@ export function createApiHandler(deps: Deps) {
           body,
         };
       }
-      if (/^\/api\/(account|uploads|my|review|engagement)(\/|$)/.test(path) && deps.products) {
+      if (
+        /^\/api\/(account|uploads|my|review|admin|reports|engagement)(\/|$)/.test(path) &&
+        deps.products
+      ) {
         return json(
           (status = 200),
           context.awsRequestId,
@@ -179,6 +182,6 @@ export const handler = (event: APIGatewayProxyEventV2, context: Context) =>
     pageAssets,
     products: runtimeProducts(),
     guard: runtimeGuard,
-    issuer: process.env.AUTH_ISSUER ?? 'https://muse-recipes.com',
+    issuer: process.env.AUTH_ISSUER ?? 'https://ohhana.ai',
     log: (entry) => (entry.status === 500 ? console.error(entry) : console.info(entry)),
   })(event, context);

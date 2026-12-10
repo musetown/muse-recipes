@@ -18,7 +18,7 @@ export interface LogEntry {
 
 /** Everything the routes need from outside. Tests supply their own. */
 export interface AuthDeps {
-  /** `https://muse-recipes.com`: the OAuth issuer, and the origin of every URL we build. */
+  /** `https://ohhana.ai`: the OAuth issuer, and the origin of every URL we build. */
   readonly issuer: string;
   readonly store: AuthStore;
   readonly signingKey: () => Promise<string>;

@@ -37,8 +37,9 @@ export class GithubDeploy extends Construct {
         {
           StringEquals: {
             'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
+            // GitHub's immutable subject includes verified owner/repository IDs.
             'token.actions.githubusercontent.com:sub':
-              'repo:musetown/muse-recipes:ref:refs/heads/main',
+              'repo:musetown@366251900/muse-recipes@1487732744:ref:refs/heads/main',
           },
         },
         'sts:AssumeRoleWithWebIdentity',

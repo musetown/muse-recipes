@@ -174,7 +174,7 @@ export function createMcpHandler(deps: Deps) {
             throw new RpcError(-32602, 'Invalid clientInfo.');
           return result({
             protocolVersion: PROTOCOL,
-            serverInfo: { name: 'muse-recipes', version: '0.6.0' },
+            serverInfo: { name: 'muse-recipes', title: 'Ohhana', version: '0.6.0' },
             capabilities: { tools: { listChanged: false } },
             instructions:
               'Browse templates, upload validated drafts and submit them for human review. Use MCP 2025-06-18; upgrade if unsupported. Sessions are stateless and not resumable.',
@@ -294,6 +294,6 @@ export const handler = (event: LambdaFunctionURLEvent, context: Context) =>
     catalog: runtimeCatalog(),
     products: runtimeProducts(),
     guard: runtimeGuard,
-    issuer: process.env.AUTH_ISSUER ?? 'https://muse-recipes.com',
+    issuer: process.env.AUTH_ISSUER ?? 'https://ohhana.ai',
     log: (entry) => (entry.status === 500 ? console.error(entry) : console.info(entry)),
   })(event, context);

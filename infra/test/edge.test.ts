@@ -77,7 +77,12 @@ const locked = headersPolicy('muse-recipes-prod-locked');
 describe('Edge', () => {
   describe('distribution', () => {
     it('serves the apex and www over TLS 1.2+ with the us-east-1 certificate', () => {
-      expect(config.Aliases).toEqual(['muse-recipes.com', 'www.muse-recipes.com']);
+      expect(config.Aliases).toEqual([
+        'ohhana.ai',
+        'www.ohhana.ai',
+        'muse-recipes.com',
+        'www.muse-recipes.com',
+      ]);
       expect(config.ViewerCertificate).toEqual({
         AcmCertificateArn: {
           'Fn::GetStackOutput': expect.objectContaining({
@@ -295,8 +300,12 @@ describe('Edge', () => {
       expect(records.map((r) => `${String(r.Name)} ${String(r.Type)}`).sort()).toEqual([
         'muse-recipes.com. A',
         'muse-recipes.com. AAAA',
+        'ohhana.ai. A',
+        'ohhana.ai. AAAA',
         'www.muse-recipes.com. A',
         'www.muse-recipes.com. AAAA',
+        'www.ohhana.ai. A',
+        'www.ohhana.ai. AAAA',
       ]);
       const distributionId = Object.keys(resourcesOf(main, 'AWS::CloudFront::Distribution'))[0];
       for (const record of records) {
@@ -312,6 +321,9 @@ describe('Edge', () => {
           'Fn::GetStackOutput': expect.objectContaining({
             StackName: 'MuseRecipesProdCert',
             Region: 'us-east-1',
+            OutputName: String(record.Name).endsWith('ohhana.ai.')
+              ? (expect.stringContaining('OhhanaHostedZoneId') as unknown)
+              : 'PublishOutputRefHostedZoneId964D0677',
           }) as unknown,
         });
       }

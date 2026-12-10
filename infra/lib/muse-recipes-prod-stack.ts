@@ -28,8 +28,9 @@ import { Thumbnails } from './thumbnails';
 export interface MuseRecipesProdStackProps extends StackProps {
   /** The us-east-1 certificate for the apex and `www`, from `CertificateStack`. */
   readonly certificate: acm.ICertificate;
-  /** The existing `muse-recipes.com` hosted zone, from `CertificateStack`. */
+  /** The verified `ohhana.ai` hosted zone, from `CertificateStack`. */
   readonly hostedZone: route53.IHostedZone;
+  readonly legacyHostedZone: route53.IHostedZone;
   /** Email for alarms and budget alerts. Without it, neither notifies anyone. */
   readonly alertEmail?: string;
   /** Reserved concurrency for the MCP Lambda. Default: none reserved. */
@@ -212,6 +213,7 @@ export class MuseRecipesProdStack extends Stack {
     const edge = new Edge(this, 'Edge', {
       certificate: props.certificate,
       hostedZone: props.hostedZone,
+      legacyHostedZone: props.legacyHostedZone,
       siteBucket: storage.siteBucket,
       assetsBucket: storage.assetsBucket,
       httpApi: backend.httpApi,

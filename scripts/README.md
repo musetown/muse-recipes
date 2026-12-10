@@ -1,4 +1,6 @@
-# M7 launch operations
+# Launch operations
+
+For the Ohhana cutover, follow [the domain migration runbook](../docs/domain-migration.md). It supersedes the original M7 domain inputs below. Takedowns use `/admin` and the in-site report flow; no takedown email setup is required.
 
 This milestone is code only. Do not run these against production while reviewing
 M7. The conductor installs the IAM role, merges/deploys, and runs account-gated
@@ -19,12 +21,12 @@ smokes. Recipe #1 screenshots and fresh-paste verification remain separate gates
    email subscriptions are not configured consistently. SNS email confirmation
    is still an operator gate; template wiring cannot prove it was confirmed.
 4. **Build before deploying**:
-   `MUSE_CATALOG_ORIGIN=https://muse-recipes.com npm run build`.
+   `MUSE_CATALOG_ORIGIN=https://muse-recipes.com npm run build` for the first domain cutover; use `https://ohhana.ai` after cutover.
    This reads the real catalog and fails on errors; it never substitutes a sample.
    `deploy:site` does not build and can otherwise upload stale `dist` files.
 5. Deploy **individually**, in this order, from `infra/`, carrying the settings
    above on every command:
-   - `npx cdk deploy MuseRecipesProdCert --exclusively --method direct`
+   - `npx cdk deploy MuseRecipesProdCert --exclusively --method direct --parameters MuseRecipesProdCert:OhhanaHostedZoneId=Z08194902QM16KUJGDA44`
    - `npx cdk deploy MuseRecipesProd --exclusively --method direct`
    - `npx cdk deploy MuseRecipesProdGlobal --exclusively --method direct`
    Do not use `cdk deploy --all` (known CLI deserialization failure). The main
@@ -34,7 +36,7 @@ smokes. Recipe #1 screenshots and fresh-paste verification remain separate gates
 6. Run `npm run deploy:site --workspace web -- --execute` from the root. It
    uploads hashed assets first, then pages/`page-assets.json`, then requests the
    CloudFront invalidation. Shared SSR renderer and web assets ship together.
-7. Set GitHub repository variables `AWS_ACCOUNT_ID` and `AWS_DEPLOY_ROLE_ARN`
+7. Set GitHub repository variables `OHHANA_HOSTED_ZONE_ID=Z08194902QM16KUJGDA44`, `AWS_ACCOUNT_ID` and `AWS_DEPLOY_ROLE_ARN`
    (the `GithubDeployRoleArn` stack output). These are identifiers, not keys.
    If the conductor bootstraps M7 before merging, the merge push can perform
    steps 4–6 automatically. If merged first, leave the workflow failing closed
@@ -44,7 +46,8 @@ smokes. Recipe #1 screenshots and fresh-paste verification remain separate gates
    Run the separate human-gated smoke below after deploy; do not claim Google
    sign-in, actual Muse builds, updates or rollback were verified by public checks.
 
-The OIDC trust accepts only `repo:musetown/muse-recipes:ref:refs/heads/main` and
+GitHub uses immutable subjects for this repository (confirmed through its Actions OIDC API).
+The OIDC trust accepts only `repo:musetown@366251900/muse-recipes@1487732744:ref:refs/heads/main` and
 `aud=sts.amazonaws.com`. Both workflow jobs also check push/main/repository, and
 only the deployment job requests an ID token. Failed CI prevents deployment.
 The role makes direct CloudFormation calls scoped to exactly three stack ARNs;
@@ -81,7 +84,7 @@ Configuration (keep outside the repository):
 
 ```
 {
-  "origin": "https://muse-recipes.com",
+  "origin": "https://ohhana.ai",
   "firstBundle": "/private/reviewed-first.mrec",
   "nextBundle": "/private/reviewed-next.mrec",
   "evidenceFile": "/private/new-m7-evidence.json"
@@ -144,8 +147,9 @@ thumbs cache for a day under immutable revision paths.
 `/status` performs bounded browser checks of catalog, OAuth metadata and MCP
 initialize, shows unknown before checks/without JS and degraded on failure, and
 reports the time of the check. It does not claim Google authentication or writes
-are healthy. `takedown@muse-recipes.com` appears in footer, status and report panel;
-this only publishes the address, it does not provision or verify a mailbox.
+are healthy. Footer, status, and template pages link to `/report`; signed-in reports
+are private to the reporter and administrators. `/admin` handles responses and
+takedowns. No takedown mailbox is required.
 
 `npm run secrets:scan` checks tracked and unignored new files for common credential
 formats and assigned secrets, redacting matches. CI and main deployment both run

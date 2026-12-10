@@ -14,7 +14,7 @@ const annotations = {
 export const TOOLS = [
   {
     name: 'list_templates',
-    description: 'Browse published Muse Recipes templates.',
+    description: 'Browse published Ohhana templates.',
     inputSchema: object({
       query: { ...text, maxLength: 100 },
       category: text,
