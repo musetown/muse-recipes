@@ -1,0 +1,19 @@
+{
+  "latest": "2.0.0",
+  "releases": [
+    {
+      "version": "2.0.0",
+      "sha256": "ff8f1a26fe06c0db21e90a89fa58f9f516f1857135326b521d96379a92b134aa",
+      "released_at": "2026-12-10",
+      "supports_formats": ["1.0.0"],
+      "summary": "Rebuilds keep the creator's design decisions, states and flows; every template carries its own playbook; installs ask at most five questions; the skill and templates update themselves safely."
+    },
+    {
+      "version": "1.0.0",
+      "sha256": "cb59592bbd5798cd282660ee9ddc61a7b0bf7d1646fcef5542de03531a9ac0bb",
+      "released_at": "2026-12-09",
+      "supports_formats": ["1.0.0"],
+      "summary": "Initial embedded template creator and installer skill."
+    }
+  ]
+}

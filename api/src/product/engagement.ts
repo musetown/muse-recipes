@@ -39,6 +39,10 @@ interface Install extends Row {
     expiresAt: string;
   };
 }
+interface AnonymousReceipt extends Row {
+  version: string;
+  completed: boolean;
+}
 
 /** User data/Space storage never enters this service. Only private slot answers and template receipts. */
 export class Engagement {
@@ -231,6 +235,90 @@ export class Engagement {
       });
     }
     return { installs: items };
+  }
+  /** Anonymous receipts contain no owner answers, account identity, or Space state. */
+  async useAnonymous(input: unknown) {
+    const args = object(input);
+    fields(args, ['slug', 'version', 'action', 'install_id', 'applied']);
+    const slug = slugOf(args.slug);
+    if (
+      typeof args.install_id !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        args.install_id,
+      )
+    )
+      return fail(400, 'invalid_arguments', 'install_id must be a client-generated UUID.');
+    const installId = args.install_id.toLowerCase();
+    const action = args.action ?? 'install';
+    if (action !== 'install' && action !== 'complete')
+      return fail(
+        400,
+        'local_state_required',
+        'Keep updates, rollback, pins, answers and install history in your local install record. No account is required.',
+      );
+    const version = args.version === undefined ? undefined : versionOf(args.version);
+    if (action === 'complete' && args.applied !== true)
+      return fail(
+        400,
+        'invalid_arguments',
+        'Complete only after successfully building and verifying the Space.',
+      );
+    if (action === 'install' && args.applied !== undefined)
+      return fail(400, 'invalid_arguments', 'Use complete after applying the template.');
+    const PK = `ANON_INSTALL#${createHash('sha256').update(`${slug}:${installId}`).digest('hex')}`;
+    const SK = 'RECEIPT';
+    // Keep the small receipt permanently so old/replayed completions never count twice.
+    // Optimistic transactions make both identical and distinct concurrent installs safe.
+    for (let attempt = 0; attempt < 16; attempt++) {
+      const before = await this.store.get<AnonymousReceipt>(PK, SK);
+      if (before && version && version !== before.version)
+        return fail(409, 'version_mismatch', 'This install_id already belongs to another version.');
+      const recipe = await this.catalog.get({
+        slug,
+        ...((before?.version ?? version) ? { version: before?.version ?? version } : {}),
+      });
+      const result = {
+        install_id: installId,
+        template_id: recipe.id,
+        installed_version: recipe.version,
+        state_storage: 'local' as const,
+      };
+      if (action === 'complete' && !before)
+        return fail(
+          409,
+          'install_required',
+          'Fetch this template with install before confirming completion.',
+        );
+      if (before && (action === 'install' || before.completed))
+        return {
+          ...result,
+          status: action === 'install' ? 'already_registered' : 'complete',
+          build_completed: before.completed,
+          ...(action === 'install' ? { template: recipe } : {}),
+        };
+      try {
+        if (action === 'install') {
+          await this.store.commit([
+            { after: { PK, SK, version: recipe.version, completed: false } },
+          ]);
+          return {
+            ...result,
+            status: 'ready_to_build',
+            build_completed: false,
+            template: recipe,
+          };
+        }
+        const metadata = await this.publicTemplate(slug);
+        await this.store.commit([
+          { before, after: { ...before!, completed: true } },
+          { before: metadata, after: { ...metadata, installCount: metadata.installCount + 1 } },
+        ]);
+        return { ...result, status: 'complete', build_completed: true };
+      } catch (error) {
+        if (!(error instanceof CatalogError) || error.status !== 409 || attempt === 15) throw error;
+      }
+    }
+    return fail(409, 'conflict', 'This install changed. Retry using the same install_id.');
   }
   async use(p: Principal, input: unknown) {
     await this.products.active(p.sub);
@@ -482,15 +570,24 @@ export class Engagement {
     return { ...values };
   }
   async creator(handle: string) {
-    if (!/^creator_[a-f0-9]{32}$/.test(handle)) return fail(404, 'not_found', 'Creator not found.');
+    const legacy = /^creator_[a-f0-9]{32}$/.test(handle);
+    if (!legacy && (!/^[a-z][a-z0-9_-]{1,28}[a-z0-9]$/.test(handle) || /[-_]{2}/.test(handle)))
+      return fail(404, 'not_found', 'Creator not found.');
     const rows = await this.catalog.publicMetadata();
-    const owned = rows.filter((r) => r.ownerSub && creatorId(r.ownerSub) === handle);
-    if (!owned.length) return fail(404, 'not_found', 'Creator not found.');
-    const profile = await this.store.get(`USER#${owned[0]!.ownerSub}`, 'PROFILE');
-    if (!profile || profile.deletedAt) return fail(404, 'not_found', 'Creator not found.');
+    const claim = legacy ? undefined : await this.store.get(`USERNAME#${handle}`, 'CLAIM');
+    const sub = legacy
+      ? rows.find((r) => r.ownerSub && creatorId(r.ownerSub) === handle)?.ownerSub
+      : typeof claim?.sub === 'string'
+        ? claim.sub
+        : undefined;
+    if (!sub) return fail(404, 'not_found', 'Creator not found.');
+    const profile = await this.store.get(`USER#${sub}`, 'PROFILE');
+    if (!profile || profile.deletedAt || (!legacy && profile.username !== handle))
+      return fail(404, 'not_found', 'Creator not found.');
+    const owned = rows.filter((r) => r.ownerSub === sub);
     return {
       handle,
-      display_name: owned[0]!.author.display_name,
+      display_name: legacy ? owned[0]!.author.display_name : `@${handle}`,
       member_since: String(profile.createdAt),
       installs: owned.reduce((sum, r) => sum + r.installCount, 0),
       downloads: owned.some((r) => r.downloadCount === undefined)

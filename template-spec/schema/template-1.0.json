@@ -322,6 +322,37 @@
         "usage": { "type": "string", "minLength": 1, "maxLength": 300 }
       }
     },
+    "playbookSteps": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 5, "maxLength": 4000, "pattern": "\\S" }
+    },
+    "playbook": {
+      "description": "The using Muse's template-specific install, build and operating playbook. Questions/defaults, checks and screenshot references are generated from slots, checklist and assets, never duplicated here.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["install", "build", "operate", "update", "do_not_change", "troubleshooting"],
+      "properties": {
+        "install": { "$ref": "#/$defs/playbookSteps" },
+        "build": { "$ref": "#/$defs/playbookSteps" },
+        "operate": { "$ref": "#/$defs/playbookSteps" },
+        "update": { "$ref": "#/$defs/playbookSteps" },
+        "do_not_change": { "$ref": "#/$defs/playbookSteps" },
+        "troubleshooting": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["symptom", "action"],
+            "properties": {
+              "symptom": { "type": "string", "minLength": 5, "maxLength": 1000, "pattern": "\\S" },
+              "action": { "type": "string", "minLength": 5, "maxLength": 4000, "pattern": "\\S" }
+            }
+          }
+        }
+      }
+    },
     "spec": {
       "description": "The Space as a scaffold, in its own terms. views = what is on screen, collections = its content groups, behaviour = how it acts, persistence = what it remembers, checklist = how a build is verified.",
       "type": "object",
@@ -333,9 +364,11 @@
         "collections",
         "behaviour",
         "persistence",
-        "checklist"
+        "checklist",
+        "playbook"
       ],
       "properties": {
+        "playbook": { "$ref": "#/$defs/playbook" },
         "app": {
           "type": "object",
           "additionalProperties": false,

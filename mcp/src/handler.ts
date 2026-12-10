@@ -1,3 +1,4 @@
+import { getSkill, checkSkillUpdates } from '@muse-recipes/api/skill';
 import { Engagement } from '@muse-recipes/api/engagement';
 import { runtimeProducts } from '@muse-recipes/api/product-runtime';
 import { creatorId, ValidationError, type Products } from '@muse-recipes/api/products';
@@ -143,12 +144,25 @@ export function createMcpHandler(deps: Deps) {
         tool = params.name;
       }
       let principal;
-      if (tool && !['list_templates', 'get_template'].includes(tool)) {
+      if (
+        tool &&
+        ![
+          'list_templates',
+          'get_template',
+          'get_skill',
+          'check_skill_updates',
+          'check_for_updates',
+          'use_template',
+        ].includes(tool)
+      ) {
         // Missing tokens fail before secret lookup or any product operation.
         if (!headers.authorization) throw new AuthError('missing_token');
         principal = await authorizeMcpTool(deps.guard(), tool, headers.authorization);
       } else if (headers.authorization !== undefined) {
-        principal = await deps.guard().verify(bearerToken(headers.authorization), 'mcp');
+        principal =
+          tool === 'use_template'
+            ? await authorizeMcpTool(deps.guard(), tool, headers.authorization)
+            : await deps.guard().verify(bearerToken(headers.authorization), 'mcp');
       }
       await throttle(
         deps.catalog.store,
@@ -174,20 +188,53 @@ export function createMcpHandler(deps: Deps) {
             throw new RpcError(-32602, 'Invalid clientInfo.');
           return result({
             protocolVersion: PROTOCOL,
-            serverInfo: { name: 'muse-recipes', version: '0.6.0' },
-            capabilities: { tools: { listChanged: false } },
+            serverInfo: { name: 'ohhana', version: '2.0.0' },
+            capabilities: {
+              tools: { listChanged: false },
+              resources: { listChanged: false, subscribe: false },
+            },
             instructions:
-              'Browse templates, upload validated drafts and submit them for human review. Use MCP 2025-06-18; upgrade if unsupported. Sessions are stateless and not resumable.',
+              'Browse, install and check template/skill updates without an account. Publishing requires Google OAuth and a claimed username. Read ohhana://skill or get_skill for instructions. Upload validated drafts and submit them for human review. Use MCP 2025-06-18; upgrade if unsupported. Sessions are stateless and not resumable.',
           });
         }
         case 'ping':
           return result({});
         case 'tools/list':
           return result({ tools: TOOLS });
+        case 'resources/list':
+          return result({
+            resources: [
+              {
+                uri: 'ohhana://skill',
+                name: 'Ohhana skill',
+                mimeType: 'text/markdown',
+                description: 'Current validated Ohhana platform skill.',
+              },
+            ],
+          });
+        case 'resources/read': {
+          if (params.uri !== 'ohhana://skill') throw new RpcError(-32602, 'Unknown resource.');
+          return result({
+            contents: [
+              { uri: 'ohhana://skill', mimeType: 'text/markdown', text: getSkill().content },
+            ],
+          });
+        }
         case 'tools/call': {
           const args = params.arguments === undefined ? {} : object(params.arguments);
           let value;
           switch (tool) {
+            case 'get_skill':
+              value = getSkill(args);
+              break;
+            case 'check_skill_updates':
+              value = checkSkillUpdates(args);
+              break;
+            case 'claim_username':
+              if (!principal) throw new AuthError('missing_token');
+              if (!deps.products) throw new Error('Product service missing');
+              value = await deps.products.claimUsername(principal, args);
+              break;
             case 'list_templates':
               value = await deps.catalog.list(args);
               break;
@@ -212,15 +259,17 @@ export function createMcpHandler(deps: Deps) {
             case 'rate_template':
             case 'use_template':
             case 'my_installs': {
-              if (!principal) throw new AuthError('missing_token');
+              if (!principal && tool !== 'use_template') throw new AuthError('missing_token');
               if (!deps.products) throw new Error('Product service missing');
               const engagement = new Engagement(deps.products, deps.catalog);
               value =
                 tool === 'rate_template'
-                  ? await engagement.rate(principal, args)
+                  ? await engagement.rate(principal!, args)
                   : tool === 'use_template'
-                    ? await engagement.use(principal, args)
-                    : await engagement.myInstalls(principal, args);
+                    ? principal
+                      ? await engagement.use(principal, args)
+                      : await engagement.useAnonymous(args)
+                    : await engagement.myInstalls(principal!, args);
               break;
             }
             case 'upload_template':
@@ -270,12 +319,16 @@ export function createMcpHandler(deps: Deps) {
           structuredContent: { error: error.code, findings: error.findings },
         });
       if (error instanceof CatalogError) {
-        if (error.status === 400) return failure(400, -32602, error.message);
+        if (error.status === 400 && tool !== 'claim_username') return failure(400, -32602, error.message);
         if (error.status === 401)
           return failure(401, -32001, 'invalid_token', {
             'www-authenticate': wwwAuthenticate(deps.issuer, 'mcp', new AuthError('invalid_token')),
           });
-        return result({ isError: true, content: [{ type: 'text', text: error.message }] });
+        return result({
+          isError: true,
+          content: [{ type: 'text', text: error.message }],
+          structuredContent: { error: error.code, message: error.message },
+        });
       }
       return failure(500, -32603, 'Unable to process the request.');
     } finally {

@@ -18,6 +18,7 @@ import {
   slotTokens,
 } from './generate';
 import { looksBlank, readImage } from './images';
+import { acceptedEmbeddedSkill } from './skill-release';
 import { findDates, findEmails, findInjection, findPersonalData, stringLeaves } from './scan';
 import {
   CHECKLIST_CATEGORIES,
@@ -463,7 +464,10 @@ function lintDates(m: Manifest, f: Findings) {
 
 function lintPersonalData(m: Manifest, f: Findings) {
   for (const leaf of stringLeaves(m)) {
-    for (const hit of findPersonalData(leaf.text)) {
+    for (const hit of leaf.path === 'author.display_name' &&
+    /^@[a-z][a-z0-9_-]{1,28}[a-z0-9]$/.test(leaf.text)
+      ? []
+      : findPersonalData(leaf.text)) {
       if (hit.kind === 'email address') continue;
       f.error('L09', `${leaf.path}: looks like a ${hit.kind}: "${hit.match}"`);
     }
@@ -837,10 +841,10 @@ export function validateBundle(dir: string): Report {
   const skill = checkTextFile(dir, 'skill.md', LIMITS.skill, f);
   if (skill === undefined) {
     f.error('SKILL', 'skill.md not found. Run `muse-recipe build`');
-  } else if (skill !== readFileSync(SKILL_PATH, 'utf8')) {
+  } else if (!acceptedEmbeddedSkill(skill, m.template_format_version)) {
     f.error(
       'SKILL',
-      'skill.md is not the embedded skill for this template format. Run `muse-recipe build`',
+      'skill.md does not match a released skill compatible with this template format. Run `muse-recipe build`',
     );
   }
 

@@ -24,6 +24,7 @@
     "tsx": "^4.23.15"
   },
   "exports": {
+    "./skill": "./src/skill.ts",
     "./catalog": "./src/catalog/service.ts",
     "./model": "./src/catalog/model.ts",
     "./store": "./src/catalog/store.ts",

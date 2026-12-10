@@ -119,6 +119,9 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
     expect(ack.body).toBe('');
     const tools = body(await f.handler(request('tools/list'), context));
     expect(tools.result.tools.map((t: { name: string }) => t.name)).toEqual([
+      'get_skill',
+      'check_skill_updates',
+      'claim_username',
       'list_templates',
       'get_template',
       'whoami',
@@ -147,14 +150,7 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
     expect(body(get).result.structuredContent.master_prompt).toBe(f.seed.version.masterPrompt);
     expect(f.guard).not.toHaveBeenCalled();
   });
-  it.each([
-    'use_template',
-    'upload_template',
-    'update_template',
-    'rate_template',
-    'whoami',
-    'check_for_updates',
-  ])(
+  it.each(['claim_username', 'upload_template', 'update_template', 'rate_template', 'whoami'])(
     'unauthenticated %s returns HTTP 401 with OAuth discovery before database access',
     async (name) => {
       const f = await setup();
@@ -176,6 +172,8 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
     expect(body(who).result.structuredContent).toEqual({
       id: 'test-user',
       public_creator_id: 'creator_f85ac825d102b9f2d546aa1679ea991a',
+      username: null,
+      profile_url: null,
       display_name: 'Test Person',
       email: 'person@example.com',
       avatar: null,
@@ -310,5 +308,43 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
     const failed = await f.handler(request('ping'), context);
     expect(failed.statusCode).toBe(500);
     expect(JSON.stringify({ failed, logs: f.log.mock.calls })).not.toContain('secret-person');
+  });
+});
+
+describe('public skill and template updates over MCP', () => {
+  it('serves the skill tool and resource without authentication', async () => {
+    const f = await setup();
+    const skill = await f.handler(
+      request('tools/call', { name: 'get_skill', arguments: {} }),
+      context,
+    );
+    expect(skill.statusCode).toBe(200);
+    expect(body(skill).result.structuredContent).toMatchObject({
+      name: 'ohhana-templates',
+      version: '2.0.0',
+    });
+    const resource = await f.handler(request('resources/read', { uri: 'ohhana://skill' }), context);
+    expect(resource.statusCode).toBe(200);
+    expect(JSON.parse(resource.body!).result.contents[0].text).toBe(
+      JSON.parse(skill.body!).result.structuredContent.content,
+    );
+    const updates = await f.handler(
+      request('tools/call', { name: 'check_skill_updates', arguments: { version: '1.0.0' } }),
+      context,
+    );
+    expect(body(updates).result.structuredContent).toMatchObject({ update_available: true });
+    const templates = await f.handler(
+      request('tools/call', {
+        name: 'check_for_updates',
+        arguments: {
+          installed: [{ template_id: 'recipe:apartment-gym-workout', version: '1.0.0' }],
+        },
+      }),
+      context,
+    );
+    expect(body(templates).result.structuredContent.updates[0]).toMatchObject({
+      status: 'update_available',
+    });
+    expect(f.guard).not.toHaveBeenCalled();
   });
 });

@@ -22,6 +22,8 @@ export interface User {
   readonly role: Role;
   readonly createdAt: string;
   readonly lastSeenAt: string;
+  /** Immutable public creator name, claimed separately from Google identity. */
+  readonly username?: string;
   /** Set when the account is deactivated (DESIGN.md §2.3). Such a user cannot sign in. */
   readonly deletedAt?: string;
 }

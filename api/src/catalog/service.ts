@@ -44,7 +44,11 @@ function summary(m: Metadata, mean: number) {
     tags: m.tags,
     author: {
       display_name: m.author.display_name,
-      ...(m.ownerSub ? { handle: creatorId(m.ownerSub) } : {}),
+      ...(m.author.username
+        ? { handle: m.author.username }
+        : m.ownerSub
+          ? { handle: creatorId(m.ownerSub) }
+          : {}),
     },
     recipe_number: m.recipeNumber,
     version: m.currentVersion,
@@ -219,6 +223,8 @@ export class Catalog {
         })),
       changelog: manifest.changelog,
       compatibility: manifest.compatibility,
+      template_format_version: manifest.template_format_version,
+      ambiguities: manifest.ambiguities ?? [],
       verification: manifest.verification,
       license: manifest.license,
     };

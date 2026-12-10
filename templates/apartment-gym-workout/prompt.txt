@@ -346,3 +346,97 @@ BEFORE YOU FINISH, VERIFY (11 checks)
 10. The Done screen shows the exercises done, sets done and total time that match what was actually done.
 11. The 480px shell, the colours in light and dark mode, the two typefaces, the dark featured card and the card layout match the design tokens and the screenshots.
 Tell me the result of every check honestly, including anything that differs from this spec.
+
+<!-- template-skill:start -->
+## Template Skill
+
+Use this playbook to install, customize, build and operate Apartment Gym Workout (v1.0.1). Apply the global Ohhana Skill's platform rules as well.
+
+### Install
+
+1. Browse, download and install without an account. Validate the downloaded bundle and read its manifest, master prompt and screenshot references before building; stop if validation fails.
+2. Use this template for the five-session Apartment Gym Workout scaffold. Read the exercise library and distinguish reusable exercise instructions from the owner’s gym notes, class days, podcast and dated overrides.
+3. Start a fresh Space with empty progress. Apply the owner’s supplied slot answers; leave skipped personal fields visibly empty and the dated override map empty.
+
+### Customize: owner questions and slot defaults
+
+Ask only unanswered customization questions in one compact pass. If the owner skips a slot, use its declared default; null means leave a visible empty state. Never turn an example into owner data.
+
+| Slot | Question | Default if skipped | Validation |
+| --- | --- | --- | --- |
+| {{YOUR_GYM_AND_MACHINES}} | Which gym do you train in, and which machines and equipment does it have? | None; leave visibly empty. | long_text; required |
+| {{YOUR_STUDIO_DAYS}} | Do you take any studio classes or train elsewhere on set days? Which class on which weekday? | None — gym and home only. | long_text; optional |
+| {{YOUR_PODCAST}} | What do you want to listen to while you train? Give the show, the episode and a link, or skip it. | None; leave visibly empty. | text; optional |
+| {{ONE_DAY_OVERRIDES}} | Is there any single date where the plan should differ, such as a rest day or a shorter session? | {} | override_map; optional |
+
+- Open choice strength-c-duration: Strength C: label it 55 minutes, as the source app does, or about 45, as the original plan had it? Options: 45 / 55. No default is declared: ask the owner; do not silently decide.
+
+### Build in this order
+
+1. Build the centered 480px mobile-first shell, declared typefaces and light/dark design tokens; add Home, Workouts and Tips navigation in that order.
+2. Populate the five session definitions and sixteen exercise definitions, preserving stable IDs and every prescription, Find-it note, four setup steps and demo slot.
+3. Build workout details and form guides, then connect each row’s play and info controls to its exercise.
+4. Implement the date-derived weekly plan and date-specific overrides before wiring the Home featured card and Start, Resume and Completed states.
+5. Build the player’s warm-up and exercise steps, set checks, rep steppers, rest timer, session timer, jump list and Done screen.
+6. Add per-date localStorage persistence, date-only exercise reorder and the declared 14-day pruning rule. Verify refresh resumes saved progress before checking screenshot fidelity.
+
+### Verify against the checklist and screenshots
+
+Build a fresh copy with empty owner data. Run every check below, capture the same views and states as the references, and report each pass, failure or unavailable comparison honestly. Compare structure, content, behaviour and visuals; fix failures and rerun affected checks before declaring completion. Missing screenshots are a verification blocker, never evidence of a match.
+
+- [ ] loads (builds): The app loads with no errors, and the Home, Workouts and Tips tabs all render.
+- [ ] starts-empty (starts_empty): A fresh copy has no logged workouts, no checked sets and no history, and the podcast card and gym notes show only what I gave you or a visible empty state.
+- [ ] structure (structure): Tabs are Home / Workouts / Tips in that order; Workouts lists 5 sessions; each opens its workout detail; a detail row opens the player and the form guide.
+- [ ] content-complete (content): All 5 sessions and all 16 exercises are present, and every exercise has sets × reps, tempo, rest, weight, a key cue, a Find-it note, 4 setup steps and a demo slot.
+- [ ] today-is-right (behaviour): Home shows the right session for today's weekday, and a one-day override changes that date only.
+- [ ] start-anywhere (behaviour): A play button in the middle of a session's list opens the player at that exercise.
+- [ ] reorder-one-day (behaviour): After moving an exercise, the same session on another date is still in its original order.
+- [ ] resume-after-refresh (behaviour): Refreshing mid-workout brings back the checked sets, marked reps, current exercise and elapsed time.
+- [ ] rest-timer (behaviour): Checking a set starts the rest countdown automatically, and Skip rest dismisses it.
+- [ ] done-stats (behaviour): The Done screen shows the exercises done, sets done and total time that match what was actually done.
+- [ ] visual-match (visual): The 480px shell, the colours in light and dark mode, the two typefaces, the dark featured card and the card layout match the design tokens and the screenshots.
+
+- Screenshot: assets/screenshots/01-home.png; views: home. Home tab, titled Train, in its empty state with the featured session card, an empty podcast card and Your week. Compare the date line, the dark featured card with its Start workout button, the podcast card and the five session cards. Not captured yet: comparison is blocked.
+- Screenshot: assets/screenshots/02-workouts.png; views: workouts. Workouts tab listing all five session cards. Compare the five cards: day, name, focus, minutes, exercise count and place on each. Not captured yet: comparison is blocked.
+- Screenshot: assets/screenshots/03-workout-detail.png; views: workout-detail. Workout detail for one session with chips, a warm-up row and numbered exercise rows. Compare the chips, the warm-up row, the numbered rows with play, info and reorder controls, and the safety line. Not captured yet: comparison is blocked.
+- Screenshot: assets/screenshots/04-player.png; views: player. Player mid-session with set circles, rep steppers, the rest timer and the session timer. Compare the counter, the progress segments, the set circles and rep steppers, the rest timer with Skip rest, and the Back and Next buttons. Not captured yet: comparison is blocked.
+- Screenshot: assets/screenshots/05-exercise-detail.png; views: exercise-detail. Form guide for one exercise with the demo panel, prescription grid, Find it, setup steps and key cue. Compare the demo panel, the four-cell prescription grid, the Find it card, the numbered setup steps and the key cue card. Not captured yet: comparison is blocked.
+- Screenshot: assets/screenshots/06-tips.png; views: tips. Tips tab, titled Form tips, with five session cue cards and the by-exercise list. Compare the five session cue cards and the by-exercise rows with one key cue each. Not captured yet: comparison is blocked.
+
+Record the tested Muse version, date, failed checks and fidelity score. The publish bar is 80/100 with no critical check failed; never claim a score without a fresh-build comparison.
+
+### Use and operate the Space
+
+1. Use Home to start or resume today’s session; open Workouts to inspect any of the five sessions and start at a chosen exercise.
+2. Check a completed set to start that exercise’s rest timer; use Skip rest to dismiss it. Pause or resume the session timer without resetting elapsed time.
+3. Open the form guide for the prescription, Find-it notes, setup steps and key cue. Missing demo media remains a visible demo slot.
+4. Reorder exercises with the detail arrows for the current date only. Finish the last step to inspect Done statistics, review the session or return Home.
+5. Ask Muse to change personal slots or a dated override when needed. A dated change affects only its date and does not rewrite the weekly program.
+
+### Update and merge while preserving owner data
+
+1. Register the successful install locally with template ID/version, installed base manifest, owner slot answers and customizations. Check for template updates on each use and daily when scheduling is available; if scheduling is unavailable, report that limitation and check on the next use.
+2. Before applying an update, validate it and snapshot the current Space and owner data. Compare the installed base, incoming template and current customized Space: apply template changes only where the owner has not changed the same content. Preserve owner answers, personal data and local edits; keep conflicts unchanged and ask the owner to resolve them.
+3. Preserve the owner’s four slot answers, dated overrides and current localStorage records, including checked sets, reps, current exercise, elapsed time and today’s order.
+4. Merge session and exercise scaffold changes by stable IDs. If an incoming change removes or renames an exercise used by saved progress, retain that progress and resolve the mapping before applying it.
+5. Keep owner-modified weekly arrangements and design changes when they conflict with incoming scaffold changes. After a merge, test the weekday plan, one-day override, reorder isolation, refresh resume and timer behavior.
+6. After merging, rerun this template’s checklist and screenshot comparisons. On failure, restore the snapshot and pin the last working template version. On success, record the new base/version and tell the owner what changed in one line.
+
+### Troubleshoot common failures
+
+| Symptom | Action |
+| --- | --- |
+| Home shows the wrong session for today. | Check the current date and weekday, then the exact-date override map before the weekly program. Remove no owner override without their instruction. |
+| Progress disappears after a refresh. | Check browser storage availability, the per-date record key and save/restore of checked sets, reps, current exercise and elapsed time. Preserve the record while repairing resume logic. |
+| Rest does not start or continues for a no-rest exercise. | Check the exercise rest prescription and the set-check handler; no-rest exercises must start no countdown and Skip rest must dismiss an active countdown. |
+| An exercise reorder affects another day. | Restore the session definition’s original order and store the owner’s reordered exercise IDs only in that date’s progress record. |
+| A screenshot comparison or demo is unavailable. | Report missing screenshot evidence as blocked and obtain the declared reference before claiming a visual match. Keep an unavailable demo visibly empty; do not invent media. |
+
+### What not to change
+
+1. Do not import the source owner’s logged workouts, personal gym notes, podcast or dated plans; examples must never appear as real owner data.
+2. Do not replace the date-derived plan with a hardcoded today card, or let a one-day override or exercise reorder alter another date.
+3. Do not remove the complete exercise setup instructions, change stable session/exercise IDs without a migration, or reset saved progress during an update.
+4. Keep the declared navigation order, shell width, design tokens and player flow unless the installing owner explicitly customizes them.
+
+<!-- template-skill:end -->

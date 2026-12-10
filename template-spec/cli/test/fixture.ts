@@ -112,6 +112,34 @@ export function baseManifest(): Manifest {
       },
     ],
     spec: {
+      playbook: {
+        install: [
+          'Confirm the Space is a monthly budget tracker with empty entries and the declared currency.',
+        ],
+        build: [
+          'Build the Overview and Accounts views with the declared colors and typography.',
+          'Add the account detail and entry form, then compute totals from entries and persist entries locally.',
+        ],
+        operate: [
+          'Add an entry with amount, category and date; inspect the updated monthly total in Overview.',
+        ],
+        update: [
+          'Keep saved entries, owner currency and target unchanged while merging new scaffold categories by their stable IDs.',
+        ],
+        do_not_change: ['Never prefill transaction history or delete saved entries automatically.'],
+        troubleshooting: [
+          {
+            symptom: 'The total does not change after adding an entry.',
+            action:
+              'Check that the entry is saved for the current month and totals are computed from saved entries.',
+          },
+          {
+            symptom: 'The spending target is empty.',
+            action:
+              'Leave the empty state until the owner supplies a target; an example is not a default.',
+          },
+        ],
+      },
       app: {
         name: 'Pocket Budget',
         kind: 'budget tracker',

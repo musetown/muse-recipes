@@ -1020,7 +1020,61 @@
         "category": "visual",
         "check": "The 480px shell, the colours in light and dark mode, the two typefaces, the dark featured card and the card layout match the design tokens and the screenshots."
       }
-    ]
+    ],
+    "playbook": {
+      "install": [
+        "Use this template for the five-session Apartment Gym Workout scaffold. Read the exercise library and distinguish reusable exercise instructions from the owner’s gym notes, class days, podcast and dated overrides.",
+        "Start a fresh Space with empty progress. Apply the owner’s supplied slot answers; leave skipped personal fields visibly empty and the dated override map empty."
+      ],
+      "build": [
+        "Build the centered 480px mobile-first shell, declared typefaces and light/dark design tokens; add Home, Workouts and Tips navigation in that order.",
+        "Populate the five session definitions and sixteen exercise definitions, preserving stable IDs and every prescription, Find-it note, four setup steps and demo slot.",
+        "Build workout details and form guides, then connect each row’s play and info controls to its exercise.",
+        "Implement the date-derived weekly plan and date-specific overrides before wiring the Home featured card and Start, Resume and Completed states.",
+        "Build the player’s warm-up and exercise steps, set checks, rep steppers, rest timer, session timer, jump list and Done screen.",
+        "Add per-date localStorage persistence, date-only exercise reorder and the declared 14-day pruning rule. Verify refresh resumes saved progress before checking screenshot fidelity."
+      ],
+      "operate": [
+        "Use Home to start or resume today’s session; open Workouts to inspect any of the five sessions and start at a chosen exercise.",
+        "Check a completed set to start that exercise’s rest timer; use Skip rest to dismiss it. Pause or resume the session timer without resetting elapsed time.",
+        "Open the form guide for the prescription, Find-it notes, setup steps and key cue. Missing demo media remains a visible demo slot.",
+        "Reorder exercises with the detail arrows for the current date only. Finish the last step to inspect Done statistics, review the session or return Home.",
+        "Ask Muse to change personal slots or a dated override when needed. A dated change affects only its date and does not rewrite the weekly program."
+      ],
+      "update": [
+        "Preserve the owner’s four slot answers, dated overrides and current localStorage records, including checked sets, reps, current exercise, elapsed time and today’s order.",
+        "Merge session and exercise scaffold changes by stable IDs. If an incoming change removes or renames an exercise used by saved progress, retain that progress and resolve the mapping before applying it.",
+        "Keep owner-modified weekly arrangements and design changes when they conflict with incoming scaffold changes. After a merge, test the weekday plan, one-day override, reorder isolation, refresh resume and timer behavior."
+      ],
+      "do_not_change": [
+        "Do not import the source owner’s logged workouts, personal gym notes, podcast or dated plans; examples must never appear as real owner data.",
+        "Do not replace the date-derived plan with a hardcoded today card, or let a one-day override or exercise reorder alter another date.",
+        "Do not remove the complete exercise setup instructions, change stable session/exercise IDs without a migration, or reset saved progress during an update.",
+        "Keep the declared navigation order, shell width, design tokens and player flow unless the installing owner explicitly customizes them."
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "Home shows the wrong session for today.",
+          "action": "Check the current date and weekday, then the exact-date override map before the weekly program. Remove no owner override without their instruction."
+        },
+        {
+          "symptom": "Progress disappears after a refresh.",
+          "action": "Check browser storage availability, the per-date record key and save/restore of checked sets, reps, current exercise and elapsed time. Preserve the record while repairing resume logic."
+        },
+        {
+          "symptom": "Rest does not start or continues for a no-rest exercise.",
+          "action": "Check the exercise rest prescription and the set-check handler; no-rest exercises must start no countdown and Skip rest must dismiss an active countdown."
+        },
+        {
+          "symptom": "An exercise reorder affects another day.",
+          "action": "Restore the session definition’s original order and store the owner’s reordered exercise IDs only in that date’s progress record."
+        },
+        {
+          "symptom": "A screenshot comparison or demo is unavailable.",
+          "action": "Report missing screenshot evidence as blocked and obtain the declared reference before claiming a visual match. Keep an unavailable demo visibly empty; do not invent media."
+        }
+      ]
+    }
   },
   "assets": {
     "cover": {
