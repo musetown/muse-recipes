@@ -20,6 +20,7 @@ import {
   REDIRECT_DOMAIN_NAMES,
   WWW_DOMAIN_NAME,
 } from './config';
+import { mcpAuthHeaderFunctionCode } from './mcp-auth-header';
 import { wwwRedirectFunctionCode } from './www-redirect';
 
 /**
@@ -86,6 +87,14 @@ export class Edge extends Construct {
       { function: wwwRedirect, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST },
     ];
 
+    // Function URLs rename WWW-Authenticate; MCP clients need it on a 401 to find OAuth.
+    const mcpAuthHeader = new cloudfront.Function(this, 'McpAuthHeader', {
+      functionName: 'muse-recipes-prod-mcp-auth-header',
+      comment: 'Restore WWW-Authenticate on /mcp responses',
+      runtime: cloudfront.FunctionRuntime.JS_2_0,
+      code: cloudfront.FunctionCode.fromInline(mcpAuthHeaderFunctionCode()),
+    });
+
     const siteHeaders = this.headersPolicy('SiteHeaders', 'muse-recipes-prod-site', SITE_CSP);
     const lockedHeaders = this.headersPolicy(
       'LockedHeaders',
@@ -151,6 +160,10 @@ export class Edge extends Construct {
           origin: new origins.FunctionUrlOrigin(props.mcpUrl, {
             readTimeout: Duration.seconds(60),
           }),
+          functionAssociations: [
+            ...functionAssociations,
+            { function: mcpAuthHeader, eventType: cloudfront.FunctionEventType.VIEWER_RESPONSE },
+          ],
         },
         '/api/*': { ...passThrough, origin: apiOrigin },
         '/': { ...passThrough, origin: apiOrigin, responseHeadersPolicy: siteHeaders },

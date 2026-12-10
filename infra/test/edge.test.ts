@@ -41,6 +41,13 @@ const originOf = (b: Behaviour): Origin => {
   if (!found) throw new Error(`No origin ${b.TargetOriginId}`);
   return found;
 };
+const cfFunction = (name: string): string => {
+  const found = Object.entries(resourcesOf(main, 'AWS::CloudFront::Function')).find(
+    ([, r]) => r.Properties.Name === name,
+  );
+  if (!found) throw new Error(`No CloudFront function ${name}`);
+  return found[0];
+};
 const logicalId = (type: string, where: (properties: Record<string, unknown>) => boolean) =>
   Object.entries(resourcesOf(main, type)).find(([, r]) => where(r.Properties))?.[0];
 
@@ -195,23 +202,38 @@ describe('Edge', () => {
 
   describe('www redirect', () => {
     it('runs on every behaviour, before the request reaches an origin', () => {
-      const functionId = Object.keys(resourcesOf(main, 'AWS::CloudFront::Function'))[0];
+      const functionId = cfFunction('muse-recipes-prod-www-redirect');
       for (const b of behaviours) {
-        expect(b.FunctionAssociations).toEqual([
-          {
-            EventType: 'viewer-request',
-            FunctionARN: { 'Fn::GetAtt': [functionId, 'FunctionARN'] },
-          },
-        ]);
+        expect(b.FunctionAssociations[0]).toEqual({
+          EventType: 'viewer-request',
+          FunctionARN: { 'Fn::GetAtt': [functionId, 'FunctionARN'] },
+        });
+        if (b.PathPattern !== '/mcp') expect(b.FunctionAssociations).toHaveLength(1);
       }
     });
 
     it('is published on the 2.0 runtime', () => {
-      expect(only(main, 'AWS::CloudFront::Function').Properties).toMatchObject({
+      expect(
+        resourcesOf(main, 'AWS::CloudFront::Function')[cfFunction('muse-recipes-prod-www-redirect')]
+          ?.Properties,
+      ).toMatchObject({
         Name: 'muse-recipes-prod-www-redirect',
         AutoPublish: true,
         FunctionConfig: { Runtime: 'cloudfront-js-2.0' },
       });
+    });
+  });
+
+  describe('MCP WWW-Authenticate restore', () => {
+    it('runs on /mcp viewer responses only', () => {
+      const functionId = cfFunction('muse-recipes-prod-mcp-auth-header');
+      expect(behaviour('/mcp').FunctionAssociations).toContainEqual({
+        EventType: 'viewer-response',
+        FunctionARN: { 'Fn::GetAtt': [functionId, 'FunctionARN'] },
+      });
+      for (const b of behaviours.filter((x) => x.PathPattern !== '/mcp')) {
+        expect(b.FunctionAssociations.map((a) => a.EventType)).not.toContain('viewer-response');
+      }
     });
   });
 
