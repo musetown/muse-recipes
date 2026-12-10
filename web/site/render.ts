@@ -2,7 +2,7 @@ import { thumbnailKeys } from '../../api/src/thumbnail/keys';
 import { productShell } from './product';
 import { legalPage } from './legal';
 import { promptBox } from './prompt';
-import { aboutSections } from './about';
+import { briefSections } from './about';
 import { categories, type SearchCard } from '../src/browse';
 import type { Entry, Recipe, Snapshot } from './catalog';
 
@@ -36,8 +36,13 @@ export function searchCard(entry: Entry): SearchCard {
 function placeholder(r: Recipe) {
   return `<div class="template-placeholder"><span class="placeholder-label">${escape(categories[r.category] ?? r.category)}</span><strong>${escape(r.title)}</strong><span class="placeholder-caption">Screenshots coming soon</span></div>`;
 }
-function safeImage(url: string) {
-  return /^\/assets\/templates\/[a-z0-9-]+\/\d+\.\d+\.\d+\/(?:[a-f0-9]{32}\/)?assets\/screenshots\/[a-z0-9-]+\.(png|webp)$/.test(
+/**
+ * A published screenshot, or its public 400px thumbnail. The public catalog
+ * serves only the thumbnail (`…/screenshots/thumbs/<name>-400.webp`): originals
+ * and the 800px size need a signed-in session, so a public page never links them.
+ */
+export function safeImage(url: string) {
+  return /^\/assets\/templates\/[a-z0-9-]+\/\d+\.\d+\.\d+\/(?:[a-f0-9]{32}\/)?assets\/screenshots\/(?:thumbs\/[a-z0-9-]+-400\.webp|[a-z0-9-]+\.(?:png|webp))$/.test(
     url,
   )
     ? url
@@ -46,12 +51,9 @@ function safeImage(url: string) {
 function visual(r: Recipe) {
   const shot = r.screenshots.find((shot) => safeImage(shot.url));
   if (!shot) return placeholder(r);
-  const [small, large] = thumbnailKeys(shot.url.slice(1));
-  const responsive =
-    small && large
-      ? `srcset="/${escape(small.key)} 400w, /${escape(large.key)} 800w" sizes="(max-width: 600px) 80vw, 400px"`
-      : '';
-  return `<img src="${escape(small ? `/${small.key}` : shot.url)}" data-original="${escape(shot.url)}" ${responsive} alt="${escape(shot.alt)}" loading="lazy" width="800" height="600" />`;
+  // An original becomes its public thumbnail; a thumbnail URL is used as it is.
+  const thumb = thumbnailKeys(shot.url.slice(1))[0];
+  return `<img src="${escape(thumb ? `/${thumb.key}` : shot.url)}" ${thumb ? `data-original="${escape(shot.url)}" ` : ''}alt="${escape(shot.alt)}" loading="lazy" width="800" height="600" />`;
 }
 function ratings(r: Recipe) {
   return r.rating.count >= 3 && r.rating.average !== null
@@ -136,7 +138,7 @@ function browse(snapshot: Snapshot) {
 function detail(r: Recipe, preview: boolean) {
   const shots = r.screenshots.filter((shot) => safeImage(shot.url));
   // Authored notes only: the description and the questions already have their own places here.
-  const about = aboutSections(r);
+  const about = briefSections(r);
   return `<div class="breadcrumb"><a href="/browse">← All templates</a><span>${escape(categories[r.category] ?? r.category)}</span></div>
     <section class="gallery" aria-label="Template screenshots">${shots.length ? `<div class="gallery-track" tabindex="0" aria-label="Screenshots; scroll to see more">${shots.map((shot, i) => `<figure id="screenshot-${i + 1}"><img src="${escape(shot.url)}" alt="${escape(shot.alt)}" width="${shotSize(shot).width}" height="${shotSize(shot).height}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} /><figcaption>${escape(shot.caption)}</figcaption></figure>`).join('')}</div>${shots.length > 1 ? `<nav class="gallery-links" aria-label="Choose screenshot">${shots.map((_, i) => `<a href="#screenshot-${i + 1}" aria-label="Screenshot ${i + 1}">${i + 1}</a>`).join('')}</nav>` : ''}` : placeholder(r)}</section>
     <header class="detail-heading"><div><div class="title-line"><h1>${escape(r.title)}</h1>${preview ? '<span class="pill">Preview</span>' : ''}</div><p class="detail-byline">${author(r, true)}<span>Free to use. Credit ${escape(r.author.display_name)}.</span></p><p class="detail-description">${escape(r.description)}</p><div class="detail-stats"><a href="#reviews"><span class="star" aria-hidden="true">☆</span> <span id="heading-rating">${escape(ratings(r))}</span> · 0 reviews</a><span>${escape(downloads(r))}</span><span>${r.installs} installs</span></div></div><div class="use-action"><a class="button" href="#master-prompt">Use this template <span aria-hidden="true">↗</span></a></div></header>

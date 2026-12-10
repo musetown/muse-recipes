@@ -431,6 +431,11 @@ figcaption {
   font-size: 12px;
   color: var(--muted);
 }
+/* A caption wraps under its screenshot; it never widens the figure and pushes the next one away. */
+.gallery figcaption {
+  width: 0;
+  min-width: 100%;
+}
 .gallery-links {
   display: flex;
   justify-content: center;
@@ -2413,6 +2418,17 @@ body {
   color: #444;
   font-size: 14px;
   line-height: 1.6;
+}
+.about-part ul {
+  margin: 0;
+  padding-left: 18px;
+  max-width: 640px;
+  color: #444;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.about-part li {
+  padding: 2px 0;
 }
 .about-missing {
   margin-top: 16px;

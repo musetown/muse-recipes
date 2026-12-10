@@ -37,26 +37,6 @@ describe('schema', () => {
     expect(messages(report, 'SCHEMA').join()).toContain('"price"');
   });
 
-  it('accepts optional about notes, closed to unknown parts and scanned like other public text', () => {
-    const about = {
-      what_it_does: 'Keeps a month of spending in one small Space.',
-      how_to_use: 'Add a purchase as it happens and check the month at a glance.',
-      caveats: 'One currency at a time.',
-      customization: 'Muse asks for your currency and categories.',
-    };
-    expect(check({ manifest: (m) => (m.about = about) }).findings).toEqual([]);
-    expect(check({ manifest: (m) => (m.about = { caveats: about.caveats }) }).status).toBe('pass');
-    const unknown = check({
-      manifest: (m) => Object.assign(m, { about: { pitch: 'Best ever.' } }),
-    });
-    expect(messages(unknown, 'SCHEMA').join()).toContain('"pitch"');
-    expect(check({ manifest: (m) => (m.about = {}) }).status).toBe('fail');
-    const email = check({
-      manifest: (m) => (m.about = { caveats: 'Questions to sam@example.com.' }),
-    });
-    expect(rules(email)).toEqual(['L15']);
-  });
-
   it('rejects any licence but the community CC-BY-4.0, including CC0', () => {
     for (const license of ['MIT', 'CC0-1.0']) {
       const report = check({ manifest: (m) => Object.assign(m, { license }) });

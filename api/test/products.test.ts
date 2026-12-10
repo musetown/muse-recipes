@@ -361,18 +361,9 @@ describe('M5 private writes, review and account lifecycle', () => {
       code: 'not_found',
     });
   }, 15000);
-  it('gives the account page each submission with its description and public thumbnail, and the template page its authored notes', async () => {
+  it('gives the account page each submission with its description and public thumbnail, and the same public screenshots as the template page', async () => {
     const w = await world();
-    const about = {
-      what_it_does: 'Keeps a month of spending in one small Space.',
-      caveats: 'One currency at a time.',
-    };
-    await mcp(
-      w,
-      'upload_template',
-      { bundle_base64: bundle('creator', (m) => (m.about = about)).toString('base64') },
-      'creator',
-    );
+    await mcp(w, 'upload_template', { bundle_base64: bundle().toString('base64') }, 'creator');
     const mine = async () =>
       (
         JSON.parse((await api(w, '/api/account')).body!) as {
@@ -385,6 +376,7 @@ describe('M5 private writes, review and account lifecycle', () => {
       visibility: 'draft',
       share_url: null,
       thumbnail_url: null,
+      screenshots: [],
     });
     await mcp(w, 'submit_template', { template_id: 'pocket-budget', version: '1.1.0' }, 'creator');
     const live = await mine();
@@ -398,13 +390,18 @@ describe('M5 private writes, review and account lifecycle', () => {
       (JSON.parse((await api(w, '/api/my/templates')).body!) as { templates: unknown[] })
         .templates[0],
     ).toEqual(live);
-    expect((await w.catalog.preview({ slug: 'pocket-budget' })).about).toEqual(about);
+    // The account pages and the public page show the same public files.
+    const shots = live.screenshots as { url: string; alt: string }[];
+    expect(shots.length).toBeGreaterThanOrEqual(6);
+    expect(shots[0]!.url).toBe(live.thumbnail_url);
+    const preview = await w.catalog.preview({ slug: 'pocket-budget' });
+    expect(preview.screenshots.map((shot) => shot.url)).toEqual(shots.map((shot) => shot.url));
+    // No brief in this bundle: nothing extra on the page.
+    expect(preview.brief).toBeNull();
     const page = (await api(w, '/recipe/pocket-budget')).body!;
-    expect(page).toContain('<h2>About this template</h2>');
-    expect(page).toContain(
-      '<h3>What it does</h3><p>Keeps a month of spending in one small Space.</p>',
-    );
-    expect(page).toContain('<h3>Caveats</h3>');
+    expect(page).not.toContain('About this template');
+    expect(page).not.toContain('Screenshots coming soon');
+    for (const shot of shots) expect(page).toContain(`<img src="${shot.url}"`);
     expect(page).not.toMatch(/remix/i);
   }, 15000);
   it('signs in an identity, uploads through MCP, submits, approves through the API and serves the published page and MCP payload', async () => {

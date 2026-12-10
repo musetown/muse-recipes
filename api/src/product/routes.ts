@@ -12,8 +12,9 @@ import { CatalogError } from '../catalog/model';
 import { object, slugOf, versionOf } from '../catalog/service';
 import { thumbnailKeys } from '../thumbnail/keys';
 /**
- * Adds each live template's public 400px thumbnail for the account page. Drafts
- * and taken-down templates have no public files, so theirs is null.
+ * Adds each live template's public 400px screenshot thumbnails for the account
+ * pages, the same files the public template page shows. Drafts and taken-down
+ * templates have no public files: theirs are null and empty.
  */
 async function withThumbnails<
   T extends { slug: string; share_url: string | null; current_version: string },
@@ -21,18 +22,16 @@ async function withThumbnails<
   return {
     templates: await Promise.all(
       result.templates.map(async (t) => {
-        let thumbnail_url: string | null = null;
+        const screenshots: { url: string; alt: string }[] = [];
         if (t.share_url && t.current_version) {
           const version = await catalog.store.version(t.slug, t.current_version);
-          const shot = version?.manifest?.assets.screenshots.find((s) => s.sha256 !== null);
-          const key =
-            shot &&
-            thumbnailKeys(
-              `${version!.assetPrefix ?? `assets/templates/${t.slug}/${version!.version}`}/${shot.path}`,
-            )[0]?.key;
-          if (key) thumbnail_url = `/${key}`;
+          const prefix = version?.assetPrefix ?? `assets/templates/${t.slug}/${t.current_version}`;
+          for (const shot of version?.manifest?.assets.screenshots ?? []) {
+            const key = shot.sha256 !== null && thumbnailKeys(`${prefix}/${shot.path}`)[0]?.key;
+            if (key) screenshots.push({ url: `/${key}`, alt: shot.alt });
+          }
         }
-        return { ...t, thumbnail_url };
+        return { ...t, thumbnail_url: screenshots[0]?.url ?? null, screenshots };
       }),
     ),
   };

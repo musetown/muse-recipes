@@ -435,7 +435,6 @@ function lintDates(m: Manifest, f: Findings) {
     name: m.name,
     tagline: m.tagline,
     description: m.description,
-    about: m.about ?? {},
     tags: m.tags ?? [],
     slots: m.slots.map((s) =>
       s.type === 'override_map' ? { ...s, default: null, example: null } : s,
@@ -897,7 +896,6 @@ export function validateBundle(dir: string): Report {
     ambiguities: m.ambiguities ?? [],
     spec: m.spec,
     description: m.description,
-    about: m.about ?? {},
   })) {
     for (const hit of findInjection(leaf.text)) {
       f.warning('INJECTION', `${leaf.path}: ${hit.kind}: "${hit.match}". Flagged for human review`);

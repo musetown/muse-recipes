@@ -100,6 +100,23 @@ describe('manage template page', () => {
     expect(html).toContain('&lt;img src=x&gt;');
     expect(html).not.toMatch(/<script|<img src=x/);
   });
+  it('shows a live template its public screenshots at once, and private links only when nothing is live', () => {
+    const thumb = (name: string) =>
+      `/assets/templates/example/1.0.0/${'a'.repeat(32)}/assets/screenshots/thumbs/${name}-400.webp`;
+    const screenshots = [
+      { url: thumb('01-home'), alt: 'Home' },
+      { url: 'https://evil.example/x.webp', alt: 'bad' },
+    ];
+    for (const d of [undefined, detail]) {
+      const html = manageTemplate({ ...template, screenshots }, d);
+      expect(html).toContain(`<img src="${thumb('01-home')}" alt="Home" />`);
+      expect(html).not.toContain('evil.example');
+      expect(html).not.toContain('/delivery/');
+      expect(html).not.toContain('Loading screenshots');
+    }
+    expect(manageTemplate({ ...template, screenshots: [] })).toContain('Loading screenshots');
+    expect(manageTemplate({ ...template, screenshots: [] }, detail)).toContain('/delivery/ticket');
+  });
   it('uses the share link the server issued and never builds one of its own', () => {
     const html = manageTemplate(
       { ...template, visibility: 'unlisted', share_url: shareUrl },
@@ -139,13 +156,13 @@ describe('manage template page', () => {
     expect(manageTemplate({ ...template, locked: true }, detail)).not.toContain('>Submit<');
   });
   it('renders the four authored notes, and falls back for a bundle without them', () => {
-    const about = {
+    const brief = {
       what_it_does: 'Plans a week of <training>.',
-      how_to_use: 'Open it before a session.\n\nTick sets as you go.',
-      caveats: 'Built around one gym.',
-      customization: 'Muse asks about your gym.',
+      how_to_use: ['Open it before a session.', 'Tick sets as you go.'],
+      caveats: ['Built around one gym.'],
+      customization: ['Muse asks about your gym.'],
     };
-    const full = manageTemplate(template, { ...detail, manifest: { ...detail.manifest, about } });
+    const full = manageTemplate(template, { ...detail, manifest: { ...detail.manifest, brief } });
     for (const title of [
       'What it does',
       'How people use it',
@@ -154,7 +171,10 @@ describe('manage template page', () => {
     ])
       expect(full).toContain(`<h3>${title}</h3>`);
     expect(full).toContain('Plans a week of &lt;training&gt;.');
-    expect(full).toContain('<p>Open it before a session.</p><p>Tick sets as you go.</p>');
+    expect(full).toContain(
+      '<ul><li>Open it before a session.</li><li>Tick sets as you go.</li></ul>',
+    );
+    expect(full).toContain('<h3>Caveats</h3><p>Built around one gym.</p>');
     expect(full).not.toContain('Not written yet');
     const old = manageTemplate(template, detail);
     expect(old).toContain('<h3>How your Muse customizes it</h3>');
@@ -189,9 +209,13 @@ describe('account navigation and template page copy', () => {
     const data = structuredClone(snapshot);
     const r = data.entries[0]!.recipe;
     const path = `/recipe/${r.slug}`;
-    r.about = null;
+    r.brief = null;
     expect(renderPage(path, data)).not.toContain('id="about"');
-    r.about = { what_it_does: 'Plans a week of <training>.', caveats: 'Built around one gym.' };
+    r.brief = {
+      what_it_does: 'Plans a week of <training>.',
+      caveats: ['Built around one gym.'],
+      how_to_use: [],
+    };
     const html = renderPage(path, data);
     expect(html).toContain('<h2>About this template</h2>');
     expect(html).toContain('<a href="#about">About</a>');

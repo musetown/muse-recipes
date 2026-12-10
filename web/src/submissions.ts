@@ -1,5 +1,5 @@
 import { escape as e } from '../site/render';
-import { aboutParts, aboutSections, missingAbout, type About } from '../site/about';
+import { briefParts, briefSections, missingBrief, type Brief } from '../site/about';
 
 export interface Version {
   version: string;
@@ -27,6 +27,8 @@ export interface Template {
   /** Always the server's link. Never built here, so the link scheme has one owner. */
   share_url?: string | null;
   thumbnail_url?: string | null;
+  /** Public 400px thumbnails of the live version's screenshots; empty when nothing is live. */
+  screenshots?: { url: string; alt: string }[];
   current_version: string | null;
   updated_at?: string;
   locked: boolean;
@@ -41,7 +43,7 @@ export interface Detail {
   manifest?: {
     tagline?: string;
     description?: string;
-    about?: About;
+    brief?: Brief;
     slots?: { label: string }[];
     changelog?: { version: string; summary: string }[];
   } | null;
@@ -78,12 +80,11 @@ const newestFirst = (a: Version, b: Version) =>
 /** The link the server issued, if it is one a page may link to. */
 const shareLink = (t: Template) =>
   t.share_url && /^https:\/\/[^\s"'<>]+$/.test(t.share_url) ? t.share_url : undefined;
+const PUBLIC_THUMB =
+  /^\/assets\/templates\/[a-z0-9-]+\/\d+\.\d+\.\d+\/[a-f0-9]{32}\/assets\/screenshots\/thumbs\/[a-z0-9-]+-400\.webp$/;
 /** Only the public 400px thumbnail the API derives; anything else gets the placeholder. */
 const thumbnail = (t: Template) =>
-  t.thumbnail_url &&
-  /^\/assets\/templates\/[a-z0-9-]+\/\d+\.\d+\.\d+\/[a-f0-9]{32}\/assets\/screenshots\/thumbs\/[a-z0-9-]+-400\.webp$/.test(
-    t.thumbnail_url,
-  )
+  t.thumbnail_url && PUBLIC_THUMB.test(t.thumbnail_url)
     ? `<img src="${e(t.thumbnail_url)}" alt="" width="400" height="866" loading="lazy" />`
     : `<span class="submission-initial" aria-hidden="true">${e(t.title.trim().charAt(0).toUpperCase())}</span>`;
 
@@ -139,13 +140,18 @@ function feedback(t: Template) {
     .join('');
 }
 function gallery(t: Template, detail?: Detail) {
+  const strip = (shots: { url: string; alt: string }[]) =>
+    `<div class="manage-shots" tabindex="0" role="region" aria-label="Screenshots of ${e(t.title)}; scroll to see more">${shots.map((shot) => `<img src="${e(shot.url)}" alt="${e(shot.alt)}" />`).join('')}</div>`;
+  // A live template shows the same public files as its template page, at once.
+  const live = (t.screenshots ?? []).filter((shot) => PUBLIC_THUMB.test(shot.url));
+  if (live.length) return strip(live);
   if (!detail)
     return '<div class="manage-shots manage-shots-empty"><p class="micro">Loading screenshots…</p></div>';
-  // Private, short-lived links from our own origin; never lazy, or they expire before they load.
+  // Not live yet: private, short-lived links from our own origin; never lazy, or they expire before they load.
   const shots = detail.screenshots.filter((shot) => /^(https:\/\/|\/)[^\s"'<>]*$/.test(shot.url));
-  if (!shots.length)
-    return '<div class="manage-shots manage-shots-empty"><p class="micro">No screenshots in this version.</p></div>';
-  return `<div class="manage-shots" tabindex="0" role="region" aria-label="Screenshots of ${e(t.title)}; scroll to see more">${shots.map((shot) => `<img src="${e(shot.url)}" alt="${e(shot.alt)}" />`).join('')}</div>`;
+  return shots.length
+    ? strip(shots)
+    : '<div class="manage-shots manage-shots-empty"><p class="micro">No screenshots in this version.</p></div>';
 }
 
 /**
@@ -157,10 +163,10 @@ export function manageTemplate(t: Template, detail?: Detail): string {
   const link = shareLink(t);
   const manifest = detail?.manifest ?? undefined;
   const description = manifest?.description ?? t.description;
-  const about = manifest ? aboutSections(manifest, true) : '';
+  const about = manifest ? briefSections(manifest, true) : '';
   // Parts the page could not fill in at all; a derived note still counts as shown.
-  const shown = manifest ? aboutParts(manifest, true).map(([title]) => title) : [];
-  const missing = manifest ? missingAbout(manifest).filter((title) => !shown.includes(title)) : [];
+  const shown = manifest ? briefParts(manifest, true).map(([title]) => title) : [];
+  const missing = manifest ? missingBrief(manifest).filter((title) => !shown.includes(title)) : [];
   const open = !t.locked && !['deprecated', 'removed'].includes(t.status);
   return `<article class="manage"><a class="back-link" href="/account">← Your submissions</a>
     <header class="manage-heading"><div class="title-line"><h1>${e(t.title)}</h1><span class="pill">${state.pill}</span></div>${manifest?.tagline ? `<p class="manage-tagline">${e(manifest.tagline)}</p>` : ''}${state.note ? `<p class="visibility-note">${e(state.note)}</p>` : ''}${t.locked ? '<p class="visibility-note">Uploads locked after two rejections. Contact support to appeal.</p>' : ''}</header>

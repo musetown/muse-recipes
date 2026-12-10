@@ -1,5 +1,6 @@
 import { discoveryView } from '../../api/src/catalog/preview';
 import { readFileSync } from 'node:fs';
+import { briefOf } from './about';
 import type { Catalog } from '../../api/src/catalog/service';
 import { COMMUNITY_LICENSE, type Manifest } from '@muse-recipes/template-spec/types';
 
@@ -51,7 +52,7 @@ export function fixture(): Snapshot {
           master_prompt: readFileSync(new URL('prompt.txt', root), 'utf8'),
           spec: m.spec,
           slots: m.slots,
-          about: m.about ?? null,
+          brief: briefOf(m),
           screenshots: [],
           changelog: m.changelog,
           compatibility: m.compatibility,
