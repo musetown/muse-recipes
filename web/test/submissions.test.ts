@@ -49,8 +49,30 @@ describe('creator submissions', () => {
       expect(html).toContain('0 downloads · 3 uses');
       expect(html).not.toContain('View live template');
       expect(html).not.toContain('Share a revision');
-      expect(html).not.toContain('Send for review');
+      expect(html).not.toContain('>Submit<');
     }
     expect(submissionsList([])).toContain('No submissions yet.');
+  });
+  it('labels every visibility state and offers the share link only while live', () => {
+    const url = 'https://ohhana.ai/recipe/example';
+    const cases: [string, string | null, string, string][] = [
+      ['draft', null, 'Draft', 'Not shared yet'],
+      ['unlisted', url, 'Unlisted · in review', 'You can start sharing it now'],
+      [
+        'changes_requested',
+        url,
+        'Unlisted · changes requested',
+        'Still live for anyone with the link',
+      ],
+      ['listed', url, 'Listed', 'Listed on ohhana.ai'],
+      ['taken_down', null, 'Taken down', 'The link no longer works'],
+    ];
+    for (const [visibility, share_url, pill, note] of cases) {
+      const html = submissionsList([{ ...template, visibility, share_url }]);
+      expect(html).toContain(`<span class="pill">${pill}</span>`);
+      expect(html).toContain(note);
+      expect(html.includes('View live template')).toBe(share_url !== null);
+      expect(html.includes(`href="${url}"`)).toBe(share_url !== null);
+    }
   });
 });

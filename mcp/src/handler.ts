@@ -232,7 +232,7 @@ export function createMcpHandler(deps: Deps) {
               resources: { listChanged: false, subscribe: false },
             },
             instructions:
-              'Browse, install and check template/skill updates without an account. Publishing requires Google OAuth and a claimed username. Read ohhana://skill or get_skill for instructions. Upload validated drafts and submit them for human review. Use MCP 2025-06-18; upgrade if unsupported. Sessions are stateless and not resumable.',
+              'Browse, install and check template/skill updates without an account. Publishing requires Google OAuth and a claimed username. Read ohhana://skill or get_skill for instructions. Upload validated drafts and submit them: a new template is shareable by link at once, and human review decides listing on ohhana.ai. Use MCP 2025-06-18; upgrade if unsupported. Sessions are stateless and not resumable.',
           });
         }
         case 'ping':

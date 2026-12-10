@@ -35,7 +35,8 @@ export const TOOLS = [
   },
   {
     name: 'list_templates',
-    description: 'Browse published Ohhana templates. Public; no account required.',
+    description:
+      'Browse templates listed on ohhana.ai. Unlisted templates are not included; open them by slug with get_template. Public; no account required.',
     inputSchema: object({
       query: { ...text, maxLength: 100 },
       category: text,
@@ -48,7 +49,8 @@ export const TOOLS = [
   },
   {
     name: 'get_template',
-    description: 'Read a published template by slug or recipe ID, optionally at a pinned version.',
+    description:
+      'Read a live template (listed or unlisted, see `listed`) by slug or recipe ID, optionally at a pinned version. Public; anyone with the slug can install it.',
     inputSchema: {
       ...object({ slug: text, id: text, version: text }),
       oneOf: [{ required: ['slug'] }, { required: ['id'] }],
@@ -134,14 +136,14 @@ export const TOOLS = [
   {
     name: 'submit_template',
     description:
-      'Submit an owned validated draft to the reviewer. Requires recipes:create and a claimed username.',
+      'Submit an owned validated draft. Requires recipes:create and a claimed username. A template not yet listed goes live at once as unlisted: anyone with share_url can view and install it, and review only decides whether it is listed on ohhana.ai. An update to a listed template, or a submission flagged by the safety scan, stays in review and is not live until approved. Relay the returned message and share_url to the owner.',
     inputSchema: object({ template_id: text, version: text }, ['template_id', 'version']),
     annotations: { ...annotations, readOnlyHint: false, idempotentHint: false },
   },
   {
     name: 'my_templates',
     description:
-      'Your templates, all draft version statuses and line-level review feedback. Owner-only. Requires recipes:read.',
+      'Your templates with visibility (draft, unlisted = live by link and in review, changes_requested, listed, taken_down), share_url, version statuses and line-level review feedback. Owner-only. Requires recipes:read.',
     inputSchema: object({}),
     annotations,
   },

@@ -25,7 +25,9 @@ export async function fixture() {
       });
     if (command instanceof QueryCommand)
       return Promise.resolve({
-        Items: [...items.values()].filter((item) => item.GSI1PK === 'STATUS#published'),
+        Items: [...items.values()].filter(
+          (item) => item.GSI1PK === command.input.ExpressionAttributeValues?.[':published'],
+        ),
       });
     if (command instanceof UpdateCommand) {
       if (denied)

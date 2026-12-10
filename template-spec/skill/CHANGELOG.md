@@ -2,6 +2,12 @@
 
 Newest first. The first bullet of each entry is the one line shown to owners when their skill updates.
 
+## 2.0.3 — 2026-12-10
+
+- Submitting a new template makes it shareable by link at once as unlisted; review decides whether it is listed on ohhana.ai. The skill relays the share link and the new visibility states.
+- Creator step 12: relay the submit `message` and `share_url` ("Your submission is in review. It will be highlighted on ohhana.ai once approved. You can start sharing it now: <link> — anyone with the link can use it."). Updates to listed templates and safety-flagged submissions stay in review and are not live until approved.
+- Creator step 13: template `visibility` (`draft`, `unlisted`, `changes_requested`, `listed`, `taken_down`, `deprecated`) alongside version `status`. Changes requested on a live version: fix as a new version. Reject takes the template down; the two-rejection lock is gone.
+
 ## 2.0.2 — 2026-12-10
 
 - Privacy-critical: template screenshots now come only from a build seeded with fictional data, never the author's live Space, are checked image by image and confirmed by the author before upload. A one-line prompt now starts an explicit, ordered first-time creator flow.

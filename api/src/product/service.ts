@@ -6,7 +6,15 @@ import { LIMITS, type Finding, type Report } from '@muse-recipes/template-spec/v
 import { renderPrompt, renderRecipe } from '@muse-recipes/template-spec/generate';
 import type { Manifest } from '@muse-recipes/template-spec/types';
 import { requireRole, type Principal } from '@muse-recipes/auth/guard';
-import { CatalogError, type Metadata } from '../catalog/model';
+import {
+  CatalogError,
+  isListed,
+  isLive,
+  listingIndex,
+  shareUrl,
+  visibility,
+  type Metadata,
+} from '../catalog/model';
 import { object, slugOf, versionOf } from '../catalog/service';
 import { ProductStore, type Row } from './store';
 import type { Assets } from './assets';
@@ -40,7 +48,20 @@ interface VersionRow extends Row {
   updatedAt: string;
   submittedAt?: string;
   publishedAt?: string;
+  /** Set on versions that went live unlisted: the listing decision for this version. */
+  listingReview?: 'pending' | 'approved' | 'changes_requested' | 'rejected' | 'superseded';
 }
+/** A live, unlisted version waiting for the listing decision. */
+const awaitingListing = (m: Metadata, row: VersionRow) =>
+  m.status === 'published' &&
+  m.listing === 'pending' &&
+  m.currentVersion === row.version &&
+  row.status === 'published' &&
+  row.listingReview === 'pending';
+/** Updates to listed templates, and flagged submissions, are reviewed before they go live. */
+const awaitingApproval = (row: VersionRow) => ['in_review', 'publishing'].includes(row.status);
+const SHARE_NOW = (url: string) =>
+  `Your submission is in review. It will be highlighted on ohhana.ai once approved. You can start sharing it now: ${url} — anyone with the link can use it.`;
 export const REVIEW_CHECKS = [
   'coherent',
   'starts_empty',
@@ -340,27 +361,96 @@ export class Products {
         'template_locked',
         'Two rejections lock this template. Contact support to appeal.',
       );
-    const { report } = validateArchive(await this.assets.read(row.bundleKey));
+    const { report, files } = validateArchive(await this.assets.read(row.bundleKey));
     if (report.status === 'fail' || !report.manifest) throw new ValidationError(report.findings);
     this.validateAuthor(report.manifest, p.sub, username);
-    const at = this.now().toISOString();
+    const at = this.now().toISOString(),
+      url = shareUrl(slug),
+      queued = {
+        submittedAt: at,
+        GSI3PK: 'REVIEW#pending',
+        GSI3SK: `${at}#${slug}#${version}`,
+      };
+    const flagged = report.findings.some((f) => f.rule === 'INJECTION');
+    if (isListed(m) || flagged || m.publishingVersion) {
+      // Listed templates keep reviewed content on the website and in auto-updates;
+      // flagged submissions wait for a person. Both stay as they are until approved.
+      await this.store.commit(
+        [
+          { before: row, after: { ...row, status: 'in_review', ...queued } },
+          { before: m, after: { ...m, status: m.status === 'draft' ? 'in_review' : m.status } },
+        ],
+        p.sub,
+      );
+      const live = isLive(m) && m.currentVersion;
+      return {
+        template_id: m.id,
+        version,
+        status: 'in_review',
+        visibility: visibility(m),
+        share_url: live ? url : null,
+        message: isListed(m)
+          ? `Your update is in review. ${url} keeps serving v${m.currentVersion} until it is approved.`
+          : `Your submission is in review. An automated safety check flagged it for a person to read first. ${live ? `${url} keeps serving v${m.currentVersion} until then.` : 'It goes live after a reviewer clears it.'}`,
+      };
+    }
+    if (m.currentVersion && delta(version, m.currentVersion) <= 0)
+      return fail(409, 'version_order', 'manifest.version: must be greater than the live version.');
+    // Not listed yet: the version is live now by direct link, and review decides listing.
+    await this.publishFiles(row, files);
+    const manifest = report.manifest;
+    const next: Template = {
+      ...m,
+      status: 'published',
+      listing: 'pending',
+      currentVersion: version,
+      title: manifest.name,
+      description: manifest.description,
+      category: manifest.categories[0]!,
+      tags: manifest.tags ?? [],
+      author: { display_name: manifest.author.display_name, username },
+      updatedAt: at,
+      GSI2SK: at,
+    };
+    Object.assign(next, listingIndex(next));
+    const previous = m.currentVersion
+      ? await this.store.get<VersionRow>(m.PK, `VERSION#${m.currentVersion}`)
+      : undefined;
+    const superseded = previous?.GSI3PK
+      ? { ...previous, listingReview: 'superseded' as const }
+      : undefined;
+    if (superseded) omitIndex(superseded, 'GSI3');
     await this.store.commit(
       [
         {
           before: row,
           after: {
             ...row,
-            status: 'in_review',
-            submittedAt: at,
-            GSI3PK: 'REVIEW#pending',
-            GSI3SK: `${at}#${slug}#${version}`,
+            status: 'published',
+            publishedAt: at,
+            listingReview: 'pending',
+            ...queued,
           },
         },
-        { before: m, after: { ...m, status: m.status === 'draft' ? 'in_review' : m.status } },
+        { before: m, after: next },
+        ...(superseded ? [{ before: previous, after: superseded }] : []),
       ],
       p.sub,
     );
-    return { template_id: m.id, version, status: 'in_review' };
+    return {
+      template_id: m.id,
+      version,
+      status: 'published',
+      visibility: 'unlisted',
+      share_url: url,
+      message: SHARE_NOW(url),
+    };
+  }
+  /** Revision-unique public prefix: a retried or abandoned copy never changes a live file. */
+  private async publishFiles(row: VersionRow, files: Files) {
+    for (const [name, bytes] of Object.entries(files))
+      await this.assets.write(`${row.assetPrefix}/${name}`, bytes, mime(name));
+    await this.assets.write(`${row.assetPrefix}/bundle.mrec`, pack(files), 'application/zip');
   }
   async myTemplates(p: Principal) {
     await this.active(p.sub);
@@ -375,6 +465,8 @@ export class Products {
         slug: m.slug,
         title: m.title,
         status: m.status,
+        visibility: visibility(m),
+        share_url: isLive(m) && m.currentVersion ? shareUrl(m.slug) : null,
         current_version: m.currentVersion,
         downloads: m.downloadCount ?? null,
         installs: m.installCount,
@@ -384,6 +476,7 @@ export class Products {
           .map((v) => ({
             version: v.version,
             status: v.status,
+            listing_review: v.listingReview ?? null,
             validation: v.validation,
             submitted_at: v.submittedAt ?? null,
           })),
@@ -410,16 +503,23 @@ export class Products {
     const items = [];
     for (const candidate of candidates) {
       const row = await this.store.get<VersionRow>(candidate.PK, candidate.SK);
-      if (!row || !['in_review', 'publishing'].includes(row.status)) continue;
+      if (!row) continue;
       const m = await this.store.get<Template>(row.PK, 'METADATA');
       const profile = m && (await this.store.get(`USER#${m.ownerSub}`, 'PROFILE'));
       if (!m || ['removed', 'deprecated'].includes(m.status) || !profile || profile.deletedAt)
         continue;
+      const listing = awaitingListing(m, row);
+      if (!listing && !awaitingApproval(row)) continue;
       items.push({
         slug: row.slug,
         version: row.version,
         title: m.title,
         status: row.status,
+        // listing: live by link, decide whether to list it. update: a listed
+        // template's new version. held: flagged, not live until approved.
+        kind: listing ? 'listing' : isListed(m) ? 'update' : 'held',
+        visibility: visibility(m),
+        share_url: isLive(m) && m.currentVersion ? shareUrl(m.slug) : null,
         submitted_at: row.submittedAt,
         validation: row.validation,
       });
@@ -446,7 +546,7 @@ export class Products {
       !m ||
       !row ||
       (reviewer && ['removed', 'deprecated'].includes(m.status)) ||
-      (reviewer ? !['in_review', 'publishing'].includes(row.status) : m.ownerSub !== p.sub)
+      (reviewer ? !awaitingListing(m, row) && !awaitingApproval(row) : m.ownerSub !== p.sub)
     )
       return fail(404, 'not_found', 'Template version not found.');
     if (reviewer) await this.active(m.ownerSub);
@@ -486,9 +586,10 @@ export class Products {
       !m ||
       ['removed', 'deprecated'].includes(m.status) ||
       !row ||
-      !['in_review', 'publishing'].includes(row.status)
+      (!awaitingListing(m, row) && !awaitingApproval(row))
     )
       return fail(409, 'invalid_state', 'This version is not awaiting review.');
+    const listingDecision = awaitingListing(m, row);
     const owner = await this.active(m.ownerSub);
     const decision = args.decision;
     if (!['approve', 'request_changes', 'reject'].includes(String(decision)))
@@ -524,11 +625,13 @@ export class Products {
     if (row.status === 'publishing' && decision !== 'approve')
       return fail(409, 'publishing', 'Approval is being finalized. Retry approval to finish it.');
     const at = this.now().toISOString();
+    let checks: Record<string, unknown> = {};
     if (decision === 'approve') {
+      // Listing needs the full bar, including a fresh-paste verification of at
+      // least 80 (validation "pass"). Unlisted sharing never bypasses it.
       if (report.status !== 'pass' || !report.manifest) throw new ValidationError(report.findings);
-      const username = requireUsername(owner);
-      this.validateAuthor(report.manifest, m.ownerSub, username);
-      const checks = object(args.checklist);
+      this.validateAuthor(report.manifest, m.ownerSub, requireUsername(owner));
+      checks = object(args.checklist);
       if (!REVIEW_CHECKS.every((key) => checks[key] === true))
         return fail(400, 'checklist', 'Every reviewer checklist item must pass.');
       if (report.findings.some((f) => f.rule === 'INJECTION') && args.clear_injection !== true)
@@ -537,6 +640,67 @@ export class Products {
           'injection',
           'Explicitly clear the prompt-injection flags before approval.',
         );
+    }
+    const audit = {
+      PK: row.PK,
+      SK: `REVIEW#${at}#${unique()}`,
+      version,
+      decision,
+      reviewer: String(reviewer.name),
+      reviewerSub: p.sub,
+      at,
+      note,
+      comments,
+      ...(decision === 'reject' ? { reason: args.reason } : {}),
+      ...(decision === 'approve'
+        ? { checklist: checks, clearInjection: args.clear_injection === true }
+        : {}),
+      GSI2PK: `ACTOR#${p.sub}`,
+      GSI2SK: at,
+    };
+    const takeDown = (t: Template): Template => {
+      const removed = {
+        ...t,
+        status: 'removed' as const,
+        rejectionCount: t.rejectionCount + 1,
+        updatedAt: at,
+      };
+      omitIndex(removed, 'GSI1');
+      return removed;
+    };
+    if (listingDecision) {
+      // The version is already live by link. Only listing changes, or a takedown.
+      const done = {
+        ...row,
+        listingReview:
+          decision === 'approve'
+            ? ('approved' as const)
+            : decision === 'reject'
+              ? ('rejected' as const)
+              : ('changes_requested' as const),
+      };
+      omitIndex(done, 'GSI3');
+      const next: Template =
+        decision === 'reject'
+          ? takeDown(m)
+          : {
+              ...m,
+              listing: decision === 'approve' ? 'listed' : 'changes_requested',
+            };
+      if (decision !== 'reject') Object.assign(next, listingIndex(next));
+      await this.store.commit(
+        [{ before: row, after: done }, { before: m, after: next }, { after: audit }],
+        m.ownerSub,
+      );
+      return {
+        template_id: m.id,
+        version,
+        status: next.status,
+        visibility: visibility(next),
+      };
+    }
+    if (decision === 'approve') {
+      const username = requireUsername(owner);
       if (m.currentVersion && delta(version, m.currentVersion) <= 0)
         return fail(409, 'version_order', 'A newer or identical version is already published.');
       if (m.publishingVersion && m.publishingVersion !== version)
@@ -546,26 +710,11 @@ export class Products {
           'Another version is being published. Finish that approval first.',
         );
       if (row.status === 'in_review') {
-        const approval = {
-          PK: row.PK,
-          SK: `REVIEW#${at}#${unique()}`,
-          version,
-          decision: 'approve',
-          reviewer: String(reviewer.name),
-          reviewerSub: p.sub,
-          at,
-          note,
-          comments,
-          checklist: checks,
-          clearInjection: args.clear_injection === true,
-          GSI2PK: `ACTOR#${p.sub}`,
-          GSI2SK: at,
-        };
         await this.store.commit(
           [
             { before: row, after: { ...row, status: 'publishing' } },
             { before: m, after: { ...m, publishingVersion: version } },
-            { after: approval },
+            { after: audit },
           ],
           m.ownerSub,
         );
@@ -573,45 +722,41 @@ export class Products {
       }
       // Only an approved immutable snapshot reaches the public prefix. A failed
       // copy stays publishing and can be retried; no other decision can race it.
-      for (const [name, bytes] of Object.entries(files))
-        await this.assets.write(`${row.assetPrefix}/${name}`, bytes, mime(name));
-      await this.assets.write(`${row.assetPrefix}/bundle.mrec`, pack(files), 'application/zip');
+      await this.publishFiles(row, files);
       m = (await this.store.get<Template>(row.PK, 'METADATA'))!;
       if (['removed', 'deprecated'].includes(m.status))
         return fail(409, 'invalid_state', 'This template is no longer accepting reviews.');
       if (m.currentVersion && delta(version, m.currentVersion) <= 0)
         return fail(409, 'version_order', 'A newer version was published while this approval ran.');
-      const manifest = report.manifest;
+      const manifest = report.manifest!;
       const next = { ...row, status: 'published', publishedAt: at };
       omitIndex(next, 'GSI3');
+      // Approve always means "list on the website".
+      const listed: Template = {
+        ...m,
+        status: 'published',
+        listing: 'listed',
+        publishingVersion: null,
+        currentVersion: version,
+        title: manifest.name,
+        description: manifest.description,
+        category: manifest.categories[0]!,
+        tags: manifest.tags ?? [],
+        author: { display_name: manifest.author.display_name, username },
+        updatedAt: at,
+        GSI2SK: at,
+      };
+      Object.assign(listed, listingIndex(listed));
       await this.store.commit(
         [
           { before: row, after: next },
-          {
-            before: m,
-            after: {
-              ...m,
-              status: 'published',
-              publishingVersion: null,
-              currentVersion: version,
-              title: manifest.name,
-              description: manifest.description,
-              category: manifest.categories[0],
-              tags: manifest.tags ?? [],
-              author: {
-                display_name: manifest.author.display_name,
-                username,
-              },
-              updatedAt: at,
-              GSI1PK: 'STATUS#published',
-              GSI1SK: `${manifest.categories[0]}#${m.createdAt}`,
-              GSI2SK: at,
-            },
-          },
+          { before: m, after: listed },
         ],
         m.ownerSub,
       );
-    } else {
+      return { template_id: m.id, version, status: 'published', visibility: 'listed' };
+    }
+    {
       const next = { ...row, status: 'draft' };
       omitIndex(next, 'GSI3');
       await this.store.commit(
@@ -619,33 +764,23 @@ export class Products {
           { before: row, after: next },
           {
             before: m,
-            after: {
-              ...m,
-              status: m.currentVersion ? m.status : 'draft',
-              rejectionCount: m.rejectionCount + (decision === 'reject' ? 1 : 0),
-            },
+            // Reject always takes the whole template down; request changes leaves it as it was.
+            after:
+              decision === 'reject'
+                ? takeDown(m)
+                : { ...m, status: m.currentVersion ? m.status : 'draft' },
           },
-          {
-            after: {
-              PK: row.PK,
-              SK: `REVIEW#${at}#${unique()}`,
-              version,
-              decision,
-              reviewer: String(reviewer.name),
-              reviewerSub: p.sub,
-              at,
-              note,
-              comments,
-              ...(decision === 'reject' ? { reason: args.reason } : {}),
-              GSI2PK: `ACTOR#${p.sub}`,
-              GSI2SK: at,
-            },
-          },
+          { after: audit },
         ],
         m.ownerSub,
       );
+      return {
+        template_id: m.id,
+        version,
+        status: 'draft',
+        visibility: decision === 'reject' ? 'taken_down' : visibility(m),
+      };
     }
-    return { template_id: m.id, version, status: decision === 'approve' ? 'published' : 'draft' };
   }
   async report(p: Principal, input: unknown) {
     await this.active(p.sub);
@@ -904,10 +1039,7 @@ export class Products {
         delete next.ownerSub;
         delete next.purgeStatus;
         omitIndex(next, 'GSI2');
-        if (next.status === 'published') {
-          next.GSI1PK = 'STATUS#published';
-          next.GSI1SK = `${m.category}#${m.createdAt}`;
-        }
+        Object.assign(next, listingIndex({ ...m, ...next, status: String(next.status) }));
         await this.store.commit([{ before: current, after: next }]);
       }
       await this.assets.erase(`drafts/${creatorId(sub)}/`);
