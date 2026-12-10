@@ -87,9 +87,10 @@ function author(r: Recipe, linked = false) {
         : undefined;
   return linked && profile ? `<a class="creator-link" href="${profile}">${label}</a>` : label;
 }
-function card(entry: Entry, preview: boolean) {
+/** `compact` is the small home card: picture, title, creator. Ratings and downloads stay on /browse and the template page. */
+function card(entry: Entry, preview: boolean, compact = false) {
   const r = entry.recipe;
-  return `<article class="recipe-card" data-card="${escape(JSON.stringify(searchCard(entry)))}"><a class="card-link" href="/recipe/${escape(r.slug)}" aria-label="Explore ${escape(r.title)}"><div class="card-visual">${visual(r)}</div><div class="card-body"><div class="card-heading"><h3>${escape(r.title)}</h3>${preview ? '<span class="pill">Preview</span>' : ''}</div></div></a><div class="card-meta">${author(r, true)}<div class="card-stats"><span><span class="star" aria-hidden="true">☆</span> ${escape(ratings(r))}</span><span>${escape(downloads(r))}</span></div></div></article>`;
+  return `<article class="recipe-card" data-card="${escape(JSON.stringify(searchCard(entry)))}"><a class="card-link" href="/recipe/${escape(r.slug)}" aria-label="Explore ${escape(r.title)}"><div class="card-visual">${visual(r)}</div><div class="card-body"><div class="card-heading"><h3>${escape(r.title)}</h3>${preview ? '<span class="pill">Preview</span>' : ''}</div></div></a><div class="card-meta">${author(r, true)}${compact ? '' : `<div class="card-stats"><span><span class="star" aria-hidden="true">☆</span> ${escape(ratings(r))}</span><span>${escape(downloads(r))}</span></div>`}</div></article>`;
 }
 function promptBlock(text: string, title: string, start = false) {
   return promptBox({
@@ -110,13 +111,19 @@ function showcase(snapshot: Snapshot) {
   const entries = [...snapshot.entries]
     .sort((a, b) => a.ranks.popular - b.ranks.popular)
     .slice(0, SHOWCASE_LIMIT);
-  if (!entries.length)
-    return `<div class="showcase-empty"><p class="showcase-empty-title">No templates yet.</p><p><a href="/create">Create the first one</a>.</p></div>`;
+  if (!entries.length) return '';
   const motion = entries.length >= MARQUEE_MIN;
-  return `<div class="showcase${motion ? '' : ' showcase-few'}"><div id="showcase-track" class="showcase-track" ${motion ? 'data-marquee' : ''} tabindex="0" role="region" aria-label="Community templates">${entries.map((entry) => card(entry, preview)).join('')}</div></div><div class="showcase-more"><a class="button secondary" href="/browse">Browse more templates</a>${motion ? '<button class="showcase-pause" type="button" data-marquee-toggle aria-controls="showcase-track" aria-pressed="false" hidden><span class="sr-only">Pause moving templates</span><svg aria-hidden="true" viewBox="0 0 16 16"><path class="icon-pause" d="M5.5 3.5v9M10.5 3.5v9"/><path class="icon-play" d="M5 3.2v9.6L13 8z"/></svg></button>' : ''}</div>`;
+  return `<div class="showcase${motion ? '' : ' showcase-few'}"><div id="showcase-track" class="showcase-track" ${motion ? 'data-marquee' : ''} tabindex="0" role="region" aria-label="Community templates">${entries.map((entry) => card(entry, preview, true)).join('')}</div></div><div class="showcase-more"><a class="showcase-link" href="/browse">Browse all templates <span aria-hidden="true">→</span></a>${motion ? '<button class="showcase-pause" type="button" data-marquee-toggle aria-controls="showcase-track" aria-pressed="false" hidden><span class="sr-only">Pause moving templates</span><svg aria-hidden="true" viewBox="0 0 16 16"><path class="icon-pause" d="M5.5 3.5v9M10.5 3.5v9"/><path class="icon-play" d="M5 3.2v9.6L13 8z"/></svg></button>' : ''}</div>`;
 }
+/**
+ * Home: find, then create, both on the first screen. Create is the second sell
+ * and the one that fills the marketplace, so it says each thing once: what you
+ * do (headline), why (subline), go (button). With no templates yet there is
+ * nothing to choose, so the page says so in one line and Create moves up.
+ */
 function home(snapshot: Snapshot) {
-  return `<section class="home-find"><div class="home-intro"><h1>Find Space templates for Muse <span class="h1-line">Built by the community.</span></h1><p class="hero-description">Choose a template. Muse builds a Space from it and asks what you want to customize.</p></div>${showcase(snapshot)}</section><section class="home-create" aria-labelledby="home-create-title"><h2 id="home-create-title">Create your own template.</h2><p class="hero-description">Turn your Space into a template and share it with others.</p><a class="button" href="/create">Create your first template</a></section>`;
+  const empty = !snapshot.entries.length;
+  return `<section class="home-find${empty ? ' home-find-empty' : ''}"><div class="home-intro"><h1>Find Space templates for Muse <span class="h1-line">Built by the community.</span></h1><p class="hero-description">${empty ? 'No templates yet. The first one could be yours.' : 'Choose a template. Muse builds a Space from it and asks what you want to customize.'}</p></div>${showcase(snapshot)}</section><section class="home-create" aria-labelledby="home-create-title"><h2 id="home-create-title">Turn your Muse Space into an Ohhana template.</h2><p class="hero-description">Share it with others. Your fine-tuning becomes their starting point.</p><a class="button" href="/create">Get started</a><p class="home-create-note">Your personal data is removed before anything is shared.</p></section>`;
 }
 function browse(snapshot: Snapshot) {
   const search = `<div class="search" role="search"><label class="sr-only" for="recipe-search">Search templates</label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="recipe-search" type="search" name="q" placeholder="Search templates" autocomplete="off" aria-controls="recipe-grid" /><kbd aria-hidden="true">/</kbd></div>`;

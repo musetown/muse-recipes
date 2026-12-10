@@ -2004,11 +2004,12 @@ h1 em {
   }
 }
 
-/* Home: two sells on one screen. Find templates (a moving row of real cards),
-   then create your own. The Create section must land in the lower 40% of the
-   first screen on desktop (1440x900) and mobile (390x844), with or without cards. */
+/* Home: two sells on one screen. Find templates (a small moving row of real
+   cards), then the Create panel. The whole Create panel, button included, must
+   sit inside the first screen on desktop (1440x900) and mobile (390x844) with
+   cards, and start in the top half when the catalog is empty. */
 .home-find {
-  padding-top: 32px;
+  padding-top: 20px;
   text-align: center;
 }
 .home-intro {
@@ -2016,7 +2017,7 @@ h1 em {
   margin-inline: auto;
 }
 .home-intro h1 {
-  font-size: clamp(40px, 4.6vw, 60px);
+  font-size: clamp(36px, 3.6vw, 48px);
   line-height: 1.04;
 }
 /* Second line of the headline: the positioning, a step down from the hook. */
@@ -2028,10 +2029,10 @@ h1 em {
   letter-spacing: -0.025em;
   color: #3d3d3d;
 }
-.home-intro .hero-description,
-.home-create .hero-description {
-  max-width: 560px;
-  margin: 14px auto 0;
+.home-intro .hero-description {
+  max-width: 680px;
+  margin: 10px auto 0;
+  font-size: 15px;
 }
 /* Full-bleed row: moving cards leave at the screen edge, not the column edge. */
 body {
@@ -2039,14 +2040,14 @@ body {
 }
 .showcase {
   --gutter: max(0px, (100vw - 1200px) / 2, 32px);
-  margin-top: 28px;
+  margin-top: 22px;
   margin-inline: calc(50% - 50vw);
 }
 .showcase-track {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 256px;
-  gap: 20px;
+  grid-auto-columns: 208px;
+  gap: 16px;
   justify-content: safe center;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
@@ -2054,32 +2055,41 @@ body {
   scroll-behavior: auto;
   scrollbar-width: thin;
   scrollbar-color: #ddd transparent;
-  padding: 6px var(--gutter) 8px;
+  padding: 6px var(--gutter) 6px;
   scroll-padding-inline: var(--gutter);
   text-align: left;
 }
 .showcase-track:focus-visible {
   outline-offset: 2px;
-  border-radius: 20px;
+  border-radius: 16px;
 }
 .showcase-track .recipe-card {
   scroll-snap-align: start;
 }
-/* Compact cards on home: same content as /browse, less air. */
+/* Small cards on home: picture, title, creator. */
 .showcase-track .card-visual {
-  border-radius: 16px;
+  border-radius: 12px;
 }
 .showcase-track .card-body {
-  padding-top: 10px;
+  padding: 8px 1px 0;
 }
 .showcase-track .card-heading h3 {
-  font-size: 15px;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 550;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .showcase-track .card-meta {
-  padding: 6px 1px 0;
+  padding: 4px 1px 0;
 }
-.showcase-track .card-stats {
-  margin-top: 4px;
+.showcase-track .author {
+  min-width: 0;
+}
+.showcase-track .avatar {
+  width: 18px;
+  height: 18px;
+  font-size: 8px;
 }
 .showcase-track.is-looping {
   justify-content: start;
@@ -2092,21 +2102,34 @@ body {
 .showcase-track .recipe-card[data-clone] {
   animation: none;
 }
+/* One quiet link, so the only filled button on the screen is Create's. */
 .showcase-more {
   position: relative;
   display: flex;
+  align-items: center;
   justify-content: center;
-  margin-top: 12px;
+  min-height: 44px;
+  margin-top: 2px;
 }
-.showcase-more .button {
-  min-height: 40px;
-  padding: 8px 20px;
+.showcase-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: 14px;
+  text-decoration: none;
+}
+.showcase-link:hover {
+  color: var(--ink);
+  text-decoration: underline;
 }
 .showcase-pause {
   position: absolute;
   right: 0;
-  top: -2px;
-  width: 44px;
+  top: 4px;
+  width: 36px;
+  min-height: 36px;
   padding: 0;
   border-color: var(--rule);
   border-radius: 50%;
@@ -2117,8 +2140,8 @@ body {
   background: var(--surface);
 }
 .showcase-pause svg {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   stroke: currentColor;
   stroke-width: 1.6;
   stroke-linecap: round;
@@ -2132,51 +2155,43 @@ body {
 .showcase-pause[aria-pressed='true'] .icon-play {
   display: inline;
 }
-.showcase-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 240px;
-  margin-top: 28px;
-  padding: 32px 24px;
-  border: 1px solid var(--rule);
-  border-radius: 20px;
-  background: var(--surface);
-  color: var(--muted);
-  font-size: 15px;
-}
-.showcase-empty .showcase-empty-title {
-  color: var(--ink);
-  font-size: 20px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-.showcase-empty a {
-  color: var(--ink);
-}
+/* Create: the second hero. A quiet panel so it reads as its own offer, not a
+   footer to the row above. Headline, one line of why, one button. */
 .home-create {
-  margin-top: 24px;
-  padding: 28px 0 40px;
-  border-top: 1px solid var(--rule);
+  margin: 14px 0 56px;
+  padding: 40px 32px 36px;
+  border: 1px solid var(--rule);
+  border-radius: 24px;
+  background: var(--surface);
   text-align: center;
 }
+.home-find-empty + .home-create {
+  margin-top: 36px;
+  padding-block: 64px 60px;
+}
 .home-create h2 {
-  font-size: clamp(30px, 3vw, 40px);
-  font-weight: 500;
+  font-size: clamp(30px, 3vw, 42px);
+  font-weight: 600;
   line-height: 1.08;
   letter-spacing: -0.035em;
   text-wrap: balance;
 }
 .home-create .hero-description {
-  margin-top: 8px;
+  max-width: 560px;
+  margin: 12px auto 0;
+  color: #4a4a4a;
+  font-size: 17px;
 }
 .home-create .button {
   min-height: 48px;
-  margin-top: 18px;
-  padding-inline: 28px;
+  margin-top: 22px;
+  padding-inline: 32px;
   font-size: 15px;
+}
+.home-create-note {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 13px;
 }
 @media (prefers-reduced-motion: no-preference) {
   .home-intro h1 {
@@ -2186,7 +2201,7 @@ body {
     animation: enter 420ms var(--ease) 60ms backwards;
   }
   .showcase,
-  .showcase-empty {
+  .home-create {
     animation: enter 420ms var(--ease) 120ms backwards;
   }
 }
@@ -2198,49 +2213,53 @@ body {
 @media (max-width: 640px) {
   .showcase {
     --gutter: 18px;
+    margin-top: 16px;
   }
   .home-find {
-    padding-top: 16px;
+    padding-top: 8px;
   }
   .home-intro h1 {
-    font-size: clamp(30px, 8.4vw, 36px);
+    font-size: clamp(27px, 7.6vw, 31px);
   }
   .home-intro .h1-line {
-    margin-top: 6px;
-    font-size: 0.6em;
+    margin-top: 5px;
+    font-size: 0.58em;
   }
-  .home-intro .hero-description,
-  .home-create .hero-description {
+  .home-intro .hero-description {
     margin-top: 8px;
-    font-size: 15px;
-  }
-  .showcase,
-  .showcase-empty {
-    margin-top: 20px;
+    font-size: 14px;
+    line-height: 1.5;
   }
   .showcase-track {
-    grid-auto-columns: min(62%, 256px);
-    gap: 14px;
+    grid-auto-columns: min(42%, 168px);
+    gap: 12px;
   }
   .showcase-track .card-heading h3 {
-    font-size: 14px;
-  }
-  .showcase-more {
-    margin-top: 8px;
-  }
-  .showcase-empty {
-    min-height: 264px;
-    font-size: 14px;
+    font-size: 13px;
   }
   .home-create {
-    margin-top: 16px;
-    padding: 20px 0 32px;
+    margin: 8px 0 40px;
+    padding: 24px 20px 22px;
+    border-radius: 20px;
+  }
+  .home-find-empty + .home-create {
+    margin-top: 24px;
+    padding-block: 40px 36px;
   }
   .home-create h2 {
-    font-size: 28px;
+    font-size: clamp(24px, 7vw, 28px);
+  }
+  .home-create .hero-description {
+    margin-top: 10px;
+    font-size: 15px;
+    line-height: 1.5;
   }
   .home-create .button {
     width: 100%;
-    margin-top: 14px;
+    margin-top: 16px;
+  }
+  .home-create-note {
+    margin-top: 12px;
+    font-size: 12px;
   }
 }
