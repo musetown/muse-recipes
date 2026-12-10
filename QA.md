@@ -85,7 +85,7 @@ The rebrand shipped through M4D (#13) and later PRs. Status of each finding, re-
 | # | Sev | Where | Was (muse-recipes.com, Dec 9) | Status (ohhana.ai, Dec 10) |
 | - | --- | ----- | ----------------------------- | -------------------------- |
 | C1 | P0 | `<title>`, `og:site_name`, `og:title`, wordmark | "Muse Recipes" | **Fixed.** All 11 pages checked (`/`, `/browse`, `/start`, `/upload`, `/submissions`, `/admin`, `/privacy`, `/terms`, `/account`, `/review`, `/status`): title and `og:site_name` are "Ohhana - Muse Spaces built by the community"; wordmark `alt="Ohhana"`; no "Muse Recipes" anywhere. |
-| C2 | P0 | Footer | "Muse Recipes · Made by the community." | **Fixed.** Every page: "Community driven project, not affiliated with Meta." plus "Muse is a trademark of Meta." |
+| C2 | P0 | Footer | "Muse Recipes · Made by the community." | **Fixed.** Every page: "Not affiliated with Meta." (the trademark line and the Service status link were removed from the footer on 2026-12-10). |
 | C3 | P1 | Home hero | "Spaces worth sharing" / "Your next great Space starts here." / … | **Fixed.** "Find Space templates for Muse" / "Muse Spaces built by the community". |
 | C4 | P1 | Home share block, empty states | "Made a Space you love?", "The collection starts with us", … | **Fixed.** Share block: "Ask your Muse to create a template for a Space you love and share it with the community." + prompt + Copy prompt; empty state "No published templates yet." None of the old phrases appear on any page. |
 | C5 | P1 | Share prompt | "…on muse-recipes.com" | **Fixed.** Replaced (2026-12-10) by the short share prompt that points Muse at https://ohhana.ai/skill (skill 2.0.1 adds the first-time setup). |
