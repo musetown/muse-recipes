@@ -1,4 +1,5 @@
 import { clientIp } from '../../api/src/catalog/client-ip';
+import { Feedback } from '../../api/src/product/feedback';
 import { Delivery } from '../../api/src/product/delivery';
 import { runtimeSigningKey } from '@muse-recipes/auth/runtime';
 import { getSkill, checkSkillUpdates } from '@muse-recipes/api/skill';
@@ -291,6 +292,11 @@ export function createMcpHandler(deps: Deps) {
               if (!principal) throw new AuthError('missing_token');
               if (!deps.products) throw new Error('Product service missing');
               value = await deps.products.claimUsername(principal, args);
+              break;
+            case 'submit_feedback':
+              if (!principal) throw new AuthError('missing_token');
+              if (!deps.products) throw new Error('Product service missing');
+              value = await new Feedback(deps.products).submit(principal, args);
               break;
             case 'list_templates':
               value = await deps.catalog.list(args);
