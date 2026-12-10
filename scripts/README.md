@@ -144,8 +144,9 @@ thumbs cache for a day under immutable revision paths.
 `/status` performs bounded browser checks of catalog, OAuth metadata and MCP
 initialize, shows unknown before checks/without JS and degraded on failure, and
 reports the time of the check. It does not claim Google authentication or writes
-are healthy. `takedown@muse-recipes.com` appears in footer, status and report panel;
-this only publishes the address, it does not provision or verify a mailbox.
+are healthy. Footer, status, and template pages link to `/report`; signed-in reports
+are private to the reporter and administrators. `/admin` handles responses and
+takedowns. No takedown mailbox is required.
 
 `npm run secrets:scan` checks tracked and unignored new files for common credential
 formats and assigned secrets, redacting matches. CI and main deployment both run

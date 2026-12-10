@@ -11,7 +11,15 @@ export async function productRoute(
   event: APIGatewayProxyEventV2,
   deps: { guard: () => Guard; issuer: string; products: Products; catalog: Catalog },
 ) {
-  const path = event.rawPath,
+  const admin = event.rawPath.startsWith('/api/admin/');
+  if (
+    admin &&
+    !/^\/api\/admin\/(templates|takedown|reports(?:\/resolve)?|review(?:\/decision|\/[^/]+\/[^/]+)?)$/.test(
+      event.rawPath,
+    )
+  )
+    throw new CatalogError(404, 'not_found', 'Endpoint not found.');
+  const path = admin ? event.rawPath.replace('/api/admin', '/api') : event.rawPath,
     method = event.requestContext.http.method;
   const reviewer = path.startsWith('/api/review');
   const principal = await authorizeApi(
@@ -24,10 +32,10 @@ export async function productRoute(
           ? 'recipes:rate'
           : path === '/api/engagement/use' || path === '/api/engagement/updates'
             ? 'recipes:install'
-            : method === 'GET' || path.startsWith('/api/account')
+            : method === 'GET' || path.startsWith('/api/account') || path.startsWith('/api/reports')
               ? 'recipes:read'
               : 'recipes:create',
-      role: reviewer ? 'reviewer' : 'user',
+      role: admin ? 'admin' : reviewer ? 'reviewer' : 'user',
     },
   );
   const service = deps.products;
@@ -43,6 +51,17 @@ export async function productRoute(
     throw new CatalogError(400, 'invalid_json', 'Send a JSON object.');
   }
   const engagement = new Engagement(service, deps.catalog);
+  if (path === '/api/reports' && method === 'GET') return service.reports(principal, admin);
+  if (!admin && path === '/api/reports' && method === 'POST')
+    return service.report(principal, input);
+  if (admin && path === '/api/reports/resolve' && method === 'POST')
+    return service.resolveReport(principal, input);
+  if (admin && path === '/api/templates' && method === 'GET') {
+    const cursor = new URLSearchParams(event.rawQueryString).get('cursor');
+    return deps.catalog.list({ limit: 50, ...(cursor ? { cursor } : {}) });
+  }
+  if (admin && path === '/api/takedown' && method === 'POST')
+    return service.takedown(principal, input);
   if (path.startsWith('/api/engagement/') || path === '/api/my/installs')
     await throttle(
       deps.catalog.store,

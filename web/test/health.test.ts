@@ -43,7 +43,7 @@ describe('status checks', () => {
     expect(html).toContain('Live checks have not run yet');
     expect(html).toContain('JavaScript is required');
     expect(html).toContain('They do not sign in to Google');
-    expect(html).toContain('mailto:takedown@muse-recipes.com');
+    expect(html).toContain('href="/report"');
     expect(html).not.toContain('Live checks pending deployment');
   });
 });

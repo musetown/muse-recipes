@@ -23,7 +23,7 @@ A date-aware workout app for an apartment gym: three strength days, a long gym-t
 | Starts empty | Yes |
 | Needs Muse | 2026.12 or newer |
 | Licence | CC-BY-4.0 |
-| Author | Muse Recipes |
+| Author | Ohhana |
 | Fidelity | Not verified yet. No fresh-paste test has been recorded, so this template is a draft and cannot be published. |
 
 ## The master prompt
@@ -849,6 +849,6 @@ Cover:
 
 ---
 
-Apartment Gym Workout · `recipe:apartment-gym-workout` · v1.0.1 · CC-BY-4.0 · by Muse Recipes
+Apartment Gym Workout · `recipe:apartment-gym-workout` · v1.0.1 · CC-BY-4.0 · by Ohhana
 
 Paste the prompt → your app, your data.
