@@ -4,9 +4,16 @@ import type { CostAllocationTag } from './budget-alerts';
 export const PROJECT_TAG: CostAllocationTag = { key: 'project', value: 'muse-recipes' };
 
 /** The one canonical domain (DESIGN.md §3.4). `www` only redirects to it. */
-export const DOMAIN_NAME = 'muse-recipes.com';
+export const DOMAIN_NAME = 'ohhana.ai';
 export const WWW_DOMAIN_NAME = `www.${DOMAIN_NAME}`;
 export const SITE_URL = `https://${DOMAIN_NAME}`;
+/** Retained aliases and DNS records keep existing links working after cutover. */
+export const LEGACY_DOMAIN_NAME = 'muse-recipes.com';
+export const REDIRECT_DOMAIN_NAMES = [
+  WWW_DOMAIN_NAME,
+  LEGACY_DOMAIN_NAME,
+  `www.${LEGACY_DOMAIN_NAME}`,
+];
 
 /** Everything regional lives here (DESIGN.md §3.4) ... */
 export const PRIMARY_REGION = 'us-west-1';

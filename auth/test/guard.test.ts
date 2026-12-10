@@ -13,7 +13,7 @@ import {
 import { JWT_TYPES, signJwt } from '../src/lib/jwt';
 
 const KEY = 'guard-test-key-0123456789abcdefghijkl';
-const ISSUER = 'https://muse-recipes.com';
+const ISSUER = 'https://ohhana.ai';
 const NOW = new Date('2026-12-09T12:00:00Z');
 const now = Math.floor(NOW.getTime() / 1000);
 
@@ -160,7 +160,7 @@ describe('guard', () => {
 
   it('points a refused client at the resource metadata (RFC 9728)', () => {
     expect(wwwAuthenticate(ISSUER, 'mcp')).toBe(
-      'Bearer resource_metadata="https://muse-recipes.com/.well-known/oauth-protected-resource/mcp"',
+      'Bearer resource_metadata="https://ohhana.ai/.well-known/oauth-protected-resource/mcp"',
     );
     expect(wwwAuthenticate(ISSUER, 'mcp', new AuthError('invalid_token'))).toContain(
       'error="invalid_token"',

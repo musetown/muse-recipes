@@ -91,6 +91,9 @@ describe('M7 launch boundaries', () => {
     );
     expect(workflow).toContain('--method direct');
     expect(workflow).toContain('scripts/public-smoke.ts');
+    expect(workflow).toContain('vars.OHHANA_HOSTED_ZONE_ID');
+    expect(workflow).toContain('MuseRecipesProdCert:OhhanaHostedZoneId=$OHHANA_HOSTED_ZONE_ID');
+    expect(workflow).toContain("vars.MUSE_CATALOG_ORIGIN || 'https://muse-recipes.com'");
   });
   it('preserves deployed settings and fails closed if alarm recipients are missing', () => {
     const sub = {

@@ -4,7 +4,7 @@ import { createGuard } from '../src/guard';
 import { signJwt, JWT_TYPES } from '../src/lib/jwt';
 import { authorizeApi, authorizeMcpTool } from '../src/middleware';
 
-const issuer = 'https://muse-recipes.com';
+const issuer = 'https://ohhana.ai';
 const key = 'middleware-test-key-not-a-real-secret';
 const now = 100000;
 const token = (aud = 'api', scope = 'recipes:create', role = 'user') =>

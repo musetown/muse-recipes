@@ -11,16 +11,17 @@ describe('static public pages', () => {
       const html = renderPage(path, snapshot);
       expect(html).toContain('<h1>');
       expect(html).toContain('<main id="main">');
-      expect(html).toContain(`property="og:url" content="https://muse-recipes.com${path}"`);
-      expect(html).toContain(`rel="canonical" href="https://muse-recipes.com${path}"`);
+      expect(html).toContain(`property="og:url" content="https://ohhana.ai${path}"`);
+      expect(html).toContain(`rel="canonical" href="https://ohhana.ai${path}"`);
       const title = /<title>(.*?)<\/title>/.exec(html)?.[1];
       expect(html).toContain(`property="og:title" content="${title}"`);
       expect(html).toContain('property="og:description"');
       expect(html).toContain('name="robots" content="noindex"');
       expect(html).not.toContain('og:image');
       expect(html).not.toMatch(/<img\b|<style\b|\sstyle="|\son\w+="/);
-      expect(html).not.toMatch(/(?:src|href)="(?:https?:)?\/\/(?!muse-recipes\.com)/);
+      expect(html).not.toMatch(/(?:src|href)="(?:https?:)?\/\/(?!ohhana\.ai)/);
       expect(html).toContain('rel="icon" href="/favicon.svg"');
+      expect(html).not.toContain('mailto:takedown@');
     });
   }
   it('has a real favicon', () => {

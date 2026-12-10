@@ -1,4 +1,4 @@
-export const contributePrompt = 'Share my best Muse Space as a template on muse-recipes.com';
+export const contributePrompt = 'Share my best Muse Space as a template on ohhana.ai';
 
 /** The same short, public starting point on home and Contribute. */
 export function contributionPrompt() {
