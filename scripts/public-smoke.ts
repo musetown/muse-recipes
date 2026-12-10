@@ -1,3 +1,4 @@
+import { verifyInstallBoundary } from './install-smoke';
 import { verifyPublicSkill } from './skill-smoke';
 import { checkServices } from '../web/src/health';
 async function main() {
@@ -34,58 +35,9 @@ async function main() {
   if (checks.some((check) => check.state !== 'available')) process.exitCode = 1;
 }
 
-/** Read-only checks of the deployed anonymous boundary; no install receipts are created. */
-async function verifyInstallBoundary(origin: string) {
-  const request = (path: string, init?: RequestInit) =>
-    fetch(`${origin}${path}`, {
-      ...init,
-      redirect: 'manual',
-      signal: AbortSignal.timeout(15000),
-    });
-  const listing = await request('/api/templates?limit=1');
-  const catalog = (await listing.json()) as { templates?: { slug: string; version: string }[] };
-  const template = catalog.templates?.[0];
-  if (!listing.ok || !template) throw new Error('Public discovery returned no template');
-  const { slug, version } = template;
-  const preview = await request(`/api/templates/${slug}/preview`);
-  const metadata = (await preview.json()) as Record<string, unknown>;
-  if (!preview.ok || 'master_prompt' in metadata || 'spec' in metadata)
-    throw new Error('Public preview exposes template instructions or is unavailable');
-  const page = await request(`/recipe/${slug}`);
-  const html = await page.text();
-  if (!page.ok || html.includes('numbered-spec') || /href="[^"\s]*\.mrec"/.test(html))
-    throw new Error('Public recipe page exposes build content or a raw bundle link');
-  for (const path of [
-    `/api/templates/${slug}`,
-    `/api/templates/${slug}/download`,
-    `/assets/templates/${slug}/${version}/bundle.mrec`,
-    '/delivery/not-a-ticket',
-  ]) {
-    const denied = await request(path);
-    if (denied.status !== 401 || !denied.headers.get('www-authenticate'))
-      throw new Error(`Anonymous content access must challenge: ${path}`);
-  }
-  for (const name of ['get_template', 'use_template']) {
-    const denied = await request('/mcp', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json, text/event-stream',
-        'MCP-Protocol-Version': '2025-06-18',
-      },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: 'install-boundary',
-        method: 'tools/call',
-        params: { name, arguments: { slug } },
-      }),
-    });
-    if (denied.status !== 401 || !denied.headers.get('www-authenticate'))
-      throw new Error(`Anonymous MCP ${name} must challenge`);
-  }
-  console.log('PASS Public discovery and signed-in template/download boundary');
-}
-void main().catch(() => {
-  console.error('Public smoke checks failed.');
+void main().catch((error: unknown) => {
+  console.error(
+    `Public smoke checks failed: ${error instanceof Error ? error.message : 'unknown failure'}`,
+  );
   process.exitCode = 1;
 });

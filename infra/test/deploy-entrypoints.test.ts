@@ -92,7 +92,9 @@ describe('GitHub deployment entrypoints', () => {
       timeout: 30000,
     });
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain('Public smoke checks failed.');
+    expect(result.stderr).toContain(
+      'Public smoke checks failed: SMOKE_ORIGIN must be an HTTPS origin',
+    );
     expect(result.stderr).not.toMatch(/TransformError|top-level await|Top-level await/);
   }, 35000);
 });

@@ -172,7 +172,11 @@ export class Edge extends Construct {
           origin: mcpOrigin,
           responseHeadersPolicy: mcpHeaders,
         },
-        '/delivery/*': { ...passThrough, origin: mcpOrigin },
+        '/delivery/*': {
+          ...passThrough,
+          origin: mcpOrigin,
+          responseHeadersPolicy: mcpHeaders,
+        },
         '/assets/templates/*/assets/screenshots/thumbs/*-400.webp': {
           ...cached,
           origin: bucketOrigin(props.assetsBucket),
@@ -195,7 +199,7 @@ export class Edge extends Construct {
         [`/${PUBLISHED_ASSETS_PREFIX}/*`]: {
           ...passThrough,
           origin: mcpOrigin,
-          responseHeadersPolicy: lockedHeaders,
+          responseHeadersPolicy: mcpHeaders,
         },
       },
     });
