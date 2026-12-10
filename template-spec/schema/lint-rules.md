@@ -55,10 +55,11 @@ Also `META`: `id` is `template:<slug>`; `spec.app.name` equals `name`; `updated_
 | **L14** | `spec.app.starts_empty` is not `true`, or `prompt.txt` does not contain the starts-empty rule. |
 | **L15** | An email address appears in any string in the manifest. (The licence is enforced by the schema: every template is `CC-BY-4.0`, the one community licence.) |
 
-Three further lint groups have no L-number in DESIGN.md §1.9:
+Four further lint groups have no L-number in DESIGN.md §1.9:
 
 - **`SLOT`** — a slot's `default` or `example` does not fit its `type`: `text` over 200 characters, a number outside `min`/`max`, an `enum` value outside `options`, an `enum` without `options`, a `date` that is not `YYYY-MM-DD`, a `url` that is not `https://`, a `list` outside `min_items`/`max_items`, an `override_map` whose keys are not dates or whose values are not text.
 - **`BRIEF`** — **Draft:** the manifest has no `brief`. **Error:** a `brief` text contains a link, markdown or HTML, a `{{...}}` placeholder, or remix wording (sharing terms are the same for every template and are not part of the brief); a line is repeated; `brief.customization` is empty while the template declares slots. Lengths and counts are in the schema. The brief is also covered by L08, L09, L15 and the injection scan.
+- **`ICON`** — `assets.icon` is declared and its image is not square, is under 256 px or over 1024 px a side, is over 512 KB, or looks blank. The icon is optional; a missing file, a wrong hash or embedded metadata fail as for any asset (`INTEGRITY`, `PRIVACY`).
 - **`CHECKLIST`** — `spec.checklist` lacks a check in one of the six categories (`builds`, `starts_empty`, `structure`, `content`, `behaviour`, `visual`), or repeats an id.
 
 ## Integrity — `INTEGRITY`

@@ -139,6 +139,9 @@ export interface Spec {
   checklist: ChecklistItem[];
 }
 
+/** The template's icon: a square image shown as its thumbnail. */
+export type IconAsset = Omit<ImageAsset, 'caption'>;
+
 export interface ImageAsset {
   path: string;
   sha256: string | null;
@@ -173,6 +176,8 @@ export interface Verification {
   checked_at: string | null;
   muse_version: string | null;
   method: 'fresh-paste' | null;
+  /** How the test build was kept away from the source Space. Absent on runs recorded by hand. */
+  isolation?: 'separate_session' | 'clean_room';
   scores?: { structure: number; content: number; behaviour: number; visual: number };
   failed_checks?: string[];
 }
@@ -205,7 +210,7 @@ export interface Manifest {
   slots: Slot[];
   ambiguities?: Ambiguity[];
   spec: Spec;
-  assets: { cover: ImageAsset; screenshots: Screenshot[]; demos?: DemoAsset[] };
+  assets: { cover: ImageAsset; icon?: IconAsset; screenshots: Screenshot[]; demos?: DemoAsset[] };
   changelog: ChangelogEntry[];
   verification: Verification;
   deprecated?: { reason: string; sunset_date?: string };

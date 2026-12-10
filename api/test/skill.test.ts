@@ -28,8 +28,8 @@ describe('published manifest schema and example', () => {
       304,
     );
     const built = buildManifest(JSON.parse(example.body));
-    expect(built.findings).toEqual([]);
-    expect(built.status).toBe('pass');
+    expect(built.findings.map((f) => f.rule)).toEqual(['L12']);
+    expect(built.status).toBe('draft');
     expect(built.files?.['prompt.txt']).toContain('Pocket Budget');
   });
 });

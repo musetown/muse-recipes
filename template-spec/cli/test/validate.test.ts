@@ -351,6 +351,33 @@ describe('dates and personal data (L08, L09, L15)', () => {
     expect(schema.length).toBeLessThanOrEqual(6);
   });
 
+  it('accepts a square icon, records its size at build, and rejects one that is not an icon', () => {
+    const icon = {
+      path: 'assets/icon.png',
+      sha256: null,
+      width: null,
+      height: null,
+      alt: 'A coin.',
+    };
+    const withIcon = (size: [number, number], noise = true) =>
+      check({
+        manifest: (m) => (m.assets.icon = { ...icon }),
+        before: (dir) => writeFileSync(join(dir, 'assets/icon.png'), png(size[0], size[1], noise)),
+      });
+    const good = withIcon([512, 512]);
+    expect(good.findings).toEqual([]);
+    expect(good.manifest?.assets.icon).toMatchObject({ width: 512, height: 512 });
+    expect(good.manifest?.assets.icon?.sha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(rules(withIcon([512, 400]))).toContain('ICON');
+    expect(rules(withIcon([128, 128]))).toContain('ICON');
+    expect(rules(withIcon([512, 512], false))).toContain('ICON');
+    // Declared but not in the bundle fails like any other asset; no icon at all is fine.
+    expect(rules(check({ manifest: (m) => (m.assets.icon = { ...icon }) }))).toContain('INTEGRITY');
+    expect(
+      rules(check({ manifest: (m) => (m.assets.icon = { ...icon, path: 'assets/logo.png' }) })),
+    ).toContain('SCHEMA');
+  });
+
   it('catches written-out dates', () => {
     const report = check({
       manifest: (m) => (m.spec.views[1]!.description = 'Balances as of March 3, 2026.'),

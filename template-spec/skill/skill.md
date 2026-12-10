@@ -2,7 +2,7 @@
 name: ohhana-templates
 description: Turn a fine-tuned Muse Space into an Ohhana template that another Muse can rebuild faithfully for a different owner, or install, customise and keep an Ohhana template up to date. Use for "share/publish my Space as a template", "use/install this template", a pasted Ohhana prompt, or an update check.
 metadata:
-  version: 2.0.11
+  version: 2.0.12
 ---
 
 # Ohhana templates
@@ -46,14 +46,14 @@ The owner usually arrives with one of these one-line prompts:
 A creator who already has a template arrives from their page on ohhana.ai with one of these. The template is named by its share link (`https://ohhana.ai/s/…`) or, when nothing is live yet, by `"<name>" (<slug>)`. Do steps 1–3 below, then find the template in `my_templates` (match the link to its `share_url`, or the slug). If it is not among the owner's templates, say so and stop.
 
 - **"…help me create a new version of my template …"**: *Creator mode* step 13, a new version of a live template.
-- **"…publish version X.Y.Z of my template …"**: that version must be a `draft` in `my_templates`. Run the publish checklist (*Creator mode* step 11), then submit it (step 12). If the checklist fails, say what is missing instead of submitting. The site's "Publish" button and "submit" mean the same thing: the version goes to review.
+- **"…submit version X.Y.Z of my template … for review"** (older pages say "publish version X.Y.Z of my template …"): that version must be a `draft` in `my_templates`. If it has not passed the fresh-build check, run it now (*Creator mode* step 10). Run the publish checklist (step 11), then submit it (step 12). If something is missing, say what in plain words instead of submitting. "Submit for review", "publish" and "submit" mean the same thing: the version goes to review.
 - **"…help me address the review feedback on my template …"**: *Creator mode* step 13, *Needs changes*.
 
 `https://ohhana.ai/mcp` is Ohhana's MCP server. Fetching it with a plain GET returns a short text note that points here. The server itself speaks MCP over POST, so add it to Muse as an MCP server (connector). This skill is served at `https://ohhana.ai/skill`, with its version and checksum at `https://ohhana.ai/skill/version.json`.
 
 A template's file names and ids (`template:<slug>`, `<slug>-<version>.oh`, `template.md`, `muse_account_id`) are exact: write them as shown.
 
-Skill version 2.0.11. Template format 1.0. A copy is embedded in every `.oh` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
+Skill version 2.0.12. Template format 1.0. A copy is embedded in every `.oh` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
 
 ### First-time creator flow
 
@@ -64,10 +64,11 @@ The steps below go in this order, because each one depends on the one before it:
 3. **Ask which Space to share**, unless the owner already named it. Confirm it is theirs to share.
 4. **Account and username.** Publishing needs a Google sign-in and a claimed, permanent username. Do it now, before the work, so the upload cannot fail at the end: follow *Account and username*. Browsing never needs an account, and using a template needs only the sign-in, not a username.
 5. **Make the template**: *Creator mode* steps 1–7a (purpose, inputs, capture, decisions, layers and privacy checklist, ambiguities, manifest, the template's own Skill).
-6. **Screenshots from fictional data only**: *Creator mode* step 8. Never the owner's live Space. Every image checked, and the owner confirms the set before anything is uploaded.
-7. **Validate and test**: *Creator mode* steps 9–10 (build and validate through the Ohhana connection, with nothing to install, then the fresh-build test).
-8. **Submit**: *Creator mode* steps 11–12 (publish checklist, package, upload the private draft, submit when the owner asks; a new template then waits for review and has no share link until it is approved).
-9. **Report the status**: the exact version, that it is in review, any blockers, and https://ohhana.ai/submissions. There is no share link to give until a reviewer approves it. Review feedback is *Creator mode* step 13.
+6. **Pictures and icon from fictional data only**: *Creator mode* step 8. Never the owner's live data. Every image checked, and the owner confirms the set before anything is uploaded.
+7. **Check it and save it privately**: *Creator mode* step 9 (build and validate through the Ohhana connection, with nothing to install), then save the private draft (step 12, parts 1–2).
+8. **Test it yourself, automatically**: *Creator mode* step 10. You run the fresh-build check on the saved draft without the owner doing anything: no second chat for them to open, nothing for them to paste, no scoring by hand. Fix what it finds and run it again. Only decisions that are truly the owner's reach the owner.
+9. **Send for review**: *Creator mode* steps 11–12 (final checks, then submit when the owner says yes; a new template then waits for review and has no share link until it is approved).
+10. **Report the status**: the exact version, that it is in review, any blockers, and https://ohhana.ai/submissions. There is no share link to give until a reviewer approves it. Review feedback is *Creator mode* step 13.
 
 ## What a template is
 
@@ -90,7 +91,7 @@ Every part of a built Space belongs to exactly one layer. Classify everything th
 
 ### Pick the mode
 
-- **Creator mode**: "turn my Space into a template", "publish/share this", "help me create my first Space template", and for a template the owner already has: "create a new version of my template", "publish version X.Y.Z of my template", "address the review feedback on my template". A first-time owner follows the *first-time creator flow* in *Getting started*; otherwise read *Creator mode*.
+- **Creator mode**: "turn my Space into a template", "publish/share this", "help me create my first Space template", and for a template the owner already has: "create a new version of my template", "submit version X.Y.Z of my template for review", "address the review feedback on my template". A first-time owner follows the *first-time creator flow* in *Getting started*; otherwise read *Creator mode*.
 - **Installer mode**: "use/install this template", "help me find a Muse Space template", a pasted Ohhana prompt, "check my templates for updates". Read *Installer mode*.
 - **Account**: browsing needs none. Using a template needs one Google sign-in; publishing needs the sign-in and a username. Read *Account and username*.
 
@@ -162,7 +163,9 @@ Say this instead:
 | Making screenshots from the clean copy | "Taking pictures of a copy of your Space with made-up data in it, so nothing of yours shows." |
 | The visual-fidelity gate | "Checking the pictures look exactly like your Space." |
 | Building and validating | "Checking the template is complete and has nothing personal in it." |
-| The fresh-build test | "Testing that a fresh Muse can rebuild your Space from the template." |
+| Making the icon | "Making a small icon for your template. Here it is: do you like it?" |
+| The fresh-build check, while it runs | "Now I'm testing that a fresh Muse can rebuild your Space from the template. This takes a few minutes; you don't need to do anything." |
+| The fresh-build check, result | "It rebuilt your Space correctly." or "Two things came out different: … I'm fixing the template and testing again." |
 | Saving the draft | "Saved privately. Only you can see it, and it has not been sent." |
 | Submitting | "Sent to Ohhana for review." |
 
@@ -300,12 +303,12 @@ The shapes most often guessed wrong:
 - **`spec.design_tokens`**: `colors[]`, `typography[]`, `metrics[]`, each entry `id`, `value`, `usage`; optional `notes[]` of plain strings.
 - **`spec.persistence`**: `scope`, `storage`, `survives_refresh[]`, `rules[]`.
 - **`spec.playbook`** (step 7a): `install`, `build`, `operate`, `update`, `do_not_change` are arrays of strings; `troubleshooting` is an array of `{"symptom", "action"}`.
-- **`assets`**: `cover` and `screenshots[]`, optional `demos[]`. `cover` is `path` (`assets/cover.png`), `sha256`, `width`, `height`, `alt` (≤140), `caption` (≤300). A screenshot has the same six fields plus `views[]` (ids of the views it shows); its `path` is `assets/screenshots/NN-name.png` or `.webp`, two digits then lowercase words joined by hyphens. A demo is `path` (`assets/demos/name.mp4`), `sha256`, `alt`. `sha256` is the SHA-256 of the file bytes in lowercase hex and `width`/`height` are pixels; all three may be `null` until the file exists.
+- **`assets`**: `cover`, `icon` and `screenshots[]`, optional `demos[]`. `icon` is `path` (exactly `assets/icon.png` or `assets/icon.webp`), `sha256`, `width`, `height`, `alt`; it has no `caption`. `cover` is `path` (`assets/cover.png`), `sha256`, `width`, `height`, `alt` (≤140), `caption` (≤300). A screenshot has the same six fields plus `views[]` (ids of the views it shows); its `path` is `assets/screenshots/NN-name.png` or `.webp`, two digits then lowercase words joined by hyphens. A demo is `path` (`assets/demos/name.mp4`), `sha256`, `alt`. `sha256` is the SHA-256 of the file bytes in lowercase hex and `width`/`height` are pixels; all three may be `null` until the file exists.
 - **`changelog[]`**: newest first, each `version`, `date` (`YYYY-MM-DD`), `type` (`breaking`, `feature`, `fix`, `docs` or `assets`), `summary`. The first entry is this version.
-- **`verification`**: `fidelity_score` (integer 0–100), `grade` (`"A"`, `"B"`, `"C"`, `"D"` or `null`), `checked_at` (`YYYY-MM-DD` or `null`), `muse_version` (string or `null`), `method` (`"fresh-paste"` or `null`), `scores` (`structure`, `content`, `behaviour`, `visual`, each an integer 0–100) and `failed_checks[]` (ids from `spec.checklist`). Before the fresh-build test has run it is exactly `{"fidelity_score":0,"grade":null,"checked_at":null,"muse_version":null,"method":null}`.
+- **`verification`**: `fidelity_score` (integer 0–100), `grade` (`"A"`, `"B"`, `"C"`, `"D"` or `null`), `checked_at` (`YYYY-MM-DD` or `null`), `muse_version` (string or `null`), `method` (`"fresh-paste"` or `null`), `isolation` (`"separate_session"` or `"clean_room"`, set by the check), `scores` (`structure`, `content`, `behaviour`, `visual`, each an integer 0–100) and `failed_checks[]` (ids from `spec.checklist`). Never write this by hand: the fresh-build check (step 10) fills it in, including `isolation`. Before the check has run it is exactly `{"fidelity_score":0,"grade":null,"checked_at":null,"muse_version":null,"method":null}`.
 - **`ambiguities[]`**: `id`, `description`, `options[]` (at least 2), `resolution` (`resolved` with `resolved_value` and `reason`, or `user_choice_at_install` with a `slot` or a `prompt_question`).
 
-A complete, valid manifest. Its values are examples of shape only: never copy its names, text or numbers into a real template.
+A complete, valid manifest, as it stands before the fresh-build check has run. Its values are examples of shape only: never copy its names, text or numbers into a real template.
 
 ```json
 {
@@ -613,6 +616,13 @@ A complete, valid manifest. Its values are examples of shape only: never copy it
       "alt": "Pocket Budget",
       "caption": "Marketplace card."
     },
+    "icon": {
+      "path": "assets/icon.png",
+      "sha256": null,
+      "width": null,
+      "height": null,
+      "alt": "A green coin on a pale background."
+    },
     "screenshots": [
       {
         "path": "assets/screenshots/01-overview.png",
@@ -685,18 +695,11 @@ A complete, valid manifest. Its values are examples of shape only: never copy it
     }
   ],
   "verification": {
-    "fidelity_score": 91,
-    "grade": "A",
-    "checked_at": "2026-02-01",
-    "muse_version": "2026.12",
-    "method": "fresh-paste",
-    "scores": {
-      "structure": 95,
-      "content": 95,
-      "behaviour": 85,
-      "visual": 85
-    },
-    "failed_checks": []
+    "fidelity_score": 0,
+    "grade": null,
+    "checked_at": null,
+    "muse_version": null,
+    "method": null
   }
 }
 ```
@@ -790,6 +793,11 @@ The fresh-build test (step 10) captures the rebuild separately as **evidence**; 
 
 - **6 to 12**, PNG or WebP, ≤2 MB each, no device frame or browser chrome.
 - **Size and framing.** By default capture a phone viewport: 390×844 CSS px at 2× scale (780×1688 px). Crop to the app shell, with no empty page margins beside the Space. Every screenshot in the set uses the same viewport and aspect ratio. A Space designed for desktop may use its design width instead, the same for every image. Never under 600 px on the short side or 800 px on the long side.
+- **Icon.** Every new template gets its own icon, like a Space's icon: `assets/icon.png` (or `.webp`), declared as `assets.icon`. It is shown small, as the template's thumbnail in the catalog and on the author's page.
+  - Square, 512×512 px (256 to 1024 allowed), at most 512 KB, filling the whole square; the site rounds the corners.
+  - If the Space already has an icon, use it when it is the author's own and shows nothing personal. Otherwise make one: a single simple symbol for what the Space does, in the Space's own colours (`spec.design_tokens.colors`), readable at thumbnail size.
+  - Nothing personal and nothing borrowed: no photos, no faces, no names or initials of people, no real places, no other company's logo or character, no screenshot shrunk down. No words; one or two letters at most.
+  - Show it to the author and ask if they like it. Change it if they ask. It is the one image here that is drawn, not captured.
 - The cover is separate from the screenshots: `cover.png`, 1200×630 (below). It is never one of the 6–12.
 - Every view appears in at least one. Then cover **states**, not just views: the opening view empty, each primary tab, a list and a detail populated with obviously fictional data, the main flow mid-way, and any reachable error or overflow state. Combine views in one image only to stay within 12.
 - Name them `01-<name>.png`, … in manifest order. Each has `alt` (≤140 characters), a one-sentence `caption` naming the state shown and what to compare ("Today view, empty state: …"), and `views`.
@@ -836,21 +844,43 @@ If `build_template` is not offered by the connection, upload the ZIP of `manifes
 
 Plus: schema, SHA-256 of every asset, generated files identical to what the manifest generates, and a scan for instructions that try to move data out, ask for credentials or override the builder's rules (flagged for a human reviewer).
 
-### 10. The fresh-build test (iterate until it passes)
+### 10. The fresh-build check (automatic)
 
-A template that has not passed this is a draft. It is a real test, run for real.
+A template that has not passed this cannot be sent for review. It is a real test, run for real, and **you run it yourself**. The owner does not open another chat, paste a prompt, watch a build or score anything. Tell them in one line that you are testing and that they need do nothing.
 
-1. Paste the generated `prompt.txt` into a **fresh Muse**: a new Space, no prior context, no memory of or access to the source. Testing in the conversation that built the template proves nothing.
-2. **Run A, answered:** answer the interview with fictional test-owner values (kept outside the bundle). Exercise each open choice; repeat for choices that change structure.
-3. **Run B, zero answers:** say "go" without answering. It must build a working Space with defaults and designed empty states.
-4. In each run: confirm it starts empty, then exercise every flow with disposable data, refresh to test persistence, and screenshot every view **and state** with the reference viewport and the same theme as the reference screenshots.
-5. Compare side by side with the reference screenshots and run every `spec.checklist` check (references hold fictional data only; never copy names, numbers or content out of them into a build), including every decision guard. Keep check-by-check evidence outside the bundle.
-6. Score four parts, each 0–100: **structure** (views, tabs, navigation), **content** (every collection item and field), **behaviour** (flows, rules, persistence), **visual** (tokens, layout, states, decisions). Fidelity = `structure × 0.30 + content × 0.30 + behaviour × 0.20 + visual × 0.20`, rounded. Grade: A ≥90, B 80–89, C 70–79, D <70.
-7. **Iterate on the manifest, never the build.** For each difference, find the statement that was missing, vague or contradictory, fix it (often a missing decision, state or token), rebuild, and rerun in another fresh Muse. Aim for ≥90. Stop at ≥80 with no critical failure if three rounds no longer improve it, and report what still differs.
-8. Record the final run in `verification`: `fidelity_score`, `grade`, `scores`, `checked_at`, `muse_version`, `method: "fresh-paste"`, `failed_checks`.
-9. **Publish bar: ≥80 and no failed check in a critical category** (`builds`, `starts_empty`, `content`, `behaviour`). An untested required capability is a blocker, not a pass. If you cannot run a fresh build or capture screenshots, leave verification at zero and nulls and report the blocker. Never estimate a score from reading the spec. Never record a run that did not happen.
+It runs on the saved draft, so save the draft first (step 12, parts 1–2).
 
-Any change to spec, slots, behaviour or reference assets invalidates the evidence: rerun before upload. At ≥90 a template may say "Verified reproduction — fidelity 94/100 (date, Muse version)", and nothing stronger at any score. Never say "pixel-perfect".
+1. **Start.**
+
+```json
+{"name":"fresh_build_check","arguments":{"action":"start","template_id":"template:pocket-budget","version":"1.1.0"}}
+```
+
+The answer holds a `run_id`, the `prompt`, the `questions`, the `checklist`, the reference `screenshots` to compare and the `rules`. The `prompt` is the only thing the test build may be made from.
+
+2. **Build fresh, twice, from the prompt alone.** Use the strongest separation you have, and record which one you really used:
+   - **`separate_session`** (use this whenever you can): hand the `prompt`, and nothing else, to a separate Muse session, helper or sub-agent that has never seen the source Space, has no access to it and has memory turned off or empty. It builds in a new, empty Space.
+   - **`clean_room`** (only when you cannot start a separate session): build it yourself in a new, empty Space, working from the `prompt` text alone. Do not open, read or copy the source Space or its files, your notes, the manifest or your memory of the Space while building. Where the prompt is silent or unclear, do what a stranger would do and count the result as a difference; never fill the gap from what you know.
+
+   **Run A, `answered`:** answer every question with made-up values that fit its type, never the owner's real answers. Exercise each open choice. **Run B, `zero_answers`:** answer nothing and say "go"; it must build a working Space with defaults and designed empty states.
+
+3. **Test each build.** Confirm it starts empty. Use every flow with throwaway data and refresh to test what is remembered. Take a picture of every view and state at the reference viewport and theme, and compare each with its reference screenshot. Then decide **every** checklist item, in each run, as it actually behaved: `true` only if you saw it hold. Unsure or untested is `false`.
+
+4. **Finish.** Ohhana scores the runs; you never compute or write a score.
+
+```json
+{"name":"fresh_build_check","arguments":{"action":"finish","template_id":"template:pocket-budget","version":"1.1.0","run_id":"0123456789abcdef0123456789abcdef","isolation":"separate_session","muse_version":"2026.12","results":{"answered":{"loads":true,"empty":true,"tabs":true,"items":true,"totals":true,"look":true},"zero_answers":{"loads":true,"empty":true,"tabs":true,"items":true,"totals":true,"look":false}}}}
+```
+
+The answer has `passed`, the `differences` (each failed check, the runs it failed in and whether it is critical) and a `message` in plain words. The result is recorded in the saved draft for you. Copy the returned `verification` object into your working manifest unchanged, so your copy and the saved draft stay the same. Delete the test Spaces.
+
+5. **Fix and repeat, on your own.** For each difference, find the statement in the template that was missing, vague or contradictory (often a missing decision, state or colour), fix the **manifest**, never the test build, check it (step 9), save the draft again and run the check again from Start. Any change to the template after a check makes that check stale: run it again. Keep going without asking the owner until it passes cleanly, or until three rounds no longer improve it.
+
+6. **What reaches the owner.** Relay the `message` in plain words, never a score or a check id. While you are fixing and retesting, one short line is enough ("Two things came out different: the rest timer and the accent colour. I'm fixing the template and testing again."). Ask the owner only when a difference needs their decision: the Space itself is ambiguous, two things in it contradict, or something cannot be rebuilt and must be dropped or changed. If it still does not pass after three rounds, say plainly what still differs and that it cannot be sent yet.
+
+7. **Never fake it.** If you cannot build a fresh Space at all, do not call finish: tell the owner the test could not be run and why. Never report a run that did not happen, never mark a check `true` you did not see hold, and never claim `separate_session` for a build you did yourself.
+
+Every mismatch you fixed becomes a `troubleshooting` entry in `spec.playbook`, and every place the builder hesitated becomes a `build` step (step 7a). A template may be described as tested, and nothing stronger: never "pixel-perfect".
 
 ### 11. Publish checklist
 
@@ -859,7 +889,8 @@ Any change to spec, slots, behaviour or reference assets invalidates the evidenc
 - [ ] The `brief` is written from the real Space, in plain words, and the author has read and agreed it.
 - [ ] Decisions confirmed by the author; every guard is a passing check.
 - [ ] The template's own Skill (`spec.playbook`) is complete and written from the fresh-build test.
-- [ ] Interview has at most 5 questions and the zero-answer run passed.
+- [ ] Interview has at most 5 questions, and the fresh-build check passed on the draft exactly as it will be submitted.
+- [ ] The icon is the template's own, shows nothing personal, and the author likes it.
 - [ ] Changelog entry for this version with a justified bump: **major** when an existing owner's Space needs a rebuild, migration or decision (slot removed, renamed or newly required; item, view or tab removed or renamed; stored-data change), **minor** for additions that break nothing, **patch** for fixes with no behaviour change.
 - [ ] Privacy checklist complete; the author has read `template.md` and agrees it contains nothing personal.
 - [ ] Screenshots captured from a clean copy of the actual Space in the author's own theme, with fictional data: never the author's live data, never a mock-up or replica. Each image verified for privacy and passed the visual-fidelity gate; the author confirmed the set contains nothing personal and looks like their Space.
@@ -883,7 +914,7 @@ The JSON blocks below are MCP call examples. Replace illustrative ids, versions,
 {"name":"whoami","arguments":{}}
 ```
 
-2. Save a **private draft**, only after the author has confirmed the screenshot set (step 8). For an archive whose base64 encoding is at most 4 MB, call `upload_template` with `bundle_base64` holding the real archive bytes. For larger archives (up to 25 MB), prepare a direct upload with the exact byte length:
+2. Save a **private draft**, only after the author has confirmed the screenshot set (step 8). The draft is saved before the fresh-build check (step 10), which runs on it. For an archive whose base64 encoding is at most 4 MB, call `upload_template` with `bundle_base64` holding the real archive bytes. For larger archives (up to 25 MB), prepare a direct upload with the exact byte length:
 
 ```json
 {"name":"upload_template","arguments":{"action":"prepare","bytes":5242880}}
@@ -975,7 +1006,7 @@ Finish helping the owner first. Then ask in one short line, for example: "That s
 Sending needs the owner's free sign-in (*Account and username*), no username:
 
 ```json
-{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.11"}}}
+{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.12"}}}
 ```
 
 Use `"type":"feedback"` for suggestions and confusion rather than errors. `message` is 10 to 2,000 characters. `context` is optional; its fields are `flow` (`install`, `create`, `publish`, `update`, `account`, `browse` or `other`), `tool`, `error`, `skill_version`, `template_slug` and `page`. Tell the owner in one line that it was sent.

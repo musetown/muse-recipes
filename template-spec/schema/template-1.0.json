@@ -157,6 +157,19 @@
       "required": ["cover", "screenshots"],
       "properties": {
         "cover": { "$ref": "#/$defs/imageAsset" },
+        "icon": {
+          "description": "The template's own icon, shown as its thumbnail in the catalog and on the creator's page. Square PNG or WebP, 256-1024 px a side, at most 512 KB (lint ICON). Optional so earlier bundles stay valid.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "sha256", "width", "height", "alt"],
+          "properties": {
+            "path": { "enum": ["assets/icon.png", "assets/icon.webp"] },
+            "sha256": { "$ref": "#/$defs/sha256" },
+            "width": { "$ref": "#/$defs/dimension" },
+            "height": { "$ref": "#/$defs/dimension" },
+            "alt": { "type": "string", "minLength": 1, "maxLength": 140 }
+          }
+        },
         "screenshots": {
           "description": "6-12 to publish (lint L06). Declared in the order of their nn- filename prefix.",
           "type": "array",
@@ -198,6 +211,10 @@
         },
         "muse_version": { "type": ["string", "null"], "maxLength": 40 },
         "method": { "enum": ["fresh-paste", null] },
+        "isolation": {
+          "description": "How the test build was kept away from the source Space: a separate Muse session with no access to it, or the same Muse building in a new empty Space from the prompt alone. Set by the fresh-build check.",
+          "enum": ["separate_session", "clean_room"]
+        },
         "scores": {
           "description": "The four parts of the score, each 0-100. Weights: structure 30, content 30, behaviour 20, visual 20.",
           "type": "object",

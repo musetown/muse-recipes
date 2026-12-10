@@ -13,6 +13,13 @@ import {
 import { LIMITS, type Finding, type Report } from '@muse-recipes/template-spec/validate';
 import { renderPrompt, renderRecipe } from '@muse-recipes/template-spec/generate';
 import type { Manifest } from '@muse-recipes/template-spec/types';
+import {
+  FRESH_BUILD_ISOLATION,
+  freshBuildResultsError,
+  scoreFreshBuild,
+  type FreshBuildIsolation,
+  type FreshBuildResults,
+} from '@muse-recipes/template-spec/fresh-build';
 import { requireRole, type Principal } from '@muse-recipes/auth/guard';
 import {
   CatalogError,
@@ -217,6 +224,17 @@ export class Products {
         return fail(400, 'invalid_bundle', 'bundle_base64: invalid base64.');
       bytes = Buffer.from(encoded, 'base64');
     }
+    return this.saveDraft(p, requireUsername(profile), bytes, args, update, upload);
+  }
+  /** Completes, validates and stores a private draft. Shared by upload and the fresh-build check. */
+  private async saveDraft(
+    p: Principal,
+    username: string,
+    bytes: Buffer,
+    args: Record<string, unknown>,
+    update: boolean,
+    upload?: Row,
+  ) {
     let validated, generated: string[];
     try {
       // A bundle of manifest.json and assets alone is complete: write what it lacks.
@@ -236,7 +254,7 @@ export class Products {
     const { report, files } = validated;
     if (report.status === 'fail' || !report.manifest) throw new ValidationError(report.findings);
     const m = report.manifest;
-    this.validateAuthor(m, p.sub, requireUsername(profile));
+    this.validateAuthor(m, p.sub, username);
     const slug = slugOf(m.slug),
       version = versionOf(m.version),
       PK = `TEMPLATE#${slug}`;
@@ -330,7 +348,7 @@ export class Products {
           description: m.description,
           category: m.categories[0]!,
           tags: m.tags ?? [],
-          author: { display_name: m.author.display_name, username: requireUsername(profile) },
+          author: { display_name: m.author.display_name, username: username },
           status: 'draft',
           currentVersion: '',
           createdAt: at,
@@ -373,6 +391,128 @@ export class Products {
                 ? 'it needs the fresh-build check: a fresh Muse must rebuild the Space from the template.'
                 : 'it needs the remaining checks in the findings.'
             }`,
+    };
+  }
+  /**
+   * The fresh-build check without hand scoring. start hands the builder the saved
+   * draft's prompt and checklist; finish takes what held in each run, scores it,
+   * records it in the draft and validates the draft again.
+   */
+  async freshBuild(p: Principal, input: unknown) {
+    const username = requireUsername(await this.active(p.sub));
+    const args = object(input);
+    if (args.action !== 'start' && args.action !== 'finish')
+      return fail(400, 'invalid_arguments', 'action: choose start or finish.');
+    const slug = slugOf(args.template_id),
+      version = versionOf(args.version);
+    const m = await this.owner(p, slug),
+      row = await this.store.get<VersionRow>(m.PK, `VERSION#${version}`);
+    if (!row || row.status !== 'draft')
+      return fail(409, 'invalid_state', 'Only a saved draft can be checked. Save the draft first.');
+    const { files, report } = validateArchive(await this.assets.read(row.bundleKey));
+    if (report.status === 'fail' || !report.manifest) throw new ValidationError(report.findings);
+    const manifest = report.manifest;
+    if (args.action === 'start') {
+      await this.store.consume(p.sub, Math.floor(this.now().getTime() / 3600000));
+      const run_id = unique();
+      await this.store.commit(
+        [
+          {
+            after: {
+              PK: `USER#${p.sub}`,
+              SK: `FRESHBUILD#${run_id}`,
+              slug,
+              version,
+              bundleKey: row.bundleKey,
+              startedAt: this.now().toISOString(),
+              ttl: Math.floor(this.now().getTime() / 1000) + 7 * 86400,
+            },
+          },
+        ],
+        p.sub,
+      );
+      return {
+        run_id,
+        template_id: m.id,
+        version,
+        // The only thing the test build may be made from.
+        prompt: Buffer.from(files['prompt.txt']!).toString('utf8'),
+        runs: [
+          {
+            id: 'answered',
+            how: 'Answer each question below with made-up values that fit its type. Never use the real owner’s answers.',
+          },
+          {
+            id: 'zero_answers',
+            how: 'Answer nothing: say "go". It must build a working Space with defaults and empty states.',
+          },
+        ],
+        questions: manifest.slots.map((slot) => ({
+          id: slot.id,
+          question: slot.prompt_question,
+          type: slot.type,
+          required: slot.required,
+        })),
+        checklist: manifest.spec.checklist,
+        screenshots: manifest.assets.screenshots.map((shot) => ({
+          path: shot.path,
+          views: shot.views,
+          compare: shot.caption,
+        })),
+        rules: [
+          'Build each run in a new, empty Space from the prompt alone.',
+          'Best: a separate Muse session or helper that has never seen the source Space and has no memory of it (isolation separate_session).',
+          'Otherwise build it yourself in a new empty Space without opening, reading or recalling the source Space, its files, your notes or your memory of it (isolation clean_room). Where the prompt is silent, do what a stranger would do, not what the source does.',
+          'After each run, test every checklist item in the built Space and report true or false for each. Report what happened, not what should have happened.',
+          'Delete the test Spaces when finished. Call finish with the results; Ohhana scores them.',
+        ],
+      };
+    }
+    const run_id = text(args.run_id, 'run_id', 32);
+    const run = /^[a-f0-9]{32}$/.test(run_id)
+      ? await this.store.get(`USER#${p.sub}`, `FRESHBUILD#${run_id}`)
+      : undefined;
+    if (!run || run.slug !== slug || run.version !== version)
+      return fail(400, 'unknown_run', 'run_id: start a fresh-build check for this version first.');
+    if (run.bundleKey !== row.bundleKey)
+      return fail(
+        409,
+        'stale_run',
+        'The draft changed after this check started. Start the check again on the saved draft.',
+      );
+    if (!FRESH_BUILD_ISOLATION.includes(args.isolation as FreshBuildIsolation))
+      return fail(400, 'invalid_arguments', 'isolation: choose separate_session or clean_room.');
+    const museVersion = text(args.muse_version, 'muse_version', 40);
+    const problem = freshBuildResultsError(manifest.spec.checklist, args.results);
+    if (problem) return fail(400, 'invalid_arguments', problem);
+    const outcome = scoreFreshBuild(manifest, args.results as FreshBuildResults, {
+      date: this.now().toISOString().slice(0, 10),
+      museVersion,
+      isolation: args.isolation as FreshBuildIsolation,
+    });
+    // Record the run in the draft itself; the generated files are rewritten to match.
+    const next: Files = Object.fromEntries(
+      Object.entries(files).filter(([name]) => !['prompt.txt', 'template.md'].includes(name)),
+    );
+    next['manifest.json'] = Buffer.from(
+      JSON.stringify({ ...manifest, verification: outcome.verification }, null, 2) + '\n',
+    );
+    const saved = await this.saveDraft(p, username, pack(next), { template_id: slug }, true);
+    await this.store.commit([{ before: run }], p.sub);
+    const count = outcome.differences.length;
+    return {
+      template_id: m.id,
+      version,
+      passed: outcome.passed,
+      differences: outcome.differences,
+      verification: outcome.verification,
+      validation: (saved as { validation: unknown }).validation,
+      // Plain words for the owner; scores stay in verification for reports.
+      message: outcome.passed
+        ? count
+          ? `A fresh Muse rebuilt the Space from the template. ${count === 1 ? 'One small thing' : `${count} small things`} came out different; it can still be sent for review.`
+          : 'A fresh Muse rebuilt the Space from the template and everything matched. It is ready to send for review.'
+        : `A fresh Muse rebuilt the Space from the template, but ${count === 1 ? 'one thing' : `${count} things`} came out different. The template needs fixing and testing again before it can be sent for review.`,
     };
   }
   async submit(p: Principal, input: unknown) {

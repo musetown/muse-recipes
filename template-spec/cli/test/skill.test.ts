@@ -30,6 +30,7 @@ describe('embedded skill examples', () => {
       new Set([
         'whoami',
         'build_template',
+        'fresh_build_check',
         'upload_template',
         'submit_template',
         'my_templates',
@@ -55,9 +56,17 @@ describe('embedded skill examples', () => {
     const example = readFileSync(new URL('manifest-example.json', SKILL_PATH), 'utf8');
     const embedded = blocks.find((block) => 'template_format_version' in block);
     expect(embedded).toEqual(JSON.parse(example));
+    // Valid as written; the only thing owed is the fresh-build check, which no example may pre-fill.
     const built = buildManifest(embedded);
-    expect(built.findings).toEqual([]);
-    expect(built.status).toBe('pass');
+    expect(built.findings.map((f) => [f.rule, f.severity])).toEqual([['L12', 'draft']]);
+    expect(built.status).toBe('draft');
+    expect((embedded as { verification: unknown }).verification).toEqual({
+      fidelity_score: 0,
+      grade: null,
+      checked_at: null,
+      muse_version: null,
+      method: null,
+    });
   });
 
   it('uses declared, type-valid answers and the actual version in the installer example', () => {

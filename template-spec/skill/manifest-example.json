@@ -303,6 +303,13 @@
       "alt": "Pocket Budget",
       "caption": "Marketplace card."
     },
+    "icon": {
+      "path": "assets/icon.png",
+      "sha256": null,
+      "width": null,
+      "height": null,
+      "alt": "A green coin on a pale background."
+    },
     "screenshots": [
       {
         "path": "assets/screenshots/01-overview.png",
@@ -375,17 +382,10 @@
     }
   ],
   "verification": {
-    "fidelity_score": 91,
-    "grade": "A",
-    "checked_at": "2026-02-01",
-    "muse_version": "2026.12",
-    "method": "fresh-paste",
-    "scores": {
-      "structure": 95,
-      "content": 95,
-      "behaviour": 85,
-      "visual": 85
-    },
-    "failed_checks": []
+    "fidelity_score": 0,
+    "grade": null,
+    "checked_at": null,
+    "muse_version": null,
+    "method": null
   }
 }

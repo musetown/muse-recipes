@@ -21,6 +21,7 @@
     "./archive": "./cli/src/archive.ts",
     "./validate": "./cli/src/validate.ts",
     "./generate": "./cli/src/generate.ts",
+    "./fresh-build": "./cli/src/fresh-build.ts",
     "./skill-release": "./cli/src/skill-release.ts"
   }
 }
