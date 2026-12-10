@@ -12,8 +12,8 @@ import { CatalogError } from '../catalog/model';
 import { object, slugOf, versionOf } from '../catalog/service';
 import { thumbnailKeys } from '../thumbnail/keys';
 /**
- * Adds each live template's public 400px screenshot thumbnails for the account
- * pages, the same files the public template page shows. Drafts and taken-down
+ * Adds each live template's tagline and public 400px screenshot thumbnails for the
+ * account pages, the same files the public template page shows. Drafts and taken-down
  * templates have no public files: theirs are null and empty.
  */
 async function withThumbnails<
@@ -23,15 +23,17 @@ async function withThumbnails<
     templates: await Promise.all(
       result.templates.map(async (t) => {
         const screenshots: { url: string; alt: string }[] = [];
+        let tagline: string | null = null;
         if (t.share_url && t.current_version) {
           const version = await catalog.store.version(t.slug, t.current_version);
+          tagline = version?.manifest?.tagline ?? null;
           const prefix = version?.assetPrefix ?? `assets/templates/${t.slug}/${t.current_version}`;
           for (const shot of version?.manifest?.assets.screenshots ?? []) {
             const key = shot.sha256 !== null && thumbnailKeys(`${prefix}/${shot.path}`)[0]?.key;
             if (key) screenshots.push({ url: `/${key}`, alt: shot.alt });
           }
         }
-        return { ...t, thumbnail_url: screenshots[0]?.url ?? null, screenshots };
+        return { ...t, tagline, thumbnail_url: screenshots[0]?.url ?? null, screenshots };
       }),
     ),
   };
@@ -109,6 +111,8 @@ export async function productRoute(
   if (admin && path === '/api/reports/resolve' && method === 'POST')
     return service.resolveReport(principal, input);
   if (admin && path === '/api/templates' && method === 'GET') return deps.catalog.liveTemplates();
+  if (admin && path === '/api/review/moderation/approve' && method === 'POST')
+    return service.approveModeration(principal, input);
   if (admin && path === '/api/takedown' && method === 'POST')
     return service.takedown(principal, input);
   if (path.startsWith('/api/engagement/') || path === '/api/my/installs')
