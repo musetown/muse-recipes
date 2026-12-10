@@ -51,7 +51,12 @@ export interface CatalogStore {
   metadata(slug: string): Promise<Metadata | undefined>;
   version(slug: string, version: string): Promise<Version | undefined>;
   profile(sub: string): Promise<Profile | undefined>;
-  consume(key: string, limit: number, now: number): Promise<boolean>;
+  consume(
+    key: string,
+    limit: number,
+    now: number,
+    options?: { window?: number; member?: string },
+  ): Promise<boolean>;
 }
 export class CatalogError extends Error {
   constructor(

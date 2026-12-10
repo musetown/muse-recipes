@@ -140,6 +140,6 @@ const PRODUCT_PARTITIONS = ['RATE#', 'USER#', 'USERNAME#', 'TEMPLATE#', 'ANON_IN
 export const TABLE_PARTITIONS = {
   api: [...PRODUCT_PARTITIONS, 'DELETION#'],
   mcp: [...PRODUCT_PARTITIONS],
-  purge: ['USER#', 'USERNAME#', 'TEMPLATE#', 'DELETION#'],
+  purge: ['USER#', 'USERNAME#', 'TEMPLATE#', 'DELETION#', 'ANON_INSTALL#'],
 } as const satisfies Record<string, readonly string[]>;
 export type TableRole = keyof typeof TABLE_PARTITIONS;

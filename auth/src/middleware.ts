@@ -43,6 +43,7 @@ export async function authorizeApi(
 const TOOL_SCOPES = {
   claim_username: 'recipes:create',
   use_template: 'recipes:install',
+  get_template: 'recipes:install',
   check_for_updates: 'recipes:install',
   upload_template: 'recipes:create',
   update_template: 'recipes:create',
@@ -54,15 +55,7 @@ const TOOL_SCOPES = {
 } as const;
 
 export async function authorizeMcpTool(guard: Guard, tool: string, authorization?: string) {
-  if (
-    [
-      'list_templates',
-      'get_template',
-      'get_skill',
-      'check_skill_updates',
-      'check_for_updates',
-    ].includes(tool)
-  )
+  if (['list_templates', 'get_skill', 'check_skill_updates', 'check_for_updates'].includes(tool))
     return undefined;
   if (!Object.hasOwn(TOOL_SCOPES, tool)) throw new AuthError('insufficient_scope');
   const principal = [
@@ -72,6 +65,7 @@ export async function authorizeMcpTool(guard: Guard, tool: string, authorization
     'submit_template',
     'my_templates',
     'use_template',
+    'get_template',
     'rate_template',
     'my_installs',
     'check_for_updates',

@@ -15,8 +15,6 @@ export const escape = (value: string | number | null | undefined): string =>
         char
       ]!,
   );
-const list = (items: string[]) =>
-  `<ul class="prose-list">${items.map((item) => `<li>${escape(item)}</li>`).join('')}</ul>`;
 const date = (value: string) =>
   new Date(value).toLocaleDateString('en-US', {
     month: 'short',
@@ -24,8 +22,6 @@ const date = (value: string) =>
     year: 'numeric',
     timeZone: 'UTC',
   });
-const valueText = (value: unknown) =>
-  typeof value === 'string' ? value : JSON.stringify(value, null, 2);
 export function searchCard(entry: Entry): SearchCard {
   const r = entry.recipe;
   return {
@@ -33,15 +29,7 @@ export function searchCard(entry: Entry): SearchCard {
     category: r.category,
     tags: r.tags,
     ranks: entry.ranks,
-    search: [
-      r.title,
-      r.description,
-      ...r.tags,
-      ...r.spec.views.map((v) => v.title),
-      ...r.spec.collections.map((c) => c.title),
-      ...r.spec.behaviour.map((b) => b.title),
-      'App Design language Persistence',
-    ].join(' '),
+    search: [r.title, r.description, ...r.tags].join(' '),
   };
 }
 function placeholder(r: Recipe) {
@@ -134,46 +122,8 @@ function browse(snapshot: Snapshot) {
   const search = `<div class="search" role="search"><label class="sr-only" for="recipe-search">Search templates</label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="recipe-search" type="search" name="q" placeholder="Search templates" autocomplete="off" aria-controls="recipe-grid" /><kbd aria-hidden="true">/</kbd></div>`;
   return `<header class="browse-heading"><h1>Browse Templates</h1></header>${search}
     <section id="search-results"><div class="results-line"><h2>All templates</h2><p id="result-count" role="status">${snapshot.entries.length} ${snapshot.entries.length === 1 ? 'template' : 'templates'}</p></div><div id="recipe-grid" class="recipe-grid">${snapshot.entries.map((entry) => card(entry, snapshot.source === 'preview')).join('')}</div><div id="empty-results" class="empty" ${snapshot.entries.length ? 'hidden' : ''}><p>${snapshot.entries.length ? 'No matching templates.' : 'No published templates yet.'}</p>${snapshot.entries.length ? '<button id="clear-search" class="plain" type="button">Clear search</button>' : ''}</div></section>
-    <noscript><p class="collection-note">All templates are shown above. Enable JavaScript for instant search. Prompts can be selected and copied by hand.</p></noscript>
+    <noscript><p class="collection-note">All templates are shown above. Enable JavaScript for instant search. Sign in with Google to use a template.</p></noscript>
     ${snapshot.source === 'preview' ? '<p class="collection-note">Preview template. Screenshots and build verification pending.</p>' : ''}`;
-}
-function numberedSpec(r: Recipe) {
-  const s = r.spec;
-  const parts: [string, string][] = [
-    [
-      'The app',
-      `<p>${escape(s.app.summary)}</p><p>${escape(s.app.form_factor)} · ${s.app.shell_width_px ? `${s.app.shell_width_px}px shell · ` : ''}${escape(s.app.tabs.join(' / '))}</p>`,
-    ],
-    [
-      'Design language',
-      Object.entries(s.design_tokens)
-        .map(
-          ([group, values]) =>
-            `<h3>${escape(group)}</h3>${group === 'notes' ? list(values as string[]) : `<dl class="definition-list">${(values as { id: string; value: string; usage: string }[]).map((token) => `<div><dt>${escape(token.id)} · ${escape(token.value)}</dt><dd>${escape(token.usage)}</dd></div>`).join('')}</dl>`}`,
-        )
-        .join(''),
-    ],
-    ...s.views.map(
-      (view) =>
-        [view.title, `<p>${escape(view.description)}</p>${list(view.elements)}`] as [
-          string,
-          string,
-        ],
-    ),
-    ...s.collections.map(
-      (collection) =>
-        [
-          collection.title,
-          `<p>${escape(collection.description ?? '')}</p>${collection.items.map((item) => `<details class="spec-item"><summary>${escape(item.name)}</summary><dl class="definition-list">${collection.fields.map((field) => `<div><dt>${escape(field.label)}</dt><dd>${escape(valueText(item.values[field.id]))}</dd></div>`).join('')}</dl></details>`).join('')}`,
-        ] as [string, string],
-    ),
-    ...s.behaviour.map((behaviour) => [behaviour.title, list(behaviour.rules)] as [string, string]),
-    [
-      'Persistence',
-      `<p>${escape(s.persistence.scope)} · ${escape(s.persistence.storage)}</p><h3>Survives a refresh</h3>${list(s.persistence.survives_refresh)}${list(s.persistence.rules)}`,
-    ],
-  ];
-  return `<ol class="numbered-spec">${parts.map(([title, content]) => `<li><details><summary>${escape(title)}</summary><div class="spec-content">${content}</div></details></li>`).join('')}</ol>`;
 }
 function detail(r: Recipe, preview: boolean) {
   const shots = r.screenshots.filter((shot) => safeImage(shot.url));
@@ -183,13 +133,12 @@ function detail(r: Recipe, preview: boolean) {
     ${preview ? '<p class="notice">Preview template · Real screenshots and fresh-paste verification are pending.</p>' : ''}
     ${r.listed === false ? '<p class="notice">Unlisted · shared by link. Not yet reviewed for listing on Ohhana.</p>' : ''}
     ${r.status === 'deprecated' ? '<p class="notice">This template is no longer maintained. Existing copies remain available.</p>' : ''}
-    <nav class="section-nav" aria-label="On this template"><a href="#reviews">Reviews</a><a href="#slots">Customization</a><a href="#spec">Template details</a></nav>
+    <nav class="section-nav" aria-label="On this template"><a href="#reviews">Reviews</a><a href="#slots">Customization</a></nav>
     <div class="detail-layout"><div class="detail-main">
     <section id="reviews" class="detail-section"><h2>Community reviews</h2><p id="rating-summary">${escape(ratings(r))}</p><div id="rating-distribution" class="rating-distribution" aria-label="Rating distribution">${r.rating.distribution ? `${[5, 4, 3, 2, 1].map((stars) => `<div><span>${stars} stars</span><meter min="0" max="${r.rating.count}" value="${r.rating.distribution![String(stars)] ?? 0}"></meter><span>${r.rating.distribution![String(stars)] ?? 0}</span></div>`).join('')}` : ''}</div>${!preview ? `<div class="rating-control" data-rating="${escape(r.slug)}"><h3>Your rating</h3><div class="rating-buttons" role="group" aria-label="Choose a star rating">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-stars="${n}" aria-label="${n} ${n === 1 ? 'star' : 'stars'}" aria-pressed="false" disabled>☆</button>`).join('')}</div><p id="rating-status" class="micro" role="status">Loading your rating…</p></div>` : ''}<div class="reviews-empty"><h3>No written reviews yet</h3><p class="micro">Written reviews aren’t open yet.</p></div></section>
-    <section id="slots" class="detail-section"><h2>Customization</h2><p>Muse asks these questions before building your Space.</p><div class="slots">${r.slots.map((slot) => `<article><div class="slot-heading"><h3>${escape(slot.label)}</h3><span class="micro">${slot.required ? 'Required' : 'Optional'}</span></div><p>${escape(slot.prompt_question)}</p><details><summary>More about this choice</summary><p>${escape(slot.description)}</p><p>Example: ${escape(valueText(slot.example))}</p><p>Default: ${escape(slot.default === null ? 'Muse will ask or leave it empty.' : valueText(slot.default))}</p><code>${escape(slot.placeholder)}</code></details></article>`).join('')}</div></section>
-    <div id="master-prompt" class="detail-section">${promptBlock(r.master_prompt, 'Use this template')}<p class="micro prompt-note">Copying needs no sign-in. For a connected Muse session, <a href="/start">start here</a>.</p>${!preview ? `<p><a class="button secondary" href="/api/templates/${escape(r.slug)}/download?version=${escape(r.version)}">Download .mrec ↓</a></p><p class="micro">Copying or downloading does not record an install. Ask Muse to use this template to track updates.</p>` : ''}</div>
-    <section id="spec" class="detail-section"><h2>Template details</h2>${numberedSpec(r)}</section>
-    <section id="verification" class="detail-section"><details><summary>Build verification</summary><p>${r.verification.checked_at ? `Last checked ${escape(date(r.verification.checked_at))} · Fidelity ${r.verification.fidelity_score}/100 · Grade ${escape(r.verification.grade)}` : 'Fresh-paste test pending. These are checks to perform, not passed results.'}</p>${list(r.spec.checklist.map((check) => check.check))}</details></section>
+    <section id="slots" class="detail-section"><h2>Customization</h2><p>Muse asks these questions before building your Space.</p><div class="slots">${r.slots.map((slot) => `<article><div class="slot-heading"><h3>${escape(slot.label)}</h3><span class="micro">${slot.required ? 'Required' : 'Optional'}</span></div><p>${escape(slot.prompt_question)}</p></article>`).join('')}</div></section>
+    <div id="master-prompt" class="detail-section">${promptBlock(`Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me use this template: https://ohhana.ai/recipe/${r.slug}.`, 'Use this template')}<p class="micro prompt-note">Browse free. Sign in with Google to use a template; no username needed. <a href="/start">Connect Muse</a>.</p>${!preview ? `<p><a class="button secondary" href="/api/templates/${escape(r.slug)}/download?version=${escape(r.version)}">Sign in to download .mrec ↓</a></p>` : ''}</div>
+    <section id="verification" class="detail-section"><details><summary>Build verification</summary><p>${r.verification.checked_at ? `Last checked ${escape(date(r.verification.checked_at))} · Fidelity ${r.verification.fidelity_score}/100 · Grade ${escape(r.verification.grade)}` : 'Build verification pending.'}</p></details></section>
     <section id="changelog" class="detail-section"><details><summary>Version history</summary>${[
       ...r.changelog,
     ]

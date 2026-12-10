@@ -1,3 +1,4 @@
+import { Delivery } from '../src/product/delivery';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import type { APIGatewayProxyEventV2, Context, LambdaFunctionURLEvent } from 'aws-lambda';
 import { cleanup } from '../../template-spec/cli/test/fixture';
@@ -20,6 +21,12 @@ function api(
   return createApiHandler({
     ...w,
     issuer,
+    delivery: new Delivery(
+      w.catalog,
+      w.products,
+      () => Promise.resolve('test-signing-key-at-least-thirty-two-bytes'),
+      issuer,
+    ),
     log: vi.fn(),
     pageAssets: () => Promise.resolve('<link rel="stylesheet" href="/static/test.css">'),
   })(
@@ -27,10 +34,20 @@ function api(
       rawPath: path,
       rawQueryString: '',
       headers: {
-        ...(cookie ? { origin: issuer } : { authorization: `Bearer ${w.token(sub)}` }),
+        ...(cookie
+          ? { origin: issuer }
+          : {
+              authorization: `Bearer ${w.token(sub, 'api', 'recipes:read recipes:create recipes:install')}`,
+            }),
         ...headers,
       },
-      ...(cookie ? { cookies: [`${COOKIES.access}=${w.token(sub)}`] } : {}),
+      ...(cookie
+        ? {
+            cookies: [
+              `${COOKIES.access}=${w.token(sub, 'api', 'recipes:read recipes:create recipes:install')}`,
+            ],
+          }
+        : {}),
       requestContext: {
         http: { method: body === undefined ? 'GET' : 'POST', sourceIp: '192.0.2.1' },
       },
@@ -46,6 +63,10 @@ async function mcp(
   sub?: string,
   scope?: string,
 ) {
+  if (name === 'get_template') {
+    sub ??= 'other';
+    scope ??= 'recipes:install';
+  }
   const result = await createMcpHandler({ ...w, issuer, log: vi.fn() })(
     {
       rawPath: '/mcp',

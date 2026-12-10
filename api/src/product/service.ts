@@ -61,7 +61,7 @@ const awaitingListing = (m: Metadata, row: VersionRow) =>
 /** Updates to listed templates, and flagged submissions, are reviewed before they go live. */
 const awaitingApproval = (row: VersionRow) => ['in_review', 'publishing'].includes(row.status);
 const SHARE_NOW = (url: string) =>
-  `Your submission is in review. It will be highlighted on ohhana.ai once approved. You can start sharing it now: ${url} — anyone with the link can use it.`;
+  `Your submission is in review. It will be highlighted on ohhana.ai once approved. You can start sharing it now: ${url} — anyone with the link can view it; using it needs a free Google sign-in.`;
 export const REVIEW_CHECKS = [
   'coherent',
   'starts_empty',
@@ -537,7 +537,13 @@ export class Products {
     }
     return { items, checklist: REVIEW_CHECKS, rating_flags: ratingFlags };
   }
-  async inspect(p: Principal, slug: string, version: string, reviewer = false) {
+  async inspect(
+    p: Principal,
+    slug: string,
+    version: string,
+    reviewer = false,
+    delivery?: (file: string) => Promise<string>,
+  ) {
     await this.active(p.sub);
     const m = await this.store.get<Template>(`TEMPLATE#${slug}`, 'METADATA');
     const row = await this.store.get<VersionRow>(`TEMPLATE#${slug}`, `VERSION#${version}`);
@@ -568,10 +574,13 @@ export class Products {
           // A private preview copy, with the same owner/reviewer gate as the text.
           const key = `${row.bundleKey.slice(0, -'bundle.mrec'.length)}${shot.path}`;
           await this.assets.write(key, files[shot.path]!, mime(shot.path));
-          return { url: await this.assets.download(key), alt: shot.alt };
+          return {
+            url: delivery ? await delivery(shot.path) : await this.assets.download(key),
+            alt: shot.alt,
+          };
         }),
       ),
-      bundle_url: await this.assets.download(row.bundleKey),
+      bundle_url: delivery ? await delivery('bundle') : await this.assets.download(row.bundleKey),
     };
   }
   async review(p: Principal, input: unknown) {
@@ -952,6 +961,19 @@ export class Products {
                   },
                 ]
               : []),
+          ]);
+        } else if (item.PK.startsWith('ANON_INSTALL#') && item.ownerSub === sub) {
+          await this.store.commit([
+            {
+              before: item,
+              after: {
+                PK: item.PK,
+                SK: item.SK,
+                version: item.version,
+                completed: item.completed,
+                retired: true,
+              },
+            },
           ]);
         } else if (item.SK.startsWith('REVIEW#')) {
           const next: Row = { ...item, reviewer: 'Former reviewer' };

@@ -50,7 +50,7 @@ export const TOOLS = [
   {
     name: 'get_template',
     description:
-      'Read a live template (listed or unlisted, see `listed`) by slug or recipe ID, optionally at a pinned version. Public; anyone with the slug can install it.',
+      'Read a live template (listed or unlisted, see `listed`) by slug or recipe ID, optionally at a pinned version. Needs Google sign-in, without a username. Opens listed or unlisted templates by slug.',
     inputSchema: {
       ...object({ slug: text, id: text, version: text }),
       oneOf: [{ required: ['slug'] }, { required: ['id'] }],
@@ -100,7 +100,7 @@ export const TOOLS = [
   {
     name: 'use_template',
     description:
-      'No account needed: send install_id (a locally generated UUID), slug, version and action install/complete; complete requires applied=true after building and verifying. Never send anonymous slot answers; keep slots, pins, history and update state locally. Signed-in use requires recipes:install. Default install creates one record per template and returns content for the Space build. Complete acknowledges a successful build. Update/rollback prepare content and return operation_id without advancing the installed version. Apply safely in the actual Space, then confirm with operation_id, applied=true and safety=preserves_user_data. Auto-apply patch/minor/major unless pinned; ask if safety is uncertain or user data would change. Rollback lasts 30 days and pins the restored version. Pin/unpin opt out/in; slots changes only declared private answers. Never send logged data or personalisations.',
+      'Sign in with recipes:install; no username needed. Send install_id (a locally generated UUID), slug, version and action install/complete; complete requires applied=true after building and verifying. Existing anonymous install IDs remain valid after sign-in. Never send local slot answers; keep slots, pins, history and update state locally. Signed-in use requires recipes:install. Default install creates one record per template and returns content for the Space build. Complete acknowledges a successful build. Update/rollback prepare content and return operation_id without advancing the installed version. Apply safely in the actual Space, then confirm with operation_id, applied=true and safety=preserves_user_data. Auto-apply patch/minor/major unless pinned; ask if safety is uncertain or user data would change. Rollback lasts 30 days and pins the restored version. Pin/unpin opt out/in; slots changes only declared private answers. Never send logged data or personalisations.',
     inputSchema: object(
       {
         slug: text,
@@ -136,7 +136,7 @@ export const TOOLS = [
   {
     name: 'submit_template',
     description:
-      'Submit an owned validated draft. Requires recipes:create and a claimed username. A template not yet listed goes live at once as unlisted: anyone with share_url can view and install it, and review only decides whether it is listed on ohhana.ai. An update to a listed template, or a submission flagged by the safety scan, stays in review and is not live until approved. Relay the returned message and share_url to the owner.',
+      'Submit an owned validated draft. Requires recipes:create and a claimed username. A template not yet listed goes live at once as unlisted: anyone with share_url can view it; using it needs a free Google sign-in, and review only decides whether it is listed on ohhana.ai. An update to a listed template, or a submission flagged by the safety scan, stays in review and is not live until approved. Relay the returned message and share_url to the owner.',
     inputSchema: object({ template_id: text, version: text }, ['template_id', 'version']),
     annotations: { ...annotations, readOnlyHint: false, idempotentHint: false },
   },

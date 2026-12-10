@@ -12,6 +12,7 @@ import { base64url, fromBase64url, safeEqual } from './encoding';
 export const JWT_TYPES = {
   /** RFC 9068. */
   access: 'at+jwt',
+  delivery: 'mr-delivery+jwt',
   transaction: 'mr-tx+jwt',
   consent: 'mr-consent+jwt',
 } as const;

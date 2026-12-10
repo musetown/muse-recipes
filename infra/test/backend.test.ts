@@ -90,10 +90,10 @@ describe('Backend', () => {
   });
 
   describe('MCP Function URL', () => {
-    it('is public and buffered', () => {
+    it('streams protected downloads without the buffered payload ceiling', () => {
       expect(only(main, 'AWS::Lambda::Url').Properties).toEqual({
         AuthType: 'NONE',
-        InvokeMode: 'BUFFERED',
+        InvokeMode: 'RESPONSE_STREAM',
         TargetFunctionArn: { 'Fn::GetAtt': [mcpId, 'Arn'] },
       });
     });

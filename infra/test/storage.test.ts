@@ -145,7 +145,12 @@ describe('Storage', () => {
       expect(allows(assets)).toEqual([
         expect.objectContaining({
           Action: 's3:GetObject',
-          Resource: { 'Fn::Join': ['', [bucketArn, '/assets/*']] },
+          Resource: {
+            'Fn::Join': [
+              '',
+              [bucketArn, '/assets/templates/*/assets/screenshots/thumbs/*-400.webp'],
+            ],
+          },
         }),
       ]);
     });

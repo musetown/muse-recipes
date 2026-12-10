@@ -59,6 +59,7 @@ describe('Alarms', () => {
     expect(alarms.map((a) => a.Properties.AlarmName).sort()).toEqual([
       'muse-recipes-prod-api-5xx',
       'muse-recipes-prod-dynamodb-throttles',
+      'muse-recipes-prod-harvest-detected',
       'muse-recipes-prod-lambda-throttles',
       'muse-recipes-prod-mcp-error-logs',
       'muse-recipes-prod-mcp-latency',
@@ -75,6 +76,21 @@ describe('Alarms', () => {
     }
   });
 
+  it('alerts on application harvest detection through the existing SNS topic', () => {
+    expect(alarm('harvest-detected').Properties).toMatchObject({
+      Namespace: 'MuseRecipes/Prod',
+      MetricName: 'HarvestDetected',
+      Period: 300,
+      Threshold: 1,
+      AlarmActions: [{ Ref: topicId }],
+    });
+    expect(
+      Object.values(resourcesOf(main, 'AWS::Logs::MetricFilter')).some(
+        (r) => r.Properties.FilterPattern === '{ $.message.event = "harvest_detected" }',
+      ),
+    ).toBe(true);
+  });
+
   it('1. API 5xx: more than 5 in 5 minutes', () => {
     expect(alarm('api-5xx').Properties).toMatchObject({
       Namespace: 'AWS/ApiGateway',
@@ -88,7 +104,9 @@ describe('Alarms', () => {
   });
 
   it('2a. MCP errors: any ERROR log line in 5 minutes', () => {
-    const filter = only(main, 'AWS::Logs::MetricFilter').Properties;
+    const filter = Object.values(resourcesOf(main, 'AWS::Logs::MetricFilter')).find(
+      (r) => r.Properties.FilterPattern === '{ $.level = "ERROR" }',
+    )!.Properties;
     const mcpLogGroup = (
       resourcesOf(main, 'AWS::Lambda::Function')[mcpFunctionId ?? '']?.Properties.LoggingConfig as {
         LogGroup: unknown;

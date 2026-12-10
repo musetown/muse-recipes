@@ -29,3 +29,14 @@ export function runtimeGuard(): Guard {
   });
   return guard;
 }
+
+/** Shared, cached signing key; callers use a distinct token type for delivery tickets. */
+let deliveryKey: (() => Promise<string>) | undefined;
+export function runtimeSigningKey() {
+  if (!deliveryKey) {
+    const name = process.env[ENV.signingKeyParameter];
+    if (!name) throw new ConfigurationError('Signing key parameter is not set');
+    deliveryKey = signingKeyFromSsm({ name, ssm: new SSMClient({}) });
+  }
+  return deliveryKey();
+}

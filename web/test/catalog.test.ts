@@ -14,7 +14,8 @@ describe('M3 catalog adapter', () => {
     const recipe = fixture().entries[0]!.recipe;
     const request = vi.fn((input: string | URL | Request) => {
       const url = inputUrl(input);
-      if (url.pathname.endsWith(recipe.slug)) return Promise.resolve(Response.json(recipe));
+      if (url.pathname.endsWith(`${recipe.slug}/preview`))
+        return Promise.resolve(Response.json(recipe));
       return Promise.resolve(
         Response.json({
           templates: url.searchParams.has('cursor') ? [{ slug: recipe.slug }] : [],

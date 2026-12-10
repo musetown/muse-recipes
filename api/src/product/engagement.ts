@@ -42,6 +42,8 @@ interface Install extends Row {
 interface AnonymousReceipt extends Row {
   version: string;
   completed: boolean;
+  ownerSub?: string;
+  retired?: boolean;
 }
 
 /** User data/Space storage never enters this service. Only private slot answers and template receipts. */
@@ -181,14 +183,6 @@ export class Engagement {
       }
     }
   }
-  async bundle(slug: string, version: string | undefined, ip: string, sub?: string) {
-    const recipe = await this.catalog.get({ slug, ...(version ? { version } : {}) });
-    const row = await this.store.get(`TEMPLATE#${slug}`, `VERSION#${recipe.version}`);
-    if (typeof row?.bundleKey !== 'string') return fail(404, 'not_found', 'Bundle unavailable.');
-    const url = await this.products.assets.download(row.bundleKey);
-    await this.download(slug, ip, sub);
-    return url;
-  }
   private cleanArchives(install: Install) {
     return Object.fromEntries(
       Object.entries(install.archivedSlotValues ?? {}).filter(
@@ -236,8 +230,8 @@ export class Engagement {
     }
     return { installs: items };
   }
-  /** Anonymous receipts contain no owner answers, account identity, or Space state. */
-  async useAnonymous(input: unknown) {
+  /** Legacy UUID receipts are claimed on sign-in; answers stay on the client. */
+  private async useLocal(p: Principal, input: unknown) {
     const args = object(input);
     fields(args, ['slug', 'version', 'action', 'install_id', 'applied']);
     const slug = slugOf(args.slug);
@@ -254,7 +248,7 @@ export class Engagement {
       return fail(
         400,
         'local_state_required',
-        'Keep updates, rollback, pins, answers and install history in your local install record. No account is required.',
+        'Keep updates, rollback, pins, answers and history in your local install record, or opt into account sync.',
       );
     const version = args.version === undefined ? undefined : versionOf(args.version);
     if (action === 'complete' && args.applied !== true)
@@ -267,60 +261,101 @@ export class Engagement {
       return fail(400, 'invalid_arguments', 'Use complete after applying the template.');
     const PK = `ANON_INSTALL#${createHash('sha256').update(`${slug}:${installId}`).digest('hex')}`;
     const SK = 'RECEIPT';
-    // Keep the small receipt permanently so old/replayed completions never count twice.
-    // Optimistic transactions make both identical and distinct concurrent installs safe.
     for (let attempt = 0; attempt < 16; attempt++) {
       const before = await this.store.get<AnonymousReceipt>(PK, SK);
+      if (before?.retired)
+        return fail(
+          410,
+          'install_retired',
+          'This receipt belongs to a deleted account. Use a new install ID.',
+        );
+      if (before?.ownerSub && before.ownerSub !== p.sub)
+        return fail(403, 'install_owner', 'This install belongs to another account.');
       if (before && version && version !== before.version)
         return fail(409, 'version_mismatch', 'This install_id already belongs to another version.');
-      const recipe = await this.catalog.get({
-        slug,
-        ...((before?.version ?? version) ? { version: before?.version ?? version } : {}),
-      });
-      const result = {
-        install_id: installId,
-        template_id: recipe.id,
-        installed_version: recipe.version,
-        state_storage: 'local' as const,
-      };
       if (action === 'complete' && !before)
         return fail(
           409,
           'install_required',
           'Fetch this template with install before confirming completion.',
         );
-      if (before && (action === 'install' || before.completed))
-        return {
-          ...result,
-          status: action === 'install' ? 'already_registered' : 'complete',
-          build_completed: before.completed,
-          ...(action === 'install' ? { template: recipe } : {}),
-        };
+      const recipe = await this.catalog.get({
+        slug,
+        ...((before?.version ?? version) ? { version: before?.version ?? version } : {}),
+      });
+      const completed = !!before?.completed || action === 'complete';
+      const counted = await this.store.get(`USER#${p.sub}`, `USE#${slug}`);
+      const result = {
+        install_id: installId,
+        template_id: recipe.id,
+        installed_version: recipe.version,
+        state_storage: 'local' as const,
+        build_completed: completed,
+        status:
+          action === 'complete' ? 'complete' : before ? 'already_registered' : 'ready_to_build',
+        ...(action === 'install' ? { template: recipe } : {}),
+      };
+      if (before?.ownerSub === p.sub && before.completed === completed && (!completed || counted))
+        return result;
       try {
-        if (action === 'install') {
-          await this.store.commit([
-            { after: { PK, SK, version: recipe.version, completed: false } },
-          ]);
-          return {
-            ...result,
-            status: 'ready_to_build',
-            build_completed: false,
-            template: recipe,
-          };
-        }
-        const metadata = await this.publicTemplate(slug);
-        await this.store.commit([
-          { before, after: { ...before!, completed: true } },
-          { before: metadata, after: { ...metadata, installCount: metadata.installCount + 1 } },
-        ]);
-        return { ...result, status: 'complete', build_completed: true };
+        const countNow = completed && !counted && !before?.completed;
+        const metadata = countNow ? await this.publicTemplate(slug) : undefined;
+        await this.store.commit(
+          [
+            {
+              before,
+              after: {
+                PK,
+                SK,
+                version: recipe.version,
+                completed,
+                ownerSub: p.sub,
+                GSI2PK: `ACTOR#${p.sub}`,
+                GSI2SK: `LOCAL_INSTALL#${PK}`,
+              },
+            },
+            ...(completed && !counted
+              ? [
+                  {
+                    after: {
+                      PK: `USER#${p.sub}`,
+                      SK: `USE#${slug}`,
+                      version: recipe.version,
+                      completedAt: this.now.toISOString(),
+                    },
+                  },
+                ]
+              : []),
+            ...(metadata
+              ? [
+                  {
+                    before: metadata,
+                    after: { ...metadata, installCount: metadata.installCount + 1 },
+                  },
+                ]
+              : []),
+          ],
+          p.sub,
+        );
+        return result;
       } catch (error) {
         if (!(error instanceof CatalogError) || error.status !== 409 || attempt === 15) throw error;
       }
     }
     return fail(409, 'conflict', 'This install changed. Retry using the same install_id.');
   }
+  use(
+    p: Principal,
+    input: { install_id: string; [key: string]: unknown },
+  ): ReturnType<Engagement['useLocal']>;
+  use(p: Principal, input: unknown): ReturnType<Engagement['useSynced']>;
   async use(p: Principal, input: unknown) {
+    await this.products.active(p.sub);
+    return object(input).install_id !== undefined
+      ? this.useLocal(p, input)
+      : this.useSynced(p, input);
+  }
+  private async useSynced(p: Principal, input: unknown) {
     await this.products.active(p.sub);
     const args = object(input);
     fields(args, [
@@ -378,8 +413,17 @@ export class Engagement {
         updatedAt: at,
         source,
       };
+      const counted = await this.store.get(PK, `USE#${slug}`);
       await this.store.commit(
-        [{ after: row }, { before: m, after: { ...m, installCount: m.installCount + 1 } }],
+        [
+          { after: row },
+          ...(!counted
+            ? [
+                { after: { PK, SK: `USE#${slug}`, version: recipe.version, completedAt: at } },
+                { before: m, after: { ...m, installCount: m.installCount + 1 } },
+              ]
+            : []),
+        ],
         p.sub,
       );
       return {

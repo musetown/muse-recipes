@@ -1,3 +1,4 @@
+import { Delivery } from '../src/product/delivery';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import type { APIGatewayProxyEventV2, Context, LambdaFunctionURLEvent } from 'aws-lambda';
 import { cleanup } from '../../template-spec/cli/test/fixture';
@@ -56,7 +57,18 @@ function api(
   scope = 'recipes:read recipes:rate recipes:install',
   sub = 'other',
 ) {
-  return createApiHandler({ ...w, issuer, log: vi.fn(), pageAssets: () => Promise.resolve('') })(
+  return createApiHandler({
+    ...w,
+    issuer,
+    delivery: new Delivery(
+      w.catalog,
+      w.products,
+      () => Promise.resolve('test-signing-key-for-delivery-at-least-32'),
+      issuer,
+    ),
+    log: vi.fn(),
+    pageAssets: () => Promise.resolve(''),
+  })(
     {
       rawPath: path,
       rawQueryString: '',
@@ -234,7 +246,12 @@ describe('M6 ratings, counters and private installs', () => {
       w.engagement.rate(w.principal('other'), { template_id: 'private-draft', stars: 3 }),
     ).rejects.toMatchObject({ status: 404 });
     await expect(
-      w.engagement.bundle('private-draft', undefined, '192.0.2.10'),
+      new Delivery(
+        w.catalog,
+        w.products,
+        () => Promise.resolve('test-signing-key-for-delivery-at-least-32'),
+        issuer,
+      ).bundle(w.principal('other'), 'private-draft'),
     ).rejects.toMatchObject({ status: 404 });
     expect((await api(w, `/creator/${creatorId('creator')}`, undefined, '', '')).body).toContain(
       'Used 1 times',

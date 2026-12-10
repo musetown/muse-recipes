@@ -1,3 +1,6 @@
+import { clientIp } from '../../api/src/catalog/client-ip';
+import { Delivery } from '../../api/src/product/delivery';
+import { runtimeSigningKey } from '@muse-recipes/auth/runtime';
 import { getSkill, checkSkillUpdates } from '@muse-recipes/api/skill';
 import { Engagement } from '@muse-recipes/api/engagement';
 import { runtimeProducts } from '@muse-recipes/api/product-runtime';
@@ -12,13 +15,14 @@ import { authorizeMcpTool } from '@muse-recipes/auth/middleware';
 import { runtimeGuard } from '@muse-recipes/auth/runtime';
 import { Catalog, CatalogError, object } from '@muse-recipes/api/catalog';
 import { runtimeCatalog } from '@muse-recipes/api/runtime';
-import { RateLimitError, throttle } from '@muse-recipes/api/rate-limit';
+import { RateLimitError, throttle, harvest, harvestUpdates } from '@muse-recipes/api/rate-limit';
 import { errorClass } from '@muse-recipes/api/response';
 import { DEFERRED_TOOLS, TOOLS } from './tools';
 
 export const PROTOCOL = '2025-06-18';
 interface Deps {
   catalog: Catalog;
+  delivery?: Delivery;
   products?: Products;
   guard: () => Guard;
   issuer: string;
@@ -187,17 +191,13 @@ export function createMcpHandler(deps: Deps) {
       let principal;
       if (
         tool &&
-        ![
-          'list_templates',
-          'get_template',
-          'get_skill',
-          'check_skill_updates',
-          'check_for_updates',
-          'use_template',
-        ].includes(tool)
+        !['list_templates', 'get_skill', 'check_skill_updates', 'check_for_updates'].includes(tool)
       ) {
         // Missing tokens fail before secret lookup or any product operation.
-        if (!headers.authorization) throw new AuthError('missing_token');
+        if (!headers.authorization) {
+          await throttle(deps.catalog.store, clientIp(event), undefined);
+          throw new AuthError('missing_token');
+        }
         principal = await authorizeMcpTool(deps.guard(), tool, headers.authorization);
       } else if (headers.authorization !== undefined) {
         principal =
@@ -207,7 +207,7 @@ export function createMcpHandler(deps: Deps) {
       }
       await throttle(
         deps.catalog.store,
-        event.requestContext.http.sourceIp,
+        clientIp(event),
         principal?.sub,
         tool === 'check_for_updates' || tool === 'use_template',
       );
@@ -270,6 +270,15 @@ export function createMcpHandler(deps: Deps) {
         }
         case 'tools/call': {
           const args = params.arguments === undefined ? {} : object(params.arguments);
+          if (['get_template', 'use_template'].includes(tool!))
+            await harvest(
+              deps.catalog.store,
+              clientIp(event),
+              principal?.sub,
+              { slug: args.slug ?? args.id },
+              undefined,
+              deps.log,
+            );
           let value;
           switch (tool) {
             case 'get_skill':
@@ -291,7 +300,7 @@ export function createMcpHandler(deps: Deps) {
               if (deps.products)
                 await new Engagement(deps.products, deps.catalog).download(
                   value.slug,
-                  event.requestContext.http.sourceIp,
+                  clientIp(event),
                   principal?.sub,
                 );
               break;
@@ -310,9 +319,8 @@ export function createMcpHandler(deps: Deps) {
               if (!deps.products) throw new Error('Product service missing');
               const engagement = new Engagement(deps.products, deps.catalog);
               if (tool === 'use_template') {
-                value = principal
-                  ? await engagement.use(principal, args)
-                  : await engagement.useAnonymous(args);
+                if (!principal) throw new AuthError('missing_token');
+                value = await engagement.use(principal, args);
               } else {
                 if (!principal) throw new AuthError('missing_token');
                 value =
@@ -336,6 +344,7 @@ export function createMcpHandler(deps: Deps) {
                     : await deps.products.upload(principal, args, tool === 'update_template');
               break;
             case 'check_for_updates':
+              await harvestUpdates(deps.catalog.store, clientIp(event), principal?.sub, args);
               value = await deps.catalog.updates(args);
               break;
             default:
@@ -346,6 +355,7 @@ export function createMcpHandler(deps: Deps) {
                 ],
               });
           }
+          if (principal && deps.delivery) value = await deps.delivery.protect(principal, value);
           return result({
             content: [{ type: 'text', text: JSON.stringify(value) }],
             structuredContent: value,
@@ -354,7 +364,26 @@ export function createMcpHandler(deps: Deps) {
         default:
           throw new RpcError(-32601, 'Method not found.');
       }
-    } catch (error) {
+    } catch (caught) {
+      let error: unknown = caught;
+      if (
+        error instanceof CatalogError &&
+        error.status === 404 &&
+        ['get_template', 'use_template'].includes(tool ?? '')
+      ) {
+        try {
+          await harvest(
+            deps.catalog.store,
+            clientIp(event),
+            undefined,
+            { missing: true },
+            undefined,
+            deps.log,
+          );
+        } catch (limited) {
+          error = limited;
+        }
+      }
       if (error instanceof AuthError)
         return failure(error.status, -32001, error.code, {
           'www-authenticate': wwwAuthenticate(deps.issuer, 'mcp', error),
@@ -398,6 +427,12 @@ export function createMcpHandler(deps: Deps) {
 export const handler = (event: LambdaFunctionURLEvent, context: Context) =>
   createMcpHandler({
     catalog: runtimeCatalog(),
+    delivery: new Delivery(
+      runtimeCatalog(),
+      runtimeProducts(),
+      runtimeSigningKey,
+      process.env.AUTH_ISSUER ?? 'https://ohhana.ai',
+    ),
     products: runtimeProducts(),
     guard: runtimeGuard,
     issuer: process.env.AUTH_ISSUER ?? 'https://ohhana.ai',

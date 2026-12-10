@@ -2,6 +2,7 @@ import {
   GetCommand,
   QueryCommand,
   UpdateCommand,
+  TransactWriteCommand,
   type DynamoDBDocumentClient,
 } from '@aws-sdk/lib-dynamodb';
 import {
@@ -75,22 +76,53 @@ export class DynamoCatalogStore implements CatalogStore {
     return this.get<Profile>(`USER#${sub}`, 'PROFILE');
   }
 
-  async consume(key: string, limit: number, now: number): Promise<boolean> {
-    const minute = Math.floor(now / 60);
+  async consume(
+    key: string,
+    limit: number,
+    now: number,
+    options: { window?: number; member?: string } = {},
+  ): Promise<boolean> {
+    const seconds = options.window ?? 60;
+    const window = Math.floor(now / seconds);
+    const Key = { PK: `RATE#${key}`, SK: `${seconds === 60 ? 'MINUTE' : 'WINDOW'}#${window}` };
+    const memberKey = options.member
+      ? { PK: Key.PK, SK: `${Key.SK}#${options.member}` }
+      : undefined;
+    if (memberKey && (await this.get(memberKey.PK, memberKey.SK))) return true;
+    const update = {
+      TableName: this.table,
+      Key,
+      UpdateExpression: 'SET #ttl = :ttl ADD #count :one',
+      ConditionExpression: 'attribute_not_exists(#count) OR #count < :limit',
+      ExpressionAttributeNames: { '#ttl': 'ttl', '#count': 'count' },
+      ExpressionAttributeValues: { ':ttl': (window + 2) * seconds, ':one': 1, ':limit': limit },
+    };
     try {
-      await this.client.send(
-        new UpdateCommand({
-          TableName: this.table,
-          Key: { PK: `RATE#${key}`, SK: `MINUTE#${minute}` },
-          UpdateExpression: 'SET #ttl = :ttl ADD #count :one',
-          ConditionExpression: 'attribute_not_exists(#count) OR #count < :limit',
-          ExpressionAttributeNames: { '#ttl': 'ttl', '#count': 'count' },
-          ExpressionAttributeValues: { ':ttl': (minute + 2) * 60, ':one': 1, ':limit': limit },
-        }),
-      );
+      if (memberKey) {
+        await this.client.send(
+          new TransactWriteCommand({
+            TransactItems: [
+              { Update: update },
+              {
+                Put: {
+                  TableName: this.table,
+                  Item: { ...memberKey, ttl: (window + 2) * seconds },
+                  ConditionExpression: 'attribute_not_exists(PK)',
+                },
+              },
+            ],
+          }),
+        );
+      } else await this.client.send(new UpdateCommand(update));
       return true;
     } catch (error) {
       if (error instanceof Error && error.name === 'ConditionalCheckFailedException') return false;
+      if (memberKey && error instanceof Error && error.name === 'TransactionCanceledException') {
+        // A concurrent request for the same slug already paid its allowance.
+        if (await this.get(memberKey.PK, memberKey.SK)) return true;
+        const row = await this.get<{ count: number }>(Key.PK, Key.SK);
+        if ((row?.count ?? 0) >= limit) return false;
+      }
       throw error;
     }
   }

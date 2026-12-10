@@ -33,8 +33,8 @@ describe('browse filtering, search and sort', () => {
     expect(slugs({ tag: 'work' })).toEqual(['test-productivity']);
     expect(slugs({ category: 'work' })).toEqual(['test-productivity']);
   });
-  it('searches title, description, tags and spec headings, excluding master prompt', () => {
-    for (const query of ['Apartment', 'date-aware', 'home-workout', 'Persistence', 'Reordering'])
+  it('searches title, description, tags, excluding build instructions', () => {
+    for (const query of ['Apartment', 'date-aware', 'home-workout'])
       expect(slugs({ query })).toContain(first.slug);
     expect(slugs({ query: 'YOUR_GYM_AND_MACHINES' })).toEqual([]);
   });

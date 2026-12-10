@@ -1,8 +1,9 @@
+import { discoveryView } from '../../api/src/catalog/preview';
 import { readFileSync } from 'node:fs';
 import type { Catalog } from '../../api/src/catalog/service';
 import { COMMUNITY_LICENSE, type Manifest } from '@muse-recipes/template-spec/types';
 
-export type Recipe = Awaited<ReturnType<Catalog['get']>>;
+export type Recipe = Awaited<ReturnType<Catalog['preview']>>;
 export const sorts = ['popular', 'rating', 'newest', 'updated'] as const;
 export type Sort = (typeof sorts)[number];
 export interface Entry {
@@ -30,7 +31,7 @@ export function fixture(): Snapshot {
     entries: [
       {
         ranks: { popular: 0, rating: 0, newest: 0, updated: 0 },
-        recipe: {
+        recipe: discoveryView({
           id: m.id,
           slug: m.slug,
           title: m.name,
@@ -57,7 +58,7 @@ export function fixture(): Snapshot {
           ambiguities: m.ambiguities ?? [],
           verification: m.verification,
           license: m.license ?? COMMUNITY_LICENSE,
-        },
+        }),
       },
     ],
   };
@@ -74,7 +75,14 @@ export async function loadCatalog(
     throw new Error('Catalog origin requires HTTPS.');
   }
   const get = async (path: string) => {
-    const response = await request(new URL(path, base), { signal: AbortSignal.timeout(10_000) });
+    let response = await request(new URL(path, base), { signal: AbortSignal.timeout(10_000) });
+    if (path.endsWith('/preview') && response.status === 404) {
+      response = await request(new URL(path.slice(0, -8), base), {
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (response.ok)
+        return discoveryView((await response.json()) as Awaited<ReturnType<Catalog['get']>>);
+    }
     if (!response.ok) throw new Error(`Catalog read failed (${response.status}).`);
     return (await response.json()) as unknown;
   };
@@ -111,12 +119,8 @@ export async function loadCatalog(
   }
   const entries: Entry[] = [];
   for (const slug of ranked.popular) {
-    const recipe = (await get(`/api/templates/${slug}`)) as Recipe;
-    if (
-      recipe.slug !== slug ||
-      recipe.status !== 'published' ||
-      typeof recipe.master_prompt !== 'string'
-    ) {
+    const recipe = (await get(`/api/templates/${slug}/preview`)) as Recipe;
+    if (recipe.slug !== slug || recipe.status !== 'published' || !Array.isArray(recipe.slots)) {
       throw new Error('Catalog detail is unavailable; rebuild.');
     }
     entries.push({

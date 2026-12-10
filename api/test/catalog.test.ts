@@ -200,7 +200,7 @@ describe('distributed throttling', () => {
     await throttle(f.store, '192.0.2.1', 'test-user', true, 121);
     const inputs = f.send.mock.calls.map(([c]) => (c as UpdateCommand).input);
     expect(inputs.map((c) => c.ExpressionAttributeValues?.[':limit'] as unknown)).toEqual([
-      60, 300, 30,
+      180, 180, 120, 30, 30,
     ]);
     expect(inputs[0]?.Key?.PK).toMatch(/^RATE#[a-f0-9]{64}$/);
     expect(inputs[0]).toMatchObject({

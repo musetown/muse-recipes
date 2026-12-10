@@ -143,15 +143,27 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
       version: '1.0.1',
     });
     const get = await f.handler(
-      request('tools/call', { name: 'get_template', arguments: { slug: 'apartment-gym-workout' } }),
+      request(
+        'tools/call',
+        { name: 'get_template', arguments: { slug: 'apartment-gym-workout' } },
+        { token: token() },
+      ),
       context,
     );
     expect(body(get).result.structuredContent.slots).toHaveLength(5);
     expect(body(get).result.structuredContent.master_prompt).toBe(f.seed.version.masterPrompt);
-    expect(f.guard).not.toHaveBeenCalled();
+    expect(f.guard).toHaveBeenCalledOnce();
   });
-  it.each(['claim_username', 'upload_template', 'update_template', 'rate_template', 'whoami'])(
-    'unauthenticated %s returns HTTP 401 with OAuth discovery before database access',
+  it.each([
+    'get_template',
+    'use_template',
+    'claim_username',
+    'upload_template',
+    'update_template',
+    'rate_template',
+    'whoami',
+  ])(
+    'unauthenticated %s returns HTTP 401 with OAuth discovery before secret lookup',
     async (name) => {
       const f = await setup();
       const response = await f.handler(request('tools/call', { name, arguments: {} }), context);
@@ -159,7 +171,7 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
       expect(response.headers?.['www-authenticate']).toContain(
         `${issuer}/.well-known/oauth-protected-resource/mcp`,
       );
-      expect(f.send).not.toHaveBeenCalled();
+      expect(f.send).toHaveBeenCalled(); // IP limiter only; no secret lookup.
       expect(f.guard).not.toHaveBeenCalled();
     },
   );
@@ -249,7 +261,11 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
   it('returns tool errors for inaccessible templates and protocol errors for invalid arguments', async () => {
     const f = await setup();
     const missing = await f.handler(
-      request('tools/call', { name: 'get_template', arguments: { slug: 'missing' } }),
+      request(
+        'tools/call',
+        { name: 'get_template', arguments: { slug: 'missing' } },
+        { token: token() },
+      ),
       context,
     );
     expect(body(missing).result.isError).toBe(true);
@@ -354,6 +370,8 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
     expect(body(response).result.protocolVersion).toBe(PROTOCOL);
     const instructions: string = body(response).result.instructions;
     expect(instructions).toContain('upgrade');
+    expect(instructions).toContain('using a template needs a free Google sign-in');
+    expect(instructions).not.toContain('no account needed');
     expect(instructions).toContain('ohhana://skill');
     expect(instructions).toMatch(/Installer .*use_template/);
     expect(instructions).toMatch(/Installer .*Google sign-in.*401 missing_token.*use_template/);
