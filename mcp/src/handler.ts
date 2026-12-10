@@ -259,17 +259,19 @@ export function createMcpHandler(deps: Deps) {
             case 'rate_template':
             case 'use_template':
             case 'my_installs': {
-              if (!principal && tool !== 'use_template') throw new AuthError('missing_token');
               if (!deps.products) throw new Error('Product service missing');
               const engagement = new Engagement(deps.products, deps.catalog);
-              value =
-                tool === 'rate_template'
-                  ? await engagement.rate(principal, args)
-                  : tool === 'use_template'
-                    ? principal
-                      ? await engagement.use(principal, args)
-                      : await engagement.useAnonymous(args)
+              if (tool === 'use_template') {
+                value = principal
+                  ? await engagement.use(principal, args)
+                  : await engagement.useAnonymous(args);
+              } else {
+                if (!principal) throw new AuthError('missing_token');
+                value =
+                  tool === 'rate_template'
+                    ? await engagement.rate(principal, args)
                     : await engagement.myInstalls(principal, args);
+              }
               break;
             }
             case 'upload_template':
