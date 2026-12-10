@@ -153,16 +153,35 @@ describe('M4B community marketplace', () => {
     expect(home).toContain(
       '<h1>Find Space templates for Muse <span class="h1-line">Built by the community.</span></h1>',
     );
-    expect(home).toContain('<a class="button secondary" href="/browse">Browse more templates</a>');
-    expect(home).toContain('<a class="button" href="/create">Create your first template</a>');
-    expect(home.indexOf('Browse more templates')).toBeLessThan(
-      home.indexOf('Create your first template'),
-    );
+    expect(home).toContain('href="/browse">Browse all templates');
+    expect(home).toContain('<a class="button" href="/create">Get started</a>');
+    expect(home.indexOf('Browse all templates')).toBeLessThan(home.indexOf('Get started'));
     expect(home).not.toContain(contributePrompt);
     expect(browse).toContain('All templates');
     expect(home).toContain('/account');
     expect(home).toContain('class="card-link"');
-    expect(home).toContain('No ratings yet');
+    // Home cards are small: picture, title, creator. The numbers live on browse.
+    expect(home).not.toMatch(/card-stats|No ratings yet/);
+    expect(browse).toContain('No ratings yet');
+  });
+  it('gives Create one headline, one reason and one button on home, each said once', () => {
+    for (const data of [snapshot, { source: 'api' as const, entries: [] }]) {
+      const html = renderPage('/', data);
+      const create = html.slice(
+        html.indexOf('<section class="home-create"'),
+        html.indexOf('</main>'),
+      );
+      expect(create).toContain('Turn your Muse Space into an Ohhana template.</h2>');
+      expect(create).toContain(
+        'Share it with others. Your fine-tuning becomes their starting point.',
+      );
+      expect(create.match(/<a /g)).toHaveLength(1);
+      expect(create.match(/template/gi)).toHaveLength(1);
+      expect(create).not.toMatch(/Create your|Create the first/);
+      expect(
+        html.slice(html.indexOf('<main'), html.indexOf('</main>')).match(/href="\/create"/g),
+      ).toHaveLength(1);
+    }
   });
   it('puts the gallery before the title and exposes all supplied screenshots', () => {
     const data = structuredClone(snapshot);
@@ -186,12 +205,12 @@ describe('M4B community marketplace', () => {
     data.source = 'api';
     const recipe = data.entries[0]!.recipe;
     recipe.downloads = 0;
-    expect(renderPage('/', data)).toContain('0 downloads');
+    expect(renderPage('/browse', data)).toContain('0 downloads');
     recipe.downloads = 1234;
-    expect(renderPage('/', data)).toContain('1,234 downloads');
+    expect(renderPage('/browse', data)).toContain('1,234 downloads');
     recipe.downloads = null;
-    expect(renderPage('/', data)).toContain('Downloads not recorded yet');
-    expect(renderPage('/', data)).not.toContain('0 downloads');
+    expect(renderPage('/browse', data)).toContain('Downloads not recorded yet');
+    expect(renderPage('/browse', data)).not.toContain('0 downloads');
   });
 });
 
@@ -243,17 +262,17 @@ describe('creation and honest discovery', () => {
       /manual-upload|Already have a template file|data-product=|product-content|claim-username|Choose your username|\.mrec/i,
     );
   });
-  it('renders an empty live catalog honestly: no cards, no motion, no browse-more, a way to share the first', () => {
+  it('renders an empty live catalog honestly: no cards, no motion, no browse link, one way to share the first', () => {
     const html = renderPage('/', { source: 'api', entries: [] });
-    expect(html).toContain('No templates yet.');
-    expect(html).toContain('<a href="/create">Create the first one</a>');
+    expect(html).toContain('No templates yet. The first one could be yours.');
+    expect(html).not.toContain('Choose a template.');
     expect(html).not.toMatch(
-      /class="recipe-card"|class="showcase-track"|data-marquee|Browse more templates|Apartment Gym|\d+ downloads/,
+      /class="recipe-card"|class="showcase-track"|data-marquee|Browse all templates|Apartment Gym|\d+ downloads/,
     );
     expect(html).toContain(
       '<h1>Find Space templates for Muse <span class="h1-line">Built by the community.</span></h1>',
     );
-    expect(html).toContain('href="/create">Create your first template</a>');
+    expect(html).toContain('<a class="button" href="/create">Get started</a>');
   });
   it('moves the showcase only when there are enough real templates, never padding or repeating in markup', () => {
     const make = (n: number) => {

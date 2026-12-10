@@ -638,7 +638,7 @@ M4C validation includes empty/single/populated catalog behavior, exact prompt co
 
 ### Create, not Contribute (Yash, 2026-12-10)
 
-The section where people make templates is called **Create** in every user-facing place: nav "Create", the page hero "Create a template from a Space you love.", the home section "Create your own template." with "Get started", account "Create a template", and submissions "Create a new version with Muse". The page lives at `/create`. `/upload` still serves the same page with canonical `/create`, so old links keep working. MCP, OAuth and API routes are unchanged. `create` is a reserved username. Code identifiers such as `contributePrompt` and `.contribute-hero` keep their names for now. They are not user-facing, and other branches are editing those files.
+The section where people make templates is called **Create** in every user-facing place: nav "Create", the page hero "Create a template from a Space you love.", the home section "Turn your Muse Space into an Ohhana template." with "Get started", account "Create a template", and submissions "Create a new version with Muse". The page lives at `/create`. `/upload` still serves the same page with canonical `/create`, so old links keep working. MCP, OAuth and API routes are unchanged. `create` is a reserved username. Code identifiers such as `contributePrompt` and `.contribute-hero` keep their names for now. They are not user-facing, and other branches are editing those files.
 
 ## Ohhana service feedback
 
