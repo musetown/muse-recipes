@@ -1,6 +1,13 @@
 {
-  "latest": "2.0.2",
+  "latest": "2.0.3",
   "releases": [
+    {
+      "version": "2.0.3",
+      "sha256": "707182c0ddbb72309ba25a8e9e5fdb1484fd95b9ea100f1d36c450d19e978954",
+      "released_at": "2026-12-10",
+      "supports_formats": ["1.0.0"],
+      "summary": "Smoother first run: the skill now opens with what Ohhana is, who it is for and what it never does (no passwords, no personal data sent, fictional-only screenshots, nothing public without the owner and a reviewer), then setup. Protections are unchanged."
+    },
     {
       "version": "2.0.2",
       "sha256": "61d157a4e0f7caddfae5fdad5361f0789b663afe0b9525ebbc6ee3ad5346fb0c",
