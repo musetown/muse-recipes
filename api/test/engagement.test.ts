@@ -217,9 +217,6 @@ describe('M6 ratings, counters and private installs', () => {
       ).installs,
     ).toEqual([]);
     expect((await mcp(w, 'my_installs', { sub: 'other' }, 'reviewer')).status).toBe(400);
-    expect((await w.products.exportAccount(w.principal('other'))).installs[0]).toMatchObject({
-      slot_values: { [slot]: 'Private owner answer' },
-    });
     const profile = await w.engagement.creator(creatorId('creator'));
     expect(profile.templates).toHaveLength(1);
     expect(JSON.stringify(profile)).not.toMatch(/Private owner answer|ownerSub|email|USER#/);

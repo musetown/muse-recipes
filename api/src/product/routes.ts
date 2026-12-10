@@ -95,7 +95,6 @@ export async function productRoute(
   }
   if (path === '/api/account/username' && method === 'POST')
     return service.claimUsername(principal, input);
-  if (path === '/api/account/export' && method === 'GET') return service.exportDownload(principal);
   if (path === '/api/account/delete' && method === 'POST') {
     if (input.confirm !== 'DELETE')
       throw new CatalogError(400, 'confirmation', 'Type DELETE to confirm account deletion.');

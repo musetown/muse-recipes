@@ -1229,11 +1229,8 @@ pre {
 .account-data > h2 {
   margin-bottom: 8px;
 }
-.account-data > p {
-  margin-bottom: 16px;
-}
-.account-data > p:empty {
-  display: none;
+.workspace-page .account-data > details {
+  margin: 16px 0 0;
 }
 .delete-account label:not(.check-row) {
   margin-top: 16px;

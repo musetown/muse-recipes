@@ -288,7 +288,7 @@ MCP: `upload_template({bundle_base64})` for small bundles; otherwise `upload_tem
 
 Future deployment changes: API/MCP code and permissions, packaged CLI schema/skill, direct-upload CORS/CSP, marketplace/detail routes through the API, three static account/contribution shells, and the hourly account-purge function. Upload the new web build (including `page-assets.json` and hashed assets) before enabling the new public-page routes. No secrets, Google client changes, identity pools, role promotions, catalog seeds or real submissions are part of this PR. The current canonical Recipe #1 remains blocked by missing screenshots/fresh-paste verification and will not appear in the live catalog until genuinely reviewed.
 
-Post-deploy checks still required: Google cookie refresh/sign-out; direct 25 MiB S3 upload and validation errors; owner/reviewer isolation; real approval and current public pages/MCP; export and a controlled purge exercise; CORS/CSP in production; and review of desktop/mobile screenshots. Local screenshots use fictional fixtures, not real accounts or a live deployment. The M5 screenshot directory is `/home/hatch/workspace/muse-recipes/m5-screenshots/` (outside git).
+Post-deploy checks still required: Google cookie refresh/sign-out; direct 25 MiB S3 upload and validation errors; owner/reviewer isolation; real approval and current public pages/MCP; a controlled purge exercise; CORS/CSP in production; and review of desktop/mobile screenshots. Local screenshots use fictional fixtures, not real accounts or a live deployment. The M5 screenshot directory is `/home/hatch/workspace/muse-recipes/m5-screenshots/` (outside git).
 
 ## M6 ratings, installs and updates (not deployed)
 

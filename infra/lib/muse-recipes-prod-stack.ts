@@ -96,11 +96,9 @@ export class MuseRecipesProdStack extends Stack {
       fn.addToRolePolicy(
         new iam.PolicyStatement({
           actions: ['s3:GetObject', 's3:PutObject'],
-          resources: [
-            'drafts/*',
-            'private/templates/*',
-            ...(isApi ? ['private/accounts/*'] : []),
-          ].map((prefix) => storage.assetsBucket.arnForObjects(prefix)),
+          resources: ['drafts/*', 'private/templates/*'].map((prefix) =>
+            storage.assetsBucket.arnForObjects(prefix),
+          ),
         }),
       );
       fn.addToRolePolicy(
