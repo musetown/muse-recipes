@@ -1,6 +1,13 @@
 {
-  "latest": "2.0.8",
+  "latest": "2.0.9",
   "releases": [
+    {
+      "version": "2.0.9",
+      "sha256": "449c485be5a466d6cfbe3cca4ca063c73eae11d0a9bf536defa6ad44d5c949a0",
+      "released_at": "2026-12-10",
+      "supports_formats": ["1.0.0"],
+      "summary": "Review comes first: a submitted template is in review and has no share link until a reviewer approves it. If the reviewer asks for changes, your Muse walks you through each point, fixes it with you and resubmits."
+    },
     {
       "version": "2.0.8",
       "sha256": "f9add46ade779d8120698b3a622e7cdf3c415c1fb9d02c277a2b5ba4b946d437",

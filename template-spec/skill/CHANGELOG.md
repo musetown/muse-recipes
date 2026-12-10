@@ -2,6 +2,14 @@
 
 Newest first. The first bullet of each entry is the one line shown to owners when their skill updates.
 
+## 2.0.9 — 2026-12-10
+
+- Review comes first: a submitted template is in review and has no share link until a reviewer approves it. If the reviewer asks for changes, your Muse walks you through each point, fixes it with you and resubmits.
+- **In review.** After `submit_template` the skill tells the author the template is in review, that a person reads it before anyone else can open it, and where to follow it (https://ohhana.ai/submissions). It no longer says a new template is live or shareable at once.
+- **No share link until approval.** A link is given only when a call returns a `share_url` that is not `null`. Until then the skill gives no template link, never builds one, and does not offer the bundle or prompt as a stand-in. On approval it gives the link once.
+- **Needs changes.** When a reviewer sends a version back, the skill says so plainly, relays every point, agrees each fix with the author, repeats the privacy, validation and build checks, saves over the same draft with `update_template`, shows a what was asked → what changed summary, and resubmits only when the author says to. It checks on a pending review at the start of a session and when asked.
+- *What this skill never does*, *Getting started* steps 8–9 and *Creator mode* steps 12–13 are updated to match. Templates that went live by link before this keep their link.
+
 ## 2.0.8 — 2026-12-10
 
 - Templates now carry a plain-language brief: what the template does, how people use it, what to know first, and how your Muse customizes it. New templates need one before they can be submitted.
