@@ -71,7 +71,7 @@ describe('Google auth infrastructure', () => {
     }
   });
 
-  it('grants auth item reads/writes and two exact secrets; API/MCP catalog reads, rate counters and the signing key', () => {
+  it('scopes product writes, purge and signing-key access to the existing table and bucket prefixes', () => {
     const policies = Object.values(resourcesOf(main, 'AWS::IAM::Policy'));
     for (const [, f] of functions) {
       const role = (f.Properties.Role as { 'Fn::GetAtt': string[] })['Fn::GetAtt'][0];
@@ -80,34 +80,41 @@ describe('Google auth infrastructure', () => {
       );
       expect(policy).toBeDefined();
       const statements = (
-        policy?.Properties.PolicyDocument as {
-          Statement: { Action: string | string[]; Resource: unknown }[];
+        policy!.Properties.PolicyDocument as {
+          Statement: { Action: string | string[]; Resource: unknown; Condition?: unknown }[];
         }
       ).Statement;
       const isAuth = f === fn;
-      expect(statements).toHaveLength(isAuth ? 2 : 4);
-      const data = statements.find((s) => JSON.stringify(s.Action).includes('dynamodb:'));
-      expect(data?.Action).toEqual(isAuth ? [...TABLE_ACTIONS] : 'dynamodb:GetItem');
-      expect(data?.Resource).toEqual({
-        'Fn::GetAtt': [Object.keys(resourcesOf(main, 'AWS::DynamoDB::Table'))[0], 'Arn'],
-      });
-      if (!isAuth) {
-        const query = statements.find((s) => s.Action === 'dynamodb:Query');
-        expect(JSON.stringify(query?.Resource)).toContain('/index/GSI1');
-        const update = statements.find((s) => s.Action === 'dynamodb:UpdateItem');
-        expect(update).toMatchObject({
-          Resource: data?.Resource,
-          Condition: { 'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['RATE#*'] } },
-        });
-        expect(JSON.stringify(statements)).not.toMatch(
-          /dynamodb:(PutItem|DeleteItem|Scan|BatchWriteItem)/,
+      const isPurge = String(f.Properties.FunctionName).endsWith('account-purge');
+      const secret = statements.find((s) => s.Action === 'ssm:GetParameter');
+      if (isPurge) expect(secret).toBeUndefined();
+      else {
+        expect(JSON.stringify(secret?.Resource)).toContain(PARAMETERS.signingKey);
+        expect(JSON.stringify(secret?.Resource).includes(PARAMETERS.googleClientSecret)).toBe(
+          isAuth,
         );
       }
-      const secret = statements.find((s) => s.Action === 'ssm:GetParameter');
-      expect(JSON.stringify(secret?.Resource)).toContain(PARAMETERS.signingKey);
-      expect(JSON.stringify(secret?.Resource).includes(PARAMETERS.googleClientSecret)).toBe(isAuth);
-      if (isAuth) expect(JSON.stringify(statements)).not.toContain('*');
+      expect(JSON.stringify(statements)).not.toMatch(/dynamodb:(Scan|BatchWriteItem)|s3:\*|ssm:\*/);
+      for (const statement of statements) expect(statement.Resource).not.toBe('*');
+      const writes = statements.find((s) => JSON.stringify(s.Action).includes('dynamodb:PutItem'));
+      expect(writes).toBeDefined();
+      if (isAuth) expect(writes?.Action).toEqual([...TABLE_ACTIONS]);
+      else {
+        expect(JSON.stringify(writes?.Resource)).toContain(
+          Object.keys(resourcesOf(main, 'AWS::DynamoDB::Table'))[0],
+        );
+        expect(JSON.stringify(writes?.Condition)).toContain('dynamodb:LeadingKeys');
+        const s3 = statements.filter((s) => JSON.stringify(s.Action).includes('s3:'));
+        expect(s3.length).toBeGreaterThan(0);
+        expect(JSON.stringify(s3)).not.toContain('s3:ListAllMyBuckets');
+        if (!isPurge) expect(JSON.stringify(s3)).not.toContain('s3:DeleteObject');
+      }
     }
+    main.hasResourceProperties('AWS::Events::Rule', { ScheduleExpression: 'rate(1 hour)' });
+    main.hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'muse-recipes-prod-account-purge',
+      Timeout: 300,
+    });
   });
 
   it('outputs the same-origin sign-in URL', () => {

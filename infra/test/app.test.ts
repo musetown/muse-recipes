@@ -75,11 +75,12 @@ describe('the production app', () => {
       );
 
     it('reserves concurrency 10 for the MCP Lambda by default, as cdk.json says', () => {
-      expect(reserved({}).sort()).toEqual([10, undefined, undefined]);
+      expect(reserved({}).sort()).toEqual([10, undefined, undefined, undefined]);
     });
 
     it('reserves none when the setting is null', () => {
       expect(reserved({ 'muse-recipes:mcpReservedConcurrency': null })).toEqual([
+        undefined,
         undefined,
         undefined,
         undefined,
@@ -89,6 +90,7 @@ describe('the production app', () => {
     it('accepts the setting as a -c string and rejects nonsense', () => {
       expect(reserved({ 'muse-recipes:mcpReservedConcurrency': '25' }).sort()).toEqual([
         25,
+        undefined,
         undefined,
         undefined,
       ]);

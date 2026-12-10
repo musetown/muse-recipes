@@ -25,9 +25,9 @@ export const SITE_CSP = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'self'",
-  "img-src 'self' data:",
+  "img-src 'self' data: https://muse-recipes-assets-prod.s3.us-west-1.amazonaws.com",
   "font-src 'self'",
-  "connect-src 'self'",
+  "connect-src 'self' https://muse-recipes-assets-prod.s3.us-west-1.amazonaws.com",
   "manifest-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
@@ -130,7 +130,6 @@ export class Edge extends Construct {
       httpVersion: cloudfront.HttpVersion.HTTP2_AND_3,
       priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
       enableIpv6: true,
-      defaultRootObject: 'index.html',
       defaultBehavior: {
         ...cached,
         origin: bucketOrigin(props.siteBucket),
@@ -147,6 +146,11 @@ export class Edge extends Construct {
           }),
         },
         '/api/*': { ...passThrough, origin: apiOrigin },
+        '/': { ...passThrough, origin: apiOrigin, responseHeadersPolicy: siteHeaders },
+        '/browse': { ...passThrough, origin: apiOrigin, responseHeadersPolicy: siteHeaders },
+        '/index.html': { ...passThrough, origin: apiOrigin, responseHeadersPolicy: siteHeaders },
+        '/browse/': { ...passThrough, origin: apiOrigin, responseHeadersPolicy: siteHeaders },
+        '/recipe/*': { ...passThrough, origin: apiOrigin, responseHeadersPolicy: siteHeaders },
         // The authorization server's and the resources' OAuth metadata, which
         // RFC 8414 and RFC 9728 put at the root. Only these: the rest of
         // /.well-known/ stays the site's.

@@ -1,3 +1,5 @@
+import { runtimeProducts } from '../product/runtime';
+import type { Version } from './model';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { Catalog } from './service';
@@ -9,7 +11,15 @@ export function runtimeCatalog(): Catalog {
   const table = process.env.TABLE_NAME;
   if (!table) throw new Error('TABLE_NAME is required');
   catalog = new Catalog(
-    new DynamoCatalogStore(DynamoDBDocumentClient.from(new DynamoDBClient({})), table),
+    new DynamoCatalogStore(
+      DynamoDBDocumentClient.from(new DynamoDBClient({})),
+      table,
+      async (key) =>
+        JSON.parse((await runtimeProducts().assets.read(key)).toString('utf8')) as Pick<
+          Version,
+          'manifest' | 'masterPrompt'
+        >,
+    ),
   );
   return catalog;
 }

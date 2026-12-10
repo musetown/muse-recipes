@@ -79,6 +79,12 @@ describe('Storage', () => {
       Rules: [
         housekeeping,
         {
+          Id: 'expire-account-exports',
+          Status: 'Enabled',
+          Prefix: 'private/accounts/',
+          ExpirationInDays: 1,
+        },
+        {
           Id: 'expire-abandoned-drafts',
           Status: 'Enabled',
           Prefix: 'drafts/',

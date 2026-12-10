@@ -187,7 +187,7 @@ export class Catalog {
       screenshots: manifest.assets.screenshots
         .filter((asset) => asset.sha256 !== null)
         .map((asset) => ({
-          url: `/assets/templates/${slug}/${record.version}/${asset.path}`,
+          url: `/${record.assetPrefix ?? `assets/templates/${slug}/${record.version}`}/${asset.path}`,
           alt: asset.alt,
           caption: asset.caption,
         })),

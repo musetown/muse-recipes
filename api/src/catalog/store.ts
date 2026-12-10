@@ -19,6 +19,9 @@ export class DynamoCatalogStore implements CatalogStore {
   constructor(
     private readonly client: DynamoDBDocumentClient,
     private readonly table: string,
+    private readonly payload?: (
+      key: string,
+    ) => Promise<{ manifest: Version['manifest']; masterPrompt: string }>,
   ) {}
 
   async published(): Promise<Metadata[]> {
@@ -57,8 +60,16 @@ export class DynamoCatalogStore implements CatalogStore {
   metadata(slug: string) {
     return this.get<Metadata>(templateKey(slug), 'METADATA');
   }
-  version(slug: string, version: string) {
-    return this.get<Version>(templateKey(slug), versionKey(version));
+  async version(slug: string, version: string) {
+    const row = await this.get<Version & { payloadKey?: string }>(
+      templateKey(slug),
+      versionKey(version),
+    );
+    if (row?.status === 'published' && row.payloadKey) {
+      if (!this.payload) throw new Error('Version payload reader missing');
+      return { ...row, ...(await this.payload(row.payloadKey)) };
+    }
+    return row;
   }
   profile(sub: string) {
     return this.get<Profile>(`USER#${sub}`, 'PROFILE');

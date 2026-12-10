@@ -114,6 +114,10 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
       'get_template',
       'whoami',
       'check_for_updates',
+      'upload_template',
+      'update_template',
+      'submit_template',
+      'my_templates',
     ]);
     const list = await f.handler(
       request('tools/call', { name: 'list_templates', arguments: {} }),
@@ -159,6 +163,7 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
     );
     expect(body(who).result.structuredContent).toEqual({
       id: 'test-user',
+      public_creator_id: 'creator_f85ac825d102b9f2d546aa1679ea991a',
       display_name: 'Test Person',
       email: 'person@example.com',
       avatar: null,
@@ -202,8 +207,8 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
     const response = await f.handler(
       request(
         'tools/call',
-        { name: 'upload_template', arguments: {} },
-        { token: token('recipes:create') },
+        { name: 'rate_template', arguments: {} },
+        { token: token('recipes:rate') },
       ),
       context,
     );

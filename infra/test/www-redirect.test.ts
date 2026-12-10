@@ -80,8 +80,8 @@ describe('www redirect function', () => {
     });
   });
 
-  it('rewrites both slash variants, including recipe slugs', () => {
-    for (const path of ['/browse', '/start', '/status', '/recipe/apartment-gym-workout']) {
+  it('rewrites both slash variants, including account and review pages', () => {
+    for (const path of ['/start', '/status', '/upload', '/account', '/review']) {
       for (const suffix of ['', '/'])
         expect(handler({ request: request('muse-recipes.com', path + suffix) })).toMatchObject({
           uri: path + '/index.html',
@@ -89,10 +89,19 @@ describe('www redirect function', () => {
     }
   });
 
+  it('normalizes the dynamic browse route', () => {
+    expect(handler({ request: request('muse-recipes.com', '/browse/') })).toMatchObject({
+      uri: '/browse',
+    });
+  });
+
   it('preserves API, MCP, OAuth metadata, static files and unknown routes', () => {
     for (const path of [
       '/',
       '/api/templates',
+      '/browse',
+      '/recipe/apartment-gym-workout',
+      '/recipe/apartment-gym-workout/',
       '/api/auth/authorize',
       '/mcp',
       '/.well-known/oauth-authorization-server',

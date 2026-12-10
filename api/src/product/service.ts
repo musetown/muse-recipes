@@ -1,0 +1,779 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { pack, unpack, validateArchive, type Files } from '@muse-recipes/template-spec/archive';
+import { LIMITS, type Finding, type Report } from '@muse-recipes/template-spec/validate';
+import { renderPrompt, renderRecipe } from '@muse-recipes/template-spec/generate';
+import type { Manifest } from '@muse-recipes/template-spec/types';
+import { requireRole, type Principal } from '@muse-recipes/auth/guard';
+import { CatalogError, type Metadata } from '../catalog/model';
+import { object, slugOf, versionOf } from '../catalog/service';
+import { ProductStore, type Row } from './store';
+import type { Assets } from './assets';
+
+export const creatorId = (sub: string) =>
+  `creator_${createHash('sha256').update(sub).digest('hex').slice(0, 32)}`;
+const unique = () => randomUUID().replaceAll('-', '');
+const text = (value: unknown, name: string, max = 2000): string => {
+  if (typeof value !== 'string' || !value.trim() || value.length > max)
+    throw new CatalogError(
+      400,
+      'invalid_arguments',
+      `${name}: a nonempty string of at most ${max} characters is required.`,
+    );
+  return value;
+};
+export class ValidationError extends CatalogError {
+  constructor(readonly findings: Finding[]) {
+    super(422, 'validation_failed', findings.map((f) => f.message).join('\n'));
+  }
+}
+type Template = Row & Metadata & { ownerSub: string; rejectionCount: number };
+interface VersionRow extends Row {
+  slug: string;
+  version: string;
+  status: 'draft' | 'in_review' | 'publishing' | 'published';
+  bundleKey: string;
+  payloadKey: string;
+  assetPrefix: string;
+  validation: Omit<Report, 'manifest'>;
+  updatedAt: string;
+  submittedAt?: string;
+  publishedAt?: string;
+}
+export const REVIEW_CHECKS = [
+  'coherent',
+  'starts_empty',
+  'customization',
+  'consistent',
+  'screenshots',
+  'safe_original',
+  'category_tags',
+] as const;
+export interface Comment {
+  file: string;
+  line: number;
+  text: string;
+}
+const fail = (status: number, code: string, message: string): never => {
+  throw new CatalogError(status, code, message);
+};
+const delta = (a: string, b: string) => {
+  const x = versionOf(a).split('.').map(Number),
+    y = versionOf(b).split('.').map(Number);
+  return x[0]! - y[0]! || x[1]! - y[1]! || x[2]! - y[2]!;
+};
+const omitIndex = (row: Row, index: string) => {
+  delete row[`${index}PK`];
+  delete row[`${index}SK`];
+};
+const mime = (name: string) =>
+  name.endsWith('.png')
+    ? 'image/png'
+    : name.endsWith('.webp')
+      ? 'image/webp'
+      : name.endsWith('.mp4')
+        ? 'video/mp4'
+        : name.endsWith('.json')
+          ? 'application/json'
+          : name.endsWith('.mrec')
+            ? 'application/zip'
+            : 'text/plain; charset=utf-8';
+
+export class Products {
+  constructor(
+    readonly store: ProductStore,
+    readonly assets: Assets,
+    readonly now = () => new Date(),
+  ) {}
+  async active(sub: string) {
+    const profile = await this.store.get(`USER#${sub}`, 'PROFILE');
+    if (!profile || profile.deletedAt) return fail(401, 'invalid_token', 'Account unavailable.');
+    return profile;
+  }
+  async owner(p: Principal, slug: string) {
+    const template = await this.store.get<Template>(`TEMPLATE#${slug}`, 'METADATA');
+    // Even reviewers cannot enumerate another creator's drafts outside the review queue.
+    if (!template || template.ownerSub !== p.sub)
+      return fail(404, 'not_found', 'Template not found.');
+    return template;
+  }
+  async prepare(p: Principal, input: unknown) {
+    await this.active(p.sub);
+    const args = object(input);
+    if (
+      !Number.isInteger(args.bytes) ||
+      Number(args.bytes) < 1 ||
+      Number(args.bytes) > LIMITS.bundle
+    )
+      return fail(400, 'invalid_size', 'bytes: bundle must be between 1 byte and 25 MB.');
+    await this.store.consume(p.sub, Math.floor(this.now().getTime() / 3600000));
+    const id = unique(),
+      key = `drafts/${creatorId(p.sub)}/${id}.mrec`;
+    await this.store.commit(
+      [
+        {
+          after: {
+            PK: `USER#${p.sub}`,
+            SK: `UPLOAD#${id}`,
+            key,
+            bytes: args.bytes,
+            expiresAt: this.now().getTime() + 900000,
+            ttl: Math.floor(this.now().getTime() / 1000) + 86400,
+          },
+        },
+      ],
+      p.sub,
+    );
+    return {
+      upload_id: id,
+      ...(await this.assets.upload(key, Number(args.bytes))),
+      expires_in: 900,
+    };
+  }
+  async upload(p: Principal, input: unknown, update = false) {
+    const profile = await this.active(p.sub);
+    if (profile.uploadBlocked)
+      return fail(403, 'upload_blocked', 'Uploads are disabled. Contact support to appeal.');
+    const args = object(input);
+    if (args.action === 'prepare') return this.prepare(p, args);
+    let bytes: Buffer, upload: Row | undefined;
+    if (typeof args.upload_id === 'string' && /^[a-f0-9]{32}$/.test(args.upload_id)) {
+      upload = await this.store.get(`USER#${p.sub}`, `UPLOAD#${args.upload_id}`);
+      if (!upload || Number(upload.expiresAt) <= this.now().getTime())
+        return fail(400, 'expired_upload', 'Upload expired. Choose the file again.');
+      bytes = await this.assets.read(String(upload.key));
+      if (bytes.length !== upload.bytes)
+        return fail(400, 'invalid_size', 'bundle: uploaded size differs from declared bytes.');
+    } else {
+      await this.store.consume(p.sub, Math.floor(this.now().getTime() / 3600000));
+      const encoded = text(args.bundle_base64, 'bundle_base64', 4 * 1024 * 1024);
+      if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded))
+        return fail(400, 'invalid_bundle', 'bundle_base64: invalid base64.');
+      bytes = Buffer.from(encoded, 'base64');
+    }
+    let validated;
+    try {
+      validated = validateArchive(bytes);
+    } catch {
+      throw new ValidationError([
+        {
+          severity: 'error',
+          rule: 'ARCHIVE',
+          message: 'bundle: invalid ZIP, unsafe path, or expanded size exceeds 25 MB.',
+        },
+      ]);
+    }
+    const { report, files } = validated;
+    if (report.status === 'fail' || !report.manifest) throw new ValidationError(report.findings);
+    const m = report.manifest;
+    if (m.author.muse_account_id !== creatorId(p.sub))
+      throw new ValidationError([
+        {
+          rule: 'AUTHOR',
+          severity: 'error',
+          message:
+            'author.muse_account_id: must match your public creator ID from whoami or Account.',
+        },
+      ]);
+    const slug = slugOf(m.slug),
+      version = versionOf(m.version),
+      PK = `TEMPLATE#${slug}`;
+    const existing = await this.store.get<Template>(PK, 'METADATA');
+    if (update) {
+      if (slugOf(args.template_id) !== slug)
+        return fail(400, 'slug_mismatch', 'manifest.slug: template IDs cannot change.');
+      await this.owner(p, slug);
+    } else if (existing)
+      return fail(
+        409,
+        'slug_taken',
+        'manifest.slug: already exists; use update_template for your template.',
+      );
+    if ((existing?.rejectionCount ?? 0) >= 2)
+      return fail(
+        403,
+        'template_locked',
+        'Two rejections lock this template. Contact support to appeal.',
+      );
+    if (existing && ['removed', 'deprecated'].includes(existing.status))
+      return fail(409, 'template_unavailable', 'This template cannot accept new drafts.');
+    const before = await this.store.get<VersionRow>(PK, `VERSION#${version}`);
+    if (before && before.status !== 'draft')
+      return fail(
+        409,
+        'version_immutable',
+        'manifest.version: submitted or published versions cannot be overwritten.',
+      );
+    if (existing?.currentVersion) {
+      const current = await this.store.get<VersionRow>(PK, `VERSION#${existing.currentVersion}`);
+      if (current?.status === 'published') {
+        if (delta(version, existing.currentVersion) <= 0)
+          return fail(
+            409,
+            'version_order',
+            'manifest.version: must be greater than the published version.',
+          );
+        if (!m.changelog.some((c) => c.version === existing.currentVersion))
+          throw new ValidationError([
+            {
+              severity: 'error',
+              rule: 'L11',
+              message: 'changelog: must retain the previous published version.',
+            },
+          ]);
+        const a = version.split('.'),
+          b = existing.currentVersion.split('.');
+        const bump = a[0] !== b[0] ? 'major' : a[1] !== b[1] ? 'minor' : 'patch';
+        if (args.version_bump !== undefined && args.version_bump !== bump)
+          return fail(400, 'version_bump', 'version_bump: does not match manifest.version.');
+      }
+    }
+    const at = this.now().toISOString(),
+      revision = unique();
+    const privatePrefix = `private/templates/${slug}/${version}/${revision}/`;
+    const bundleKey = `${privatePrefix}bundle.mrec`,
+      payloadKey = `${privatePrefix}payload.json`;
+    await this.assets.write(bundleKey, bytes, 'application/zip');
+    await this.assets.write(
+      payloadKey,
+      Buffer.from(
+        JSON.stringify({
+          manifest: m,
+          masterPrompt: Buffer.from(files['prompt.txt']!).toString('utf8'),
+        }),
+      ),
+      'application/json',
+    );
+    const row: VersionRow = {
+      PK,
+      SK: `VERSION#${version}`,
+      slug,
+      version,
+      status: 'draft',
+      bundleKey,
+      payloadKey,
+      assetPrefix: `assets/templates/${slug}/${version}/${revision}`,
+      validation: { dir: '.mrec', status: report.status, findings: report.findings },
+      updatedAt: at,
+    };
+    const metadata: Template = existing
+      ? { ...existing, updatedAt: at, GSI2SK: at }
+      : {
+          PK,
+          SK: 'METADATA',
+          id: `recipe:${slug}`,
+          slug,
+          title: m.name,
+          description: m.description,
+          category: m.categories[0]!,
+          tags: m.tags ?? [],
+          author: { display_name: m.author.display_name },
+          status: 'draft',
+          currentVersion: '',
+          createdAt: at,
+          updatedAt: at,
+          installCount: 0,
+          ratingCount: 0,
+          ratingSum: 0,
+          ratingPriorMean: 3,
+          recipeNumber: 0,
+          ownerSub: p.sub,
+          rejectionCount: 0,
+          GSI2PK: `OWNER#${p.sub}`,
+          GSI2SK: at,
+        };
+    await this.store.commit(
+      [
+        { before, after: row },
+        { before: existing, after: metadata },
+        ...(upload ? [{ before: upload }] : []),
+      ],
+      p.sub,
+    );
+    return { template_id: m.id, slug, version, status: 'draft', validation: row.validation };
+  }
+  async submit(p: Principal, input: unknown) {
+    await this.active(p.sub);
+    const args = object(input),
+      slug = slugOf(args.template_id),
+      version = versionOf(args.version);
+    const m = await this.owner(p, slug),
+      row = await this.store.get<VersionRow>(m.PK, `VERSION#${version}`);
+    if (!row || row.status !== 'draft')
+      return fail(409, 'invalid_state', 'Only a draft can be submitted.');
+    if (m.rejectionCount >= 2)
+      return fail(
+        403,
+        'template_locked',
+        'Two rejections lock this template. Contact support to appeal.',
+      );
+    const { report } = validateArchive(await this.assets.read(row.bundleKey));
+    if (report.status === 'fail') throw new ValidationError(report.findings);
+    const at = this.now().toISOString();
+    await this.store.commit(
+      [
+        {
+          before: row,
+          after: {
+            ...row,
+            status: 'in_review',
+            submittedAt: at,
+            GSI3PK: 'REVIEW#pending',
+            GSI3SK: `${at}#${slug}#${version}`,
+          },
+        },
+        { before: m, after: { ...m, status: m.status === 'draft' ? 'in_review' : m.status } },
+      ],
+      p.sub,
+    );
+    return { template_id: m.id, version, status: 'in_review' };
+  }
+  async myTemplates(p: Principal) {
+    await this.active(p.sub);
+    const rows = await this.store.query(`OWNER#${p.sub}`, 'GSI2');
+    const templates = [];
+    for (const index of rows) {
+      const m = await this.store.get<Template>(index.PK, 'METADATA');
+      if (!m || m.ownerSub !== p.sub) continue;
+      const items = await this.store.query(m.PK);
+      templates.push({
+        id: m.id,
+        slug: m.slug,
+        title: m.title,
+        status: m.status,
+        current_version: m.currentVersion,
+        downloads: m.downloadCount ?? null,
+        installs: m.installCount,
+        locked: m.rejectionCount >= 2,
+        versions: items
+          .filter((v) => v.SK.startsWith('VERSION#'))
+          .map((v) => ({
+            version: v.version,
+            status: v.status,
+            validation: v.validation,
+            submitted_at: v.submittedAt ?? null,
+          })),
+        feedback: items.filter((v) => v.SK.startsWith('REVIEW#')).map((v) => this.feedback(v)),
+      });
+    }
+    return { templates };
+  }
+  feedback(row: Row) {
+    return {
+      id: row.SK,
+      version: row.version,
+      decision: row.decision,
+      reviewer: row.reviewer,
+      at: row.at,
+      reason: row.reason ?? null,
+      note: row.note,
+      comments: row.comments,
+    };
+  }
+  async reviewQueue(p: Principal) {
+    requireRole(p, 'reviewer');
+    const candidates = await this.store.query('REVIEW#pending', 'GSI3');
+    const items = [];
+    for (const candidate of candidates) {
+      const row = await this.store.get<VersionRow>(candidate.PK, candidate.SK);
+      if (!row || !['in_review', 'publishing'].includes(row.status)) continue;
+      const m = await this.store.get<Template>(row.PK, 'METADATA');
+      const profile = m && (await this.store.get(`USER#${m.ownerSub}`, 'PROFILE'));
+      if (!m || !profile || profile.deletedAt) continue;
+      items.push({
+        slug: row.slug,
+        version: row.version,
+        title: m.title,
+        status: row.status,
+        submitted_at: row.submittedAt,
+        validation: row.validation,
+      });
+    }
+    return { items, checklist: REVIEW_CHECKS };
+  }
+  async inspect(p: Principal, slug: string, version: string, reviewer = false) {
+    await this.active(p.sub);
+    const m = await this.store.get<Template>(`TEMPLATE#${slug}`, 'METADATA');
+    const row = await this.store.get<VersionRow>(`TEMPLATE#${slug}`, `VERSION#${version}`);
+    if (reviewer) requireRole(p, 'reviewer');
+    if (
+      !m ||
+      !row ||
+      (reviewer ? !['in_review', 'publishing'].includes(row.status) : m.ownerSub !== p.sub)
+    )
+      return fail(404, 'not_found', 'Template version not found.');
+    if (reviewer) await this.active(m.ownerSub);
+    const { files, report } = validateArchive(await this.assets.read(row.bundleKey));
+    return {
+      slug,
+      version,
+      status: row.status,
+      validation: row.validation,
+      manifest: report.manifest,
+      files: Object.fromEntries(
+        ['manifest.json', 'prompt.txt', 'recipe.md', 'skill.md'].map((name) => [
+          name,
+          Buffer.from(files[name]!).toString('utf8'),
+        ]),
+      ),
+      screenshots: await Promise.all(
+        (report.manifest?.assets.screenshots ?? []).map(async (shot) => {
+          // A private preview copy, with the same owner/reviewer gate as the text.
+          const key = `${row.bundleKey.slice(0, -'bundle.mrec'.length)}${shot.path}`;
+          await this.assets.write(key, files[shot.path]!, mime(shot.path));
+          return { url: await this.assets.download(key), alt: shot.alt };
+        }),
+      ),
+      bundle_url: await this.assets.download(row.bundleKey),
+    };
+  }
+  async review(p: Principal, input: unknown) {
+    requireRole(p, 'reviewer');
+    const reviewer = await this.active(p.sub);
+    const args = object(input),
+      slug = slugOf(args.template_id),
+      version = versionOf(args.version);
+    let m = await this.store.get<Template>(`TEMPLATE#${slug}`, 'METADATA');
+    let row = await this.store.get<VersionRow>(`TEMPLATE#${slug}`, `VERSION#${version}`);
+    if (!m || !row || !['in_review', 'publishing'].includes(row.status))
+      return fail(409, 'invalid_state', 'This version is not awaiting review.');
+    await this.active(m.ownerSub);
+    const decision = args.decision;
+    if (!['approve', 'request_changes', 'reject'].includes(String(decision)))
+      return fail(400, 'decision', 'Choose approve, request_changes or reject.');
+    const { files, report } = validateArchive(await this.assets.read(row.bundleKey));
+    const comments: Comment[] = [];
+    if (args.comments !== undefined && (!Array.isArray(args.comments) || args.comments.length > 50))
+      return fail(400, 'comments', 'comments: at most 50 line comments.');
+    for (const value of (args.comments ?? []) as unknown[]) {
+      const comment = object(value),
+        file = text(comment.file, 'comments.file', 80);
+      if (
+        !['manifest.json', 'prompt.txt', 'recipe.md', 'skill.md'].includes(file) ||
+        !Number.isInteger(comment.line) ||
+        Number(comment.line) < 1 ||
+        Number(comment.line) > Buffer.from(files[file]!).toString('utf8').split('\n').length
+      )
+        return fail(400, 'comments', 'comments.line: choose an existing text file and line.');
+      comments.push({
+        file,
+        line: Number(comment.line),
+        text: text(comment.text, 'comments.text'),
+      });
+    }
+    const note = args.note === undefined ? '' : text(args.note, 'note');
+    if (decision === 'request_changes' && !comments.length)
+      return fail(400, 'comments', 'Request changes requires a line-level comment.');
+    if (
+      decision === 'reject' &&
+      (!['spam', 'abuse', 'out_of_scope'].includes(String(args.reason)) || !note)
+    )
+      return fail(400, 'reason', 'Reject requires a reason code and explanation.');
+    if (row.status === 'publishing' && decision !== 'approve')
+      return fail(409, 'publishing', 'Approval is being finalized. Retry approval to finish it.');
+    const at = this.now().toISOString();
+    if (decision === 'approve') {
+      if (report.status !== 'pass') throw new ValidationError(report.findings);
+      const checks = object(args.checklist);
+      if (!REVIEW_CHECKS.every((key) => checks[key] === true))
+        return fail(400, 'checklist', 'Every reviewer checklist item must pass.');
+      if (report.findings.some((f) => f.rule === 'INJECTION') && args.clear_injection !== true)
+        return fail(
+          400,
+          'injection',
+          'Explicitly clear the prompt-injection flags before approval.',
+        );
+      if (m.currentVersion && delta(version, m.currentVersion) <= 0)
+        return fail(409, 'version_order', 'A newer or identical version is already published.');
+      if (m.publishingVersion && m.publishingVersion !== version)
+        return fail(
+          409,
+          'publishing',
+          'Another version is being published. Finish that approval first.',
+        );
+      if (row.status === 'in_review') {
+        const approval = {
+          PK: row.PK,
+          SK: `REVIEW#${at}#${unique()}`,
+          version,
+          decision: 'approve',
+          reviewer: String(reviewer.name),
+          reviewerSub: p.sub,
+          at,
+          note,
+          comments,
+          checklist: checks,
+          clearInjection: args.clear_injection === true,
+          GSI2PK: `ACTOR#${p.sub}`,
+          GSI2SK: at,
+        };
+        await this.store.commit(
+          [
+            { before: row, after: { ...row, status: 'publishing' } },
+            { before: m, after: { ...m, publishingVersion: version } },
+            { after: approval },
+          ],
+          m.ownerSub,
+        );
+        row = (await this.store.get<VersionRow>(row.PK, row.SK))!;
+      }
+      // Only an approved immutable snapshot reaches the public prefix. A failed
+      // copy stays publishing and can be retried; no other decision can race it.
+      for (const [name, bytes] of Object.entries(files))
+        await this.assets.write(`${row.assetPrefix}/${name}`, bytes, mime(name));
+      await this.assets.write(`${row.assetPrefix}/bundle.mrec`, pack(files), 'application/zip');
+      m = (await this.store.get<Template>(row.PK, 'METADATA'))!;
+      if (m.currentVersion && delta(version, m.currentVersion) <= 0)
+        return fail(409, 'version_order', 'A newer version was published while this approval ran.');
+      const manifest = report.manifest!;
+      const next = { ...row, status: 'published', publishedAt: at };
+      omitIndex(next, 'GSI3');
+      await this.store.commit(
+        [
+          { before: row, after: next },
+          {
+            before: m,
+            after: {
+              ...m,
+              status: 'published',
+              publishingVersion: null,
+              currentVersion: version,
+              title: manifest.name,
+              description: manifest.description,
+              category: manifest.categories[0],
+              tags: manifest.tags ?? [],
+              author: { display_name: manifest.author.display_name },
+              updatedAt: at,
+              GSI1PK: 'STATUS#published',
+              GSI1SK: `${manifest.categories[0]}#${m.createdAt}`,
+              GSI2SK: at,
+            },
+          },
+        ],
+        m.ownerSub,
+      );
+    } else {
+      const next = { ...row, status: 'draft' };
+      omitIndex(next, 'GSI3');
+      await this.store.commit(
+        [
+          { before: row, after: next },
+          {
+            before: m,
+            after: {
+              ...m,
+              status: m.currentVersion ? m.status : 'draft',
+              rejectionCount: m.rejectionCount + (decision === 'reject' ? 1 : 0),
+            },
+          },
+          {
+            after: {
+              PK: row.PK,
+              SK: `REVIEW#${at}#${unique()}`,
+              version,
+              decision,
+              reviewer: String(reviewer.name),
+              reviewerSub: p.sub,
+              at,
+              note,
+              comments,
+              ...(decision === 'reject' ? { reason: args.reason } : {}),
+              GSI2PK: `ACTOR#${p.sub}`,
+              GSI2SK: at,
+            },
+          },
+        ],
+        m.ownerSub,
+      );
+    }
+    return { template_id: m.id, version, status: decision === 'approve' ? 'published' : 'draft' };
+  }
+  async exportAccount(p: Principal) {
+    const profile = await this.active(p.sub);
+    const owned = await this.myTemplates(p);
+    const templates = [];
+    for (const template of owned.templates) {
+      const versions = [];
+      for (const item of await this.store.query(`TEMPLATE#${template.slug}`)) {
+        if (!item.SK.startsWith('VERSION#')) continue;
+        const payload =
+          typeof item.payloadKey === 'string'
+            ? (JSON.parse((await this.assets.read(item.payloadKey)).toString('utf8')) as unknown)
+            : { manifest: item.manifest, masterPrompt: item.masterPrompt };
+        versions.push({ version: item.version, status: item.status, content: payload });
+      }
+      templates.push({ ...template, versions });
+    }
+    const ratings = (await this.store.query(`ACTOR#${p.sub}`, 'GSI2'))
+      .filter((row) => row.SK.startsWith('RATING#'))
+      .map((row) => ({
+        template_id: row.PK.replace('TEMPLATE#', 'recipe:'),
+        stars: row.stars,
+        version: row.ratedVersion,
+        created_at: row.createdAt,
+        updated_at: row.updatedAt,
+      }));
+    const installs = (await this.store.query(`USER#${p.sub}`))
+      .filter((row) => row.SK.startsWith('INSTALL#'))
+      .map((row) => ({
+        template_id: row.SK.replace('INSTALL#', 'recipe:'),
+        version: row.version,
+        pinned_version: row.pinnedVersion,
+        installed_at: row.installedAt,
+      }));
+    return {
+      generated_at: this.now().toISOString(),
+      profile: {
+        id: p.sub,
+        public_creator_id: creatorId(p.sub),
+        name: profile.name,
+        email: profile.email,
+        picture: profile.picture ?? null,
+        created_at: profile.createdAt,
+      },
+      templates,
+      ratings,
+      installs,
+    };
+  }
+  async exportDownload(p: Principal) {
+    const bytes = Buffer.from(JSON.stringify(await this.exportAccount(p), null, 2));
+    const key = `private/accounts/${creatorId(p.sub)}/exports/${unique()}.json`;
+    await this.assets.write(key, bytes, 'application/json');
+    return { download_url: await this.assets.download(key), expires_in: 900 };
+  }
+  async deleteAccount(p: Principal) {
+    await this.active(p.sub);
+    const at = this.now(),
+      purgeAt = new Date(at.getTime() + 30 * 86400000).toISOString();
+    await this.store.deactivate(p.sub, at.toISOString(), purgeAt);
+    return { status: 'deactivated', purge_at: purgeAt };
+  }
+  /** Scheduled, idempotent purge. Never rely on DynamoDB TTL for account deletion. */
+  async purgeDue() {
+    for (const candidate of await this.store.query('DELETION#pending', 'GSI3')) {
+      const job = await this.store.get(candidate.PK, candidate.SK);
+      if (!job || String(job.purgeAt) > this.now().toISOString()) continue;
+      const sub = String(job.sub);
+      const profile = await this.store.get(`USER#${sub}`, 'PROFILE');
+      if (profile && !profile.deletedAt) continue;
+      for (const indexed of await this.store.query(`ACTOR#${sub}`, 'GSI2')) {
+        const item = await this.store.get(indexed.PK, indexed.SK);
+        if (!item) continue;
+        if (item.SK.startsWith('RATING#')) {
+          const m = await this.store.get(item.PK, 'METADATA');
+          await this.store.commit([
+            { before: item },
+            ...(m
+              ? [
+                  {
+                    before: m,
+                    after: {
+                      ...m,
+                      ratingCount: Math.max(0, Number(m.ratingCount) - 1),
+                      ratingSum: Math.max(0, Number(m.ratingSum) - Number(item.stars)),
+                    },
+                  },
+                ]
+              : []),
+          ]);
+        } else if (item.SK.startsWith('REVIEW#')) {
+          const next: Row = { ...item, reviewer: 'Former reviewer' };
+          delete next.reviewerSub;
+          omitIndex(next, 'GSI2');
+          await this.store.commit([{ before: item, after: next }]);
+        }
+      }
+      for (const indexed of await this.store.query(`OWNER#${sub}`, 'GSI2')) {
+        const m = await this.store.get<Template>(indexed.PK, 'METADATA');
+        if (!m || m.ownerSub !== sub) continue;
+        const keep = m.installCount >= 10 || m.ratingCount > 0;
+        // Hide while rewriting attribution; a retry resumes from the owner index.
+        const hidden = { ...m, purgeStatus: m.purgeStatus ?? m.status, status: 'removed' };
+        omitIndex(hidden, 'GSI1');
+        if (m.status !== 'removed') await this.store.commit([{ before: m, after: hidden }]);
+        for (const row of await this.store.query(m.PK)) {
+          if (row.SK.startsWith('VERSION#')) {
+            const version = row as VersionRow;
+            if (version.bundleKey) {
+              if (keep && version.status === 'published') {
+                const files: Files = unpack(await this.assets.read(version.bundleKey));
+                const manifest = JSON.parse(
+                  Buffer.from(files['manifest.json']!).toString('utf8'),
+                ) as Manifest;
+                manifest.author = {
+                  display_name: 'Former creator',
+                  muse_account_id: 'former_creator',
+                };
+                const prompt = renderPrompt(manifest);
+                files['manifest.json'] = Buffer.from(JSON.stringify(manifest, null, 2) + '\n');
+                files['prompt.txt'] = Buffer.from(prompt);
+                files['recipe.md'] = Buffer.from(renderRecipe(manifest, prompt));
+                // Erase historic object versions so old author metadata is not retained.
+                await this.assets.erase(`${version.assetPrefix}/`);
+                for (const [name, bytes] of Object.entries(files))
+                  await this.assets.write(`${version.assetPrefix}/${name}`, bytes, mime(name));
+                await this.assets.write(
+                  `${version.assetPrefix}/bundle.mrec`,
+                  pack(files),
+                  'application/zip',
+                );
+                // Retain a recoverable anonymized private copy before erasing old data.
+                const key = `private/retained/${m.slug}/${version.version}/`;
+                await this.assets.write(`${key}bundle.mrec`, pack(files), 'application/zip');
+                await this.assets.write(
+                  `${key}payload.json`,
+                  Buffer.from(JSON.stringify({ manifest, masterPrompt: prompt })),
+                  'application/json',
+                );
+                await this.store.commit([
+                  {
+                    before: row,
+                    after: {
+                      ...row,
+                      bundleKey: `${key}bundle.mrec`,
+                      payloadKey: `${key}payload.json`,
+                    },
+                  },
+                ]);
+              } else {
+                await this.assets.erase(`${version.assetPrefix}/`);
+                await this.store.commit([{ before: row }]);
+              }
+            } else if (keep && version.status === 'published') {
+              const manifest = structuredClone(row.manifest) as Manifest;
+              manifest.author = {
+                display_name: 'Former creator',
+                muse_account_id: 'former_creator',
+              };
+              await this.store.commit([
+                { before: row, after: { ...row, manifest, masterPrompt: renderPrompt(manifest) } },
+              ]);
+            } else await this.store.commit([{ before: row }]);
+          } else if (row.SK.startsWith('REVIEW#')) await this.store.commit([{ before: row }]);
+        }
+        await this.assets.erase(`private/templates/${m.slug}/`);
+        const current = (await this.store.get<Template>(m.PK, 'METADATA'))!;
+        const next: Row = {
+          ...current,
+          author: { display_name: 'Former creator' },
+          status:
+            keep && current.currentVersion ? (current.purgeStatus ?? current.status) : 'removed',
+        };
+        delete next.ownerSub;
+        delete next.purgeStatus;
+        omitIndex(next, 'GSI2');
+        if (next.status === 'published') {
+          next.GSI1PK = 'STATUS#published';
+          next.GSI1SK = `${m.category}#${m.createdAt}`;
+        }
+        await this.store.commit([{ before: current, after: next }]);
+      }
+      await this.assets.erase(`drafts/${creatorId(sub)}/`);
+      await this.assets.erase(`private/accounts/${creatorId(sub)}/`);
+      for (const row of await this.store.query(`USER#${sub}`))
+        await this.store.commit([{ before: row }]);
+      await this.store.commit([{ before: job }]);
+    }
+    return { status: 'complete' };
+  }
+}

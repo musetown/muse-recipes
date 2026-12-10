@@ -26,8 +26,7 @@ export interface BackendProps {
  * Node.js 22 on ARM64, 512 MB, 30 s, no VPC. The API one sits behind an HTTP
  * API, the MCP one behind a Function URL.
  *
- * M3 serves public catalog reads and authenticated profile/update tools.
- * Product writes and bucket access arrive with M5; only rate counters are writable.
+ * M5 adds authenticated uploads, account/review operations and live marketplace HTML.
  */
 export class Backend extends Construct {
   readonly apiFunction: lambda.Function;
@@ -41,14 +40,16 @@ export class Backend extends Construct {
 
     this.apiFunction = nodeFunction(this, 'Api', {
       functionName: 'muse-recipes-prod-api',
-      description: 'Public template catalog API',
+      description: 'Marketplace pages, catalog, accounts and human review',
       entry: 'api/src/handlers/templates.ts',
+      productResources: true,
     });
 
     this.mcpFunction = nodeFunction(this, 'Mcp', {
       functionName: 'muse-recipes-prod-mcp',
-      description: 'MCP 2025-06-18 read tools',
+      description: 'MCP 2025-06-18 catalog and private contribution tools',
       entry: 'mcp/src/handler.ts',
+      productResources: true,
       reservedConcurrentExecutions: props.mcpReservedConcurrency,
     });
 
@@ -65,6 +66,9 @@ export class Backend extends Construct {
     // CloudFront forwards the path unchanged, so the route carries the /api prefix.
     const integration = new integrations.HttpLambdaIntegration('ApiIntegration', this.apiFunction);
     this.httpApi.addRoutes({ path: '/api/{proxy+}', integration });
+    this.httpApi.addRoutes({ path: '/recipe/{proxy+}', integration });
+    for (const path of ['/', '/browse', '/index.html'])
+      this.httpApi.addRoutes({ path, integration });
 
     // A Function URL, not API Gateway, so M3 can stream responses and is not
     // held to API Gateway's 30 s ceiling. It has to be public: CloudFront can
@@ -85,6 +89,8 @@ export interface NodeFunctionProps {
   readonly entry: string;
   readonly reservedConcurrentExecutions?: number;
   readonly environment?: Record<string, string>;
+  readonly productResources?: boolean;
+  readonly timeoutSeconds?: number;
 }
 
 /**
@@ -114,13 +120,32 @@ export function nodeFunction(
     runtime: lambda.Runtime.NODEJS_22_X,
     architecture: lambda.Architecture.ARM_64,
     memorySize: 512,
-    timeout: Duration.seconds(30),
+    timeout: Duration.seconds(props.timeoutSeconds ?? 30),
     reservedConcurrentExecutions: props.reservedConcurrentExecutions,
-    environment: props.environment,
+    environment: {
+      ...props.environment,
+      ...(props.productResources ? { TEMPLATE_SPEC_ROOT: '/var/task/template-spec' } : {}),
+    },
     logGroup,
     loggingFormat: lambda.LoggingFormat.JSON,
     applicationLogLevelV2: lambda.ApplicationLogLevel.INFO,
     systemLogLevelV2: lambda.SystemLogLevel.INFO,
-    bundling: { minify: true, target: 'node22' },
+    bundling: {
+      minify: true,
+      target: 'node22',
+      ...(props.productResources
+        ? {
+            commandHooks: {
+              beforeBundling: () => [],
+              beforeInstall: () => [],
+              afterBundling: (input: string, output: string) => [
+                `mkdir -p '${output}/template-spec/schema' '${output}/template-spec/skill'`,
+                `cp '${input}/template-spec/schema/template-1.0.json' '${output}/template-spec/schema/'`,
+                `cp '${input}/template-spec/skill/skill.md' '${output}/template-spec/skill/'`,
+              ],
+            },
+          }
+        : {}),
+    },
   });
 }
