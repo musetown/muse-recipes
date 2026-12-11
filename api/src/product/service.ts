@@ -162,12 +162,38 @@ export class Products {
         },
       ]);
   }
-  async owner(p: Principal, slug: string) {
-    const template = await this.store.get<Template>(`TEMPLATE#${slug}`, 'METADATA');
+  /**
+   * One of the caller's own templates, by its id or by the name in its file.
+   * Names are not unique across creators, so a name only ever finds the
+   * caller's own; a template its owner deleted is not found.
+   */
+  private async findOwn(p: Principal, given: string): Promise<Template | 'several' | undefined> {
+    const direct = await this.store.get<Template>(`TEMPLATE#${given}`, 'METADATA');
+    if (direct && direct.ownerSub === p.sub && !direct.deletedAt) return direct;
+    const named: Template[] = [];
+    for (const index of await this.store.query(`OWNER#${p.sub}`, 'GSI2')) {
+      const m = await this.store.get<Template>(index.PK, 'METADATA');
+      if (m && m.ownerSub === p.sub && !m.deletedAt && (m.manifestSlug ?? m.slug) === given)
+        named.push(m);
+    }
+    return named.length > 1 ? 'several' : named[0];
+  }
+  async owner(p: Principal, given: string) {
+    const template = await this.findOwn(p, given);
+    if (template === 'several')
+      return fail(
+        409,
+        'ambiguous_template',
+        'You have more than one template with that name. Use the template_id that my_templates gives for the one you mean.',
+      );
     // Even reviewers cannot enumerate another creator's drafts outside the review queue.
-    if (!template || template.ownerSub !== p.sub)
-      return fail(404, 'not_found', 'Template not found.');
+    if (!template) return fail(404, 'not_found', 'Template not found.');
     return template;
+  }
+  /** A storage key nothing else uses: the name alone when it is free, else the name and a random suffix. */
+  private async newKey(name: string) {
+    for (let key = name; ; key = `${name.slice(0, 80).replace(/-+$/, '')}-${unique().slice(0, 8)}`)
+      if (!(await this.store.get(`TEMPLATE#${key}`, 'METADATA'))) return key;
   }
   async prepare(p: Principal, input: unknown) {
     const profile = await this.active(p.sub);
@@ -257,20 +283,19 @@ export class Products {
     if (report.status === 'fail' || !report.manifest) throw new ValidationError(report.findings);
     const m = report.manifest;
     this.validateAuthor(m, p.sub, username);
-    const slug = slugOf(m.slug),
-      version = versionOf(m.version),
-      PK = `TEMPLATE#${slug}`;
-    const existing = await this.store.get<Template>(PK, 'METADATA');
-    if (update) {
-      if (slugOf(args.template_id) !== slug)
-        return fail(400, 'slug_mismatch', 'manifest.slug: template IDs cannot change.');
-      await this.owner(p, slug);
-    } else if (existing)
+    // The name in the file is not an identity: any number of templates may share it.
+    // A template is its own record, found by the id its owner was given.
+    const name = slugOf(m.slug),
+      version = versionOf(m.version);
+    const existing = update ? await this.owner(p, slugOf(args.template_id)) : undefined;
+    if (existing && (existing.manifestSlug ?? existing.slug) !== name)
       return fail(
-        409,
-        'slug_taken',
-        'manifest.slug: already exists; use update_template for your template.',
+        400,
+        'slug_mismatch',
+        'manifest.slug: a template keeps the slug it was made with.',
       );
+    const slug = existing?.slug ?? (await this.newKey(name)),
+      PK = `TEMPLATE#${slug}`;
     if ((existing?.rejectionCount ?? 0) >= 2)
       return fail(
         403,
@@ -346,6 +371,7 @@ export class Products {
           id: `template:${slug}`,
           shortId: newShortId(),
           slug,
+          manifestSlug: name,
           title: m.name,
           description: m.description,
           category: m.categories[0]!,
@@ -378,7 +404,7 @@ export class Products {
       p.sub,
     );
     return {
-      template_id: m.id,
+      template_id: metadata.id,
       slug,
       version,
       status: 'draft',
@@ -405,9 +431,9 @@ export class Products {
     const args = object(input);
     if (args.action !== 'start' && args.action !== 'finish')
       return fail(400, 'invalid_arguments', 'action: choose start or finish.');
-    const slug = slugOf(args.template_id),
-      version = versionOf(args.version);
-    const m = await this.owner(p, slug),
+    const version = versionOf(args.version);
+    const m = await this.owner(p, slugOf(args.template_id)),
+      slug = m.slug,
       row = await this.store.get<VersionRow>(m.PK, `VERSION#${version}`);
     if (!row || row.status !== 'draft')
       return fail(409, 'invalid_state', 'Only a saved draft can be checked. Save the draft first.');
@@ -520,9 +546,9 @@ export class Products {
   async submit(p: Principal, input: unknown) {
     const username = requireUsername(await this.active(p.sub));
     const args = object(input),
-      slug = slugOf(args.template_id),
       version = versionOf(args.version);
-    const m = await this.owner(p, slug),
+    const m = await this.owner(p, slugOf(args.template_id)),
+      slug = m.slug,
       row = await this.store.get<VersionRow>(m.PK, `VERSION#${version}`);
     if (['removed', 'deprecated'].includes(m.status))
       return fail(409, 'invalid_state', 'This template is no longer accepting submissions.');
@@ -1114,8 +1140,8 @@ export class Products {
    * The owner deletes their own template, in any state. It goes offline for
    * everyone at once: the link stops working, it leaves the catalog and the
    * review queue, and its public files are erased. Copies people already built
-   * are their own and keep working. The name stays taken, so nothing else can
-   * later be served under a link people trusted.
+   * are their own and keep working. Its name is free at once: names are not
+   * identities, and its link was its own and is never given to anything else.
    */
   async deleteTemplate(p: Principal, input: unknown) {
     await this.active(p.sub);
@@ -1132,8 +1158,17 @@ export class Products {
         'confirmation',
         'Deleting cannot be undone. Ask the owner to confirm, then send confirm: true.',
       );
-    const m = await this.store.get<Template>(`TEMPLATE#${slug}`, 'METADATA');
-    if (!m || m.ownerSub !== p.sub)
+    // Its own record first, so deleting twice is not an error; else the caller's template of that name.
+    const direct = await this.store.get<Template>(`TEMPLATE#${slug}`, 'METADATA');
+    const found = direct?.ownerSub === p.sub ? direct : await this.findOwn(p, slug);
+    if (found === 'several')
+      return fail(
+        409,
+        'ambiguous_template',
+        'You have more than one template with that name. Use the template_id that my_templates gives for the one you mean.',
+      );
+    const m = found;
+    if (!m)
       return fail(
         404,
         'not_found',

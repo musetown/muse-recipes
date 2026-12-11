@@ -546,6 +546,112 @@ describe('M5 private writes, review and account lifecycle', () => {
     expect(failed).toMatchObject({ passed: false, validation: { status: 'draft' } });
     expect(String(failed.message)).toContain('needs fixing');
   }, 20000);
+  it('treats a template’s name as a description, not an identity: any number may share it, and nobody is told it is taken', async () => {
+    const w = await world();
+    const save = async (
+      sub: string,
+      tool = 'upload_template',
+      extra: object = {},
+      version = '',
+    ) => {
+      const made = await mcp(
+        w,
+        tool,
+        {
+          bundle_base64: bundle(sub, version ? (m) => (m.version = version) : undefined).toString(
+            'base64',
+          ),
+          ...extra,
+        },
+        sub,
+      );
+      expect(made.body.result?.isError).not.toBe(true);
+      return made.body.result!.structuredContent as { template_id: string; slug: string };
+    };
+    const mine = async (sub: string) =>
+      (
+        JSON.parse((await api(w, '/api/my/templates', undefined, sub)).body!) as {
+          templates: { id: string; slug: string; share_url: string | null }[];
+        }
+      ).templates;
+    // Two creators, the same name: two templates, each its owner's own.
+    const first = await save('creator');
+    const second = await save('other');
+    expect(first.template_id).toBe('template:pocket-budget');
+    expect(second.template_id).toMatch(/^template:pocket-budget-[a-f0-9]{8}$/);
+    expect((await mine('creator')).map((t) => t.id)).toEqual([first.template_id]);
+    expect((await mine('other')).map((t) => t.id)).toEqual([second.template_id]);
+    // Each keeps working on their own by the id they were given, or simply by its name.
+    for (const template_id of [second.template_id, 'template:pocket-budget', 'pocket-budget']) {
+      const saved = await save('other', 'update_template', { template_id });
+      expect(saved.template_id).toBe(second.template_id);
+    }
+    expect(await mine('other')).toHaveLength(1);
+    // Nobody reaches another creator's template through a shared name.
+    const submitted = await mcp(
+      w,
+      'submit_template',
+      { template_id: 'template:pocket-budget', version: '1.1.0' },
+      'other',
+    );
+    expect(submitted.body.result?.structuredContent).toMatchObject({
+      template_id: second.template_id,
+      status: 'in_review',
+    });
+    expect((await mine('creator'))[0]).toMatchObject({ visibility: 'draft', status: 'draft' });
+    // Approved, they are told apart by their own links, never by name.
+    await mcp(
+      w,
+      'submit_template',
+      { template_id: first.template_id, version: '1.1.0' },
+      'creator',
+    );
+    for (const id of [first.template_id, second.template_id])
+      await w.products.review(w.principal('reviewer'), {
+        ...decision,
+        template_id: id.replace('template:', ''),
+      });
+    const links = [(await mine('creator'))[0]!.share_url, (await mine('other'))[0]!.share_url];
+    expect(links[0]).toMatch(/^https:\/\/ohhana\.ai\/s\/[A-Za-z0-9_-]{22}$/);
+    expect(links[1]).toMatch(/^https:\/\/ohhana\.ai\/s\/[A-Za-z0-9_-]{22}$/);
+    expect(links[0]).not.toBe(links[1]);
+    for (const link of links)
+      expect((await api(w, new URL(String(link)).pathname)).statusCode).toBe(200);
+    // One creator may have two of the same name; then the name alone does not say which.
+    const twin = await save('other');
+    expect(twin.template_id).not.toBe(second.template_id);
+    expect(await mine('other')).toHaveLength(2);
+    const unclear = await mcp(
+      w,
+      'submit_template',
+      { template_id: 'pocket-budget', version: '1.1.0' },
+      'other',
+    );
+    expect(JSON.stringify(unclear.body)).toContain('more than one template with that name');
+    const clear = await mcp(
+      w,
+      'submit_template',
+      { template_id: twin.template_id, version: '1.1.0' },
+      'other',
+    );
+    expect(clear.body.result?.structuredContent).toMatchObject({ template_id: twin.template_id });
+    // A template keeps the name it was made with.
+    const renamed = await mcp(
+      w,
+      'update_template',
+      {
+        template_id: first.template_id,
+        bundle_base64: bundle('creator', (m) => {
+          m.slug = 'other-name';
+          m.id = 'template:other-name';
+          m.version = '1.2.0';
+        }).toString('base64'),
+      },
+      'creator',
+    );
+    expect(renamed.body.result?.isError).toBe(true);
+    expect((await mine('creator')).map((t) => t.id)).toEqual([first.template_id]);
+  }, 60000);
   it('lets an owner delete their template in any state: offline for everyone, gone from their list, files erased', async () => {
     const list = async (w: Awaited<ReturnType<typeof world>>, sub = 'creator') =>
       (
@@ -607,10 +713,17 @@ describe('M5 private writes, review and account lifecycle', () => {
         expect(
           (await api(w, '/api/my/templates/delete', { template_id, confirm: true })).statusCode,
         ).toBe(200);
-      expect(
-        (await mcp(w, 'upload_template', { bundle_base64: bundle().toString('base64') }, 'creator'))
-          .body.result?.isError,
-      ).toBe(true);
+      // The deleted template holds nothing back: the same name is a new template at once.
+      const again = await mcp(
+        w,
+        'upload_template',
+        { bundle_base64: bundle().toString('base64') },
+        'creator',
+      );
+      expect(again.body.result?.isError).not.toBe(true);
+      expect(again.body.result?.structuredContent).toMatchObject({ status: 'draft' });
+      expect(again.body.result?.structuredContent.template_id).not.toBe('template:pocket-budget');
+      expect(await list(w)).toHaveLength(1);
     }
     // Someone else's, or one that never existed: a plain answer, and nothing changes.
     {
