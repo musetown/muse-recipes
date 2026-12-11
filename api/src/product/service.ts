@@ -1155,7 +1155,7 @@ export class Products {
       template_id: m.id,
       status: 'deleted',
       message:
-        'Deleted. It is offline for everyone: the link no longer works and it is no longer on ohhana.ai. People who already use it keep their own copy.',
+        'Deleted. It is off the Ohhana platform: the link no longer works. Users already using it keep their local copy.',
     };
   }
   async deleteAccount(p: Principal) {
