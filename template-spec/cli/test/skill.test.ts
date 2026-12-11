@@ -108,6 +108,7 @@ describe('embedded skill examples', () => {
     const progress = skill.slice(start, skill.indexOf('**Similarity.**', start));
     for (const rule of [
       'At the very start, the plan in one breath',
+      'About 10 minutes.',
       'Step 3 of 6',
       'what just finished',
       'what is happening now',
