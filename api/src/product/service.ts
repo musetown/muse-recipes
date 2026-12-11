@@ -30,7 +30,7 @@ import {
   visibility,
   type Metadata,
 } from '../catalog/model';
-import { object, slugOf, versionOf } from '../catalog/service';
+import { compareVersions, object, slugOf, versionOf } from '../catalog/service';
 import { ProductStore, type Row } from './store';
 import type { Assets } from './assets';
 
@@ -554,6 +554,19 @@ export class Products {
       return fail(409, 'invalid_state', 'This template is no longer accepting submissions.');
     if (!row || row.status !== 'draft')
       return fail(409, 'invalid_state', 'Only a draft can be submitted.');
+    // Only the newest version goes to review: an older draft was replaced by what came after it.
+    const newer = (await this.store.query(m.PK))
+      .filter((v) => v.SK.startsWith('VERSION#'))
+      .map((v) => v.SK.slice('VERSION#'.length))
+      .filter((other) => compareVersions(other, version) > 0)
+      .sort(compareVersions)
+      .at(-1);
+    if (newer)
+      return fail(
+        409,
+        'superseded',
+        `Version ${version} was replaced by version ${newer}. Only the newest version of a template can be submitted for review.`,
+      );
     if (m.rejectionCount >= 2)
       return fail(
         403,

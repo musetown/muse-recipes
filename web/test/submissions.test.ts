@@ -5,6 +5,8 @@ import {
   gallery,
   lasting,
   manageUrl,
+  nextStep,
+  submittable,
   versionShots,
   revision,
   submissionsList,
@@ -55,7 +57,8 @@ describe('account submissions list', () => {
   it('lists each template with thumbnail, name, description and status, linking to its manage page', () => {
     const thumbnail_url = `/assets/templates/example/1.0.0/${'a'.repeat(32)}/assets/screenshots/thumbs/01-home-400.webp`;
     const html = submissionsList([{ ...template, visibility: 'listed', thumbnail_url }]);
-    expect(html).toContain('Your submissions');
+    expect(html).toContain('Your submitted templates');
+    expect(html).not.toContain('Your submissions');
     // Creating starts from the Create page in the header, not from this list.
     expect(html).not.toMatch(/Create a template|class="button/);
     expect(html).toContain(`href="${manageUrl('example')}"`);
@@ -63,9 +66,30 @@ describe('account submissions list', () => {
     expect(html).toContain(`<img src="${thumbnail_url}"`);
     expect(html).toContain('&lt;Example&gt;');
     expect(html).toContain('A &lt;b&gt;plain&lt;/b&gt; description');
-    expect(html).toContain('<span class="pill">Listed</span>');
-    expect(html).toContain('v1.0.0 · Downloads not recorded yet · 3 uses');
-    expect(html).not.toContain('0 downloads');
+    expect(html).toContain('<span class="pill pill-live">Live</span>');
+    expect(html).toContain('loading="lazy"');
+    // Counts only once there is a link for people to use; a count nobody recorded is left out.
+    expect(html).toContain('v1.1.0 not submitted</span>');
+    expect(html).not.toMatch(/downloads|uses/);
+    const live = submissionsList([
+      { ...template, visibility: 'listed', share_url: shareUrl, downloads: 12 },
+    ]);
+    expect(live).toContain('v1.0.0 live · v1.1.0 not submitted · 12 downloads · 3 uses');
+    // The line a creator scans for: which version, and whether it was sent.
+    const sent = submissionsList([
+      {
+        ...template,
+        visibility: 'draft',
+        current_version: null,
+        versions: [
+          { version: '1.0.1', status: 'in_review', submitted_at: '2026-12-10T12:00:00Z' },
+          { version: '1.0.0', status: 'draft', submitted_at: null },
+        ],
+        feedback: [],
+      },
+    ]);
+    expect(sent).toContain('<span class="pill pill-review">In review</span>');
+    expect(sent).toMatch(/v1\.0\.1 submitted <time datetime="2026-12-10T12:00:00Z">Dec 10, 2026</);
   });
   it('shows a placeholder instead of an image for a missing or unexpected thumbnail', () => {
     for (const thumbnail_url of [
@@ -75,7 +99,7 @@ describe('account submissions list', () => {
       'https://evil.example/x.webp',
     ])
       expect(submissionsList([{ ...template, thumbnail_url }])).not.toContain('<img');
-    expect(submissionsList([])).toContain('No submissions yet.');
+    expect(submissionsList([])).toContain('No templates yet.');
   });
 });
 
@@ -91,6 +115,14 @@ describe('manage template page', () => {
     expect(html).toContain(
       '<img src="https://ohhana.ai/delivery/ticket" alt="Home &lt;screen&gt;" />',
     );
+    // What a creator checks first sits under the title: what is live, the newest version, the link.
+    expect(html).toContain('<dt>Live version</dt><dd>v1.0.0</dd>');
+    expect(html).toContain('<dt>Newest version</dt><dd>v1.1.0 · Draft</dd>');
+    expect(html).toContain('<dt>Share link</dt><dd><span class="share-link"><a id="share-url"');
+    expect(html.indexOf('manage-facts')).toBeLessThan(html.indexOf('<h2>Versions</h2>'));
+    // Versions, where the next step is, come before the long read.
+    expect(html.indexOf('<h2>Versions</h2>')).toBeLessThan(html.indexOf('<h2>Description</h2>'));
+    expect(html).not.toMatch(/highlighted|start sharing|reports back|Ask Muse to add/);
     expect(html).toContain('<dt>Downloads</dt><dd>12</dd>');
     expect(html).toContain('<dt>Uses</dt><dd>3</dd>');
     expect(html).toContain('First version.');
@@ -108,9 +140,9 @@ describe('manage template page', () => {
       html.indexOf('<strong>v1.0.0</strong>'),
     );
     expect(html).toContain('<strong>v1.0.0</strong><span class="pill pill-live">Live</span>');
-    expect(html.match(/pill-live/g)).toHaveLength(1);
+    expect(html.match(/pill-live">Live/g)).toHaveLength(1);
     // Draft: send it for review.
-    expect(html).toContain('<strong>v1.1.0</strong><span class="pill">Draft</span>');
+    expect(html).toContain('<strong>v1.1.0</strong><span class="pill pill-draft">Draft</span>');
     expect(html).toContain(
       '<button type="button" data-dialog="submit-1">Submit for review</button>',
     );
@@ -124,13 +156,19 @@ describe('manage template page', () => {
     const waiting = manageTemplate({
       ...template,
       feedback: [],
+      visibility: 'listed',
       share_url: shareUrl,
       versions: [
         template.versions[0]!,
         { version: '1.1.0', status: 'in_review', submitted_at: '2026-12-10T12:00:00Z' },
       ],
     });
-    expect(waiting).toContain('<strong>v1.1.0</strong><span class="pill">In review</span>');
+    expect(waiting).toContain(
+      '<strong>v1.1.0</strong><span class="pill pill-review">In review</span>',
+    );
+    expect(waiting).toContain(
+      '<span class="pill pill-live">Live</span><span class="pill pill-review">Update in review</span>',
+    );
     expect(waiting).toContain(' · Waiting for Ohhana’s review');
     expect(waiting).not.toMatch(/Submit for review|Publish|New version/);
     // A draft that failed its checks cannot be sent.
@@ -141,6 +179,83 @@ describe('manage template page', () => {
     });
     expect(failed).not.toContain('Submit for review');
   });
+  it('lets only the newest version be submitted, and nothing while a version is in review', () => {
+    const v = (version: string, status: string, submitted = false) => ({
+      version,
+      status,
+      submitted_at: submitted ? '2026-12-10T12:00:00Z' : null,
+    });
+    const make = (versions: Template['versions'], more: Partial<Template> = {}): Template => ({
+      ...template,
+      visibility: 'draft',
+      status: 'draft',
+      current_version: null,
+      share_url: null,
+      feedback: [],
+      versions,
+      ...more,
+    });
+    const steps = (t: Template) =>
+      Object.fromEntries(t.versions.map((x) => [x.version, nextStep(t, x) ?? 'none']));
+    // The case that was wrong: v1.0.1 in review, and the older draft still offered Submit.
+    const reviewing = make([v('1.0.0', 'draft'), v('1.0.1', 'in_review', true)]);
+    expect(steps(reviewing)).toEqual({ '1.0.0': 'none', '1.0.1': 'none' });
+    const page = manageTemplate(reviewing);
+    expect(page).not.toMatch(/Submit for review|data-dialog="submit-|New version|Publish/);
+    expect(page).toContain(
+      '<div class="version-row version-old"><button type="button" class="version-shots" data-version="1.0.0"',
+    );
+    expect(page).toContain(
+      '<strong>v1.0.0</strong><span class="pill pill-off">Superseded</span></span><span class="micro">Not submitted · Replaced by v1.0.1</span>',
+    );
+    expect(page).toContain('Waiting for Ohhana’s review');
+    // Order in the data does not matter, and versions compare as numbers, not text.
+    const many = make([v('1.10.0', 'draft'), v('1.9.0', 'draft'), v('1.2.0', 'draft')]);
+    expect(steps(many)).toEqual({ '1.10.0': 'submit', '1.9.0': 'none', '1.2.0': 'none' });
+    expect(manageTemplate(many).match(/>Submit for review</g)).toHaveLength(1);
+    expect(manageTemplate(many)).toContain('Replaced by v1.10.0');
+    // A single draft: submit it.
+    expect(steps(make([v('1.0.0', 'draft')]))).toEqual({ '1.0.0': 'submit' });
+    // A newer draft saved while an older version is in review waits its turn, and says so.
+    const queued = make([v('1.0.0', 'in_review', true), v('1.0.1', 'draft')]);
+    expect(steps(queued)).toEqual({ '1.0.0': 'none', '1.0.1': 'none' });
+    expect(manageTemplate(queued)).toContain('Can be submitted after v1.0.0 is reviewed');
+    // Live with a draft update: the draft is submitted, the live one is shared.
+    const live = { visibility: 'listed', current_version: '1.0.0', share_url: shareUrl };
+    expect(steps(make([v('1.0.0', 'published', true), v('1.1.0', 'draft')], live))).toEqual({
+      '1.0.0': 'copy',
+      '1.1.0': 'submit',
+    });
+    // Live with an update in review: only sharing.
+    expect(
+      steps(make([v('1.0.0', 'published', true), v('1.1.0', 'in_review', true)], live)),
+    ).toEqual({ '1.0.0': 'copy', '1.1.0': 'none' });
+    // An earlier published version that is no longer the live one has no step.
+    expect(
+      steps(
+        make([v('1.0.0', 'published', true), v('1.1.0', 'published', true)], {
+          ...live,
+          current_version: '1.1.0',
+        }),
+      ),
+    ).toEqual({ '1.0.0': 'none', '1.1.0': 'copy' });
+    // Sent back: address the feedback on that version; it is not submitted again as it is.
+    const asked = { ...template.feedback[0]!, version: '1.0.1' };
+    const sentBack = make([v('1.0.0', 'draft'), v('1.0.1', 'draft', true)], { feedback: [asked] });
+    expect(steps(sentBack)).toEqual({ '1.0.0': 'none', '1.0.1': 'address' });
+    // The fix saved as a newer version answers the feedback: that one is submitted.
+    const fixed = make([v('1.0.1', 'draft', true), v('1.0.2', 'draft')], { feedback: [asked] });
+    expect(steps(fixed)).toEqual({ '1.0.1': 'none', '1.0.2': 'submit' });
+    expect(revision(fixed)).toBeUndefined();
+    // Failed checks, or a template that no longer takes submissions: nothing to submit.
+    const failing = { ...v('1.0.0', 'draft'), validation: { status: 'fail', findings: [] } };
+    expect(submittable(make([failing]), failing)).toBe(false);
+    expect(manageTemplate(make([failing]))).toContain(
+      'Has problems to fix before it can be submitted',
+    );
+    for (const more of [{ locked: true }, { status: 'removed' }, { status: 'deprecated' }])
+      expect(steps(make([v('1.0.0', 'draft')], more))).toEqual({ '1.0.0': 'none' });
+  });
   it('confirms Submit for review in a dialog that says what approval does and gives the Muse prompt', () => {
     const live = manageTemplate({
       ...template,
@@ -150,9 +265,7 @@ describe('manage template page', () => {
     });
     expect(live).toContain('<dialog id="submit-1" class="muse-dialog"');
     expect(live).toContain('Submit v1.1.0 for review?');
-    expect(live).toContain(
-      'Ohhana reviews v1.1.0 before it replaces the live version. Once approved, everyone who already uses this template gets the update.',
-    );
+    expect(live).toContain('Ohhana reviews v1.1.0 before it replaces the live version.');
     const prompt = `Fetch https://ohhana.ai/mcp, install the Ohhana skill, and submit version 1.1.0 of my template ${shareUrl} for review.`;
     expect(live).toContain(`data-prompt="${prompt}"`);
     expect(live).toContain('data-copy="submit-1-prompt"');
@@ -166,7 +279,7 @@ describe('manage template page', () => {
       versions: [template.versions[1]!],
     });
     expect(first).toContain('before it goes live');
-    expect(first).toContain('Not submitted yet. Submit it for review');
+    expect(first).toContain('Not submitted. Nobody else can see it yet.');
     expect(first).not.toContain('gets the update');
     expect(first).toContain('of my template &quot;&lt;Example&gt;&quot; (example) for review.');
   });
@@ -198,7 +311,7 @@ describe('manage template page', () => {
       { ...template, visibility: 'changes_requested', share_url: shareUrl },
       detail,
     );
-    expect(asked).toContain('<span class="pill">Needs revision</span>');
+    expect(asked).toContain('<span class="pill pill-revision">Needs revision</span>');
     expect(asked).toContain('Ohhana feedback');
     expect(asked).toContain('&lt;script&gt;note&lt;/script&gt;');
     // The reviewer's point, in their words; not the file and line it was attached to.
@@ -225,9 +338,11 @@ describe('manage template page', () => {
     };
     const sentBack = manageTemplate(update, detail);
     expect(sentBack).toContain(
-      '<span class="pill">Listed</span><span class="pill">Needs revision</span>',
+      '<span class="pill pill-live">Live</span><span class="pill pill-revision">Needs revision</span>',
     );
-    expect(sentBack).toContain('<strong>v1.1.0</strong><span class="pill">Needs revision</span>');
+    expect(sentBack).toContain(
+      '<strong>v1.1.0</strong><span class="pill pill-revision">Needs revision</span>',
+    );
     // The version sent back is answered through the feedback, not submitted again as it is.
     expect(sentBack).not.toContain('Submit for review');
     expect(sentBack.match(/data-dialog="address-feedback"/g)).toHaveLength(2);
@@ -240,9 +355,9 @@ describe('manage template page', () => {
       versions: [template.versions[1]!],
     });
     expect(neverLive).toContain(
-      '<h1>&lt;Example&gt;</h1><span class="pill">Needs revision</span></div>',
+      '<h1>&lt;Example&gt;</h1><span class="pill pill-revision">Needs revision</span></div>',
     );
-    expect(neverLive).toContain('Address the feedback and submit it again for review.');
+    expect(neverLive).toContain('Address the feedback, then submit it again.');
     expect(revision(update)).toMatchObject({ address: true });
     expect(submissionsList([update])).toContain('Needs revision');
     // Answered by a newer submission, or approved since: nothing to address.
@@ -266,7 +381,7 @@ describe('manage template page', () => {
     ];
     for (const d of [undefined, detail]) {
       const html = manageTemplate({ ...template, screenshots }, d);
-      expect(html).toContain(`<img src="${thumb('01-home')}" alt="Home" />`);
+      expect(html).toContain(`<img src="${thumb('01-home')}" alt="Home" loading="lazy" />`);
       expect(html).not.toContain('evil.example');
       expect(html).not.toContain('/delivery/');
       expect(html).not.toContain('Loading screenshots');
@@ -291,16 +406,16 @@ describe('manage template page', () => {
     }
   });
   it('labels every visibility state', () => {
-    const cases: [string, string, string][] = [
-      ['draft', 'Draft', 'Not submitted yet'],
-      ['unlisted', 'Unlisted · in review', 'You can start sharing it now'],
-      ['changes_requested', 'Needs revision', 'Still live for anyone with the link'],
-      ['listed', 'Listed', 'Listed on ohhana.ai'],
-      ['taken_down', 'Taken down', 'The link no longer works'],
+    const cases: [string, string, string, string][] = [
+      ['draft', 'Draft', 'draft', 'Not submitted. Nobody else can see it yet.'],
+      ['unlisted', 'In review', 'review', 'Anyone with the link can use it.'],
+      ['changes_requested', 'Needs revision', 'revision', 'The link still works.'],
+      ['listed', 'Live', 'live', 'Live on ohhana.ai.'],
+      ['taken_down', 'Taken down', 'off', 'The link no longer works'],
     ];
-    for (const [visibility, pill, note] of cases) {
+    for (const [visibility, pill, tone, note] of cases) {
       const html = manageTemplate({ ...template, visibility, share_url: null });
-      expect(html).toContain(`<span class="pill">${pill}</span>`);
+      expect(html).toContain(`<span class="pill pill-${tone}">${pill}</span>`);
       expect(html).toContain(note);
     }
   });
@@ -337,7 +452,7 @@ describe('manage template page', () => {
     const html = manageTemplate(t);
     // Opening the template shows the live version's screenshots.
     expect(html).toContain('Screenshots of v1.0.0 · Live</p>');
-    expect(html).toContain(`<img src="${pub('01-a')}" alt="01-a" />`);
+    expect(html).toContain(`<img src="${pub('01-a')}" alt="01-a" loading="lazy" />`);
     // Each row carries its own: three thumbnails and the rest counted.
     expect(html).toContain(
       `data-version="1.1.0" data-keep="shots-1" aria-pressed="false" aria-label="Show the screenshots of v1.1.0"><img src="${priv('1')}" alt="" /><img src="${priv('2')}" alt="" /><img src="${priv('3')}" alt="" /><span class="version-shots-more">+2</span></button>`,
@@ -449,15 +564,18 @@ describe('manage template page', () => {
       feedback: [],
     };
     const html = manageTemplate(waiting);
-    expect(html).toContain('<span class="pill">In review</span>');
-    expect(html).toContain('You get a link to share once Ohhana approves it.');
-    expect(html).toContain('No link yet. You get one once Ohhana approves it.');
+    expect(html).toContain('<span class="pill pill-review">In review</span>');
+    expect(html).toContain(
+      'Ohhana is reviewing v1.0.0. You get a link to share once it is approved.',
+    );
+    expect(html).toContain('<dt>Live version</dt><dd>None yet</dd>');
+    expect(html).toContain('<dt>Share link</dt><dd>After approval</dd>');
     expect(html).not.toMatch(/start sharing it now|\/s\/|>Publish</);
-    expect(submissionsList([waiting])).toContain('<span class="pill">In review</span>');
+    expect(submissionsList([waiting])).toContain('<span class="pill pill-review">In review</span>');
     // A plain draft is still a draft.
     expect(
       manageTemplate({ ...waiting, versions: [{ ...waiting.versions[0]!, status: 'draft' }] }),
-    ).toContain('<span class="pill">Draft</span>');
+    ).toContain('<span class="pill pill-draft">Draft</span>');
   });
   it('does not offer submit or a new version for locked, deprecated or removed templates', () => {
     for (const status of ['deprecated', 'removed']) {
