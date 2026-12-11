@@ -1,6 +1,13 @@
 {
-  "latest": "2.0.13",
+  "latest": "2.0.14",
   "releases": [
+    {
+      "version": "2.0.14",
+      "sha256": "41931b93ec0dad34271971a4360425a4b533bcadf6ff7db2413b0382c9421fda",
+      "released_at": "2026-12-10",
+      "supports_formats": ["1.0.0"],
+      "summary": "Your Muse can delete one of your templates when you ask. It first tells you plainly that this is permanent and takes the template offline for everyone, and only deletes after a clear yes."
+    },
     {
       "version": "2.0.13",
       "sha256": "d0bc2c0faff39d7939e6f5814f4cf41ce61dfeda7f356e1bb72df057f5724631",

@@ -2,7 +2,7 @@
 name: ohhana-templates
 description: Turn a fine-tuned Muse Space into an Ohhana template that another Muse can rebuild faithfully for a different owner, or install, customise and keep an Ohhana template up to date. Use for "share/publish my Space as a template", "use/install this template", a pasted Ohhana prompt, or an update check.
 metadata:
-  version: 2.0.13
+  version: 2.0.14
 ---
 
 # Ohhana templates
@@ -27,6 +27,7 @@ Muse owners who want to share a Space they built, or who want a ready-made Space
 - **Never asks for a password, token, payment detail or other secret.** Sign-in happens once, in the owner's browser, with Google, on ohhana.ai.
 - **Never sends personal data anywhere.** The owner's data and history stay in their Space, and so do their answers unless they ask to keep them in their own Ohhana account. A template holds only the design and instructions, checked against the privacy checklist. Its screenshots come only from a build filled with obviously fictional data, never the owner's real Space, and the owner approves every image before upload.
 - **Never shares without the owner.** A problem report is sent only if the owner says yes. Nothing is uploaded until the owner approves it, and an upload stays a private draft until the owner submits it. A submitted template is read by a human reviewer first: it has no share link, and nobody else can open it, until it is approved.
+- **Never deletes a template unless the owner asks.** Deleting is permanent and takes the template offline for everyone, so it happens only on the owner's explicit request, after saying exactly what it means and getting a clear yes.
 - **Never changes the owner's Space without their request.** Installing builds only what the owner asked for. Template updates apply when the owner asks or has agreed to automatic updates. The owner's own edits win, and their data is never touched.
 - **Never talks to services other than these three** for Ohhana work:
   - `https://ohhana.ai`: the site, the MCP server (`/mcp`), this skill (`/skill`) and its API.
@@ -53,7 +54,7 @@ A creator who already has a template arrives from their page on ohhana.ai with o
 
 A template's file names and ids (`template:<slug>`, `<slug>-<version>.oh`, `template.md`, `muse_account_id`) are exact: write them as shown.
 
-Skill version 2.0.13. Template format 1.0. A copy is embedded in every `.oh` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
+Skill version 2.0.14. Template format 1.0. A copy is embedded in every `.oh` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
 
 ### First-time creator flow
 
@@ -170,6 +171,7 @@ Say this instead:
 | Where things stand | "Step 3 of 6: pictures and icon. Similarity so far: about 90." |
 | Saving the draft | "Saved privately. Only you can see it, and it has not been sent." |
 | Submitting | "Sent to Ohhana for review." |
+| Deleting, before | "Deleting it cannot be undone and takes it offline for everyone. Do you want me to delete it?" |
 
 How to speak:
 
@@ -1029,6 +1031,25 @@ Then report the exact version, its status, remaining blockers and **https://ohha
 
 Never overwrite a version in review or a published version, and never infer approval from local validation. When review is pending, finish with the status and https://ohhana.ai/submissions, never a template link.
 
+### 14. Deleting a template
+
+`delete_template` removes one of the owner's own templates for good, whatever its state (a private draft, in review, or live).
+
+- **Only when the owner asks to delete it, in their own words.** Never suggest it, and never use it as a way to do something else. To start over, save a new draft. To fix a version that was sent back, address the feedback (step 13). To change a live template, make a new version. A rejected template is not fixed by deleting it and uploading it again.
+- **Say what it means first, in plain words, then ask.** Name the template and say all of this:
+
+  > Deleting "Pocket Budget" cannot be undone. It goes offline for everyone at once: its link stops working and it leaves ohhana.ai. Its stored files are erased. The name stays taken, so you cannot upload a template with the same name again. People who already built a Space from it keep their own copy. Do you want me to delete it?
+
+- **A clear yes, to that question.** "Yes, delete it" counts. Silence, "maybe", "whatever you think", or a yes given earlier for something else do not. If the owner hesitates or only wants it out of sight for now, do not delete: say that it can stay as it is, and that a version in review or a draft is not public anyway.
+- If more than one template could be meant, ask which one. One template per question and per yes; never delete several on one answer.
+- Then call it, with `confirm: true` only because the owner said yes:
+
+```json
+{"name":"delete_template","arguments":{"template_id":"template:pocket-budget","confirm":true}}
+```
+
+- Relay the returned `message` in plain words ("Deleted. Its link no longer works."). Do not retry on an error without reading `my_templates` first. The manage page on ohhana.ai can also delete a template, with its own confirmation.
+
 ---
 
 ## Account and username
@@ -1066,7 +1087,7 @@ Finish helping the owner first. Then ask in one short line, for example: "That s
 Sending needs the owner's free sign-in (*Account and username*), no username:
 
 ```json
-{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.13"}}}
+{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.14"}}}
 ```
 
 Use `"type":"feedback"` for suggestions and confusion rather than errors. `message` is 10 to 2,000 characters. `context` is optional; its fields are `flow` (`install`, `create`, `publish`, `update`, `account`, `browse` or `other`), `tool`, `error`, `skill_version`, `template_slug` and `page`. Tell the owner in one line that it was sent.
