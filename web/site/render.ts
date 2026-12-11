@@ -2,6 +2,7 @@ import { thumbnailKeys } from '../../api/src/thumbnail/keys';
 import { productShell } from './product';
 import { legalPage } from './legal';
 import { promptBox } from './prompt';
+import { contributionPrompt } from './contribute';
 import { briefParts } from './about';
 import { MIN_RATINGS_FOR_AVERAGE, ratingLine } from '../src/rating-line';
 import { categories, type SearchCard } from '../src/browse';
@@ -182,6 +183,53 @@ const DEER = `<div class="home-create-mark" aria-hidden="true"><svg data-blink v
 function home(snapshot: Snapshot) {
   return `<section class="home-find"><div class="home-intro"><h1>Find Space templates for Muse <span class="h1-line">Built by the community.</span></h1><p class="hero-description">Choose a template. Muse builds a Space from it and asks what you want to customize.</p></div>${showcase(snapshot)}</section><section class="home-create" aria-labelledby="home-create-title">${DEER}<h2 id="home-create-title">Turn your Muse Space into an Ohhana template.</h2><p class="hero-description">Share it with others.</p><a class="button secondary" href="/create">Get started <span aria-hidden="true">→</span></a></section>`;
 }
+/** Line icons for the Create page, 20 px, drawn in the text colour. */
+const line = (paths: string) =>
+  `<svg class="create-icon" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths}</svg>`;
+const CREATE_ICONS = {
+  paste: line(
+    '<rect x="6.5" y="6.5" width="10" height="10" rx="2"/><path d="M13.5 6.5v-1a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h1"/>',
+  ),
+  build: line(
+    '<path d="M10 2.8l1.6 4.1 4.1 1.6-4.1 1.6L10 14.2l-1.6-4.1-4.1-1.6 4.1-1.6z"/><path d="M15.6 13.4v3.2M14 15h3.2"/>',
+  ),
+  live: line('<circle cx="10" cy="10" r="7.2"/><path d="m6.8 10.2 2.2 2.2 4.3-4.6"/>'),
+  free: line(
+    '<path d="M10 16.4S3.4 12.6 3.4 8a3.5 3.5 0 0 1 6.6-1.6A3.5 3.5 0 0 1 16.6 8c0 4.6-6.6 8.4-6.6 8.4z"/>',
+  ),
+  credit: line('<circle cx="10" cy="7" r="3.2"/><path d="M3.8 16.6a6.2 6.2 0 0 1 12.4 0"/>'),
+  data: line(
+    '<rect x="4.2" y="9" width="11.6" height="7.6" rx="2"/><path d="M6.8 9V6.6a3.2 3.2 0 0 1 6.4 0V9"/>',
+  ),
+  approve: line(
+    '<rect x="3" y="4" width="14" height="12" rx="2"/><path d="m3.6 13.6 3.6-3.4 2.8 2.6 2.4-2 4 3.4"/><circle cx="12.8" cy="7.6" r="1"/>',
+  ),
+};
+/** A listed template on the Create page: what a finished template looks like. Real catalog only. */
+function madeRow(entry: Entry) {
+  const r = entry.recipe;
+  return `<li><a class="made-row" href="/s/${escape(r.short_id)}">${art(r, 52)}<span class="row-text"><span class="made-title">${escape(r.title)}</span><span class="row-sub">by ${escape(r.author.display_name)} · ${escape(categories[r.category] ?? r.category)}</span></span><span class="made-arrow" aria-hidden="true">→</span></a></li>`;
+}
+/**
+ * Create: the page a creator lands on. One idea up top and the prompt as the
+ * one action; then what happens next in three steps, what a finished template
+ * looks like (listed templates only, nothing invented), and what they can
+ * count on. Nothing is shared before review: approval gives the link and the
+ * listing together.
+ */
+function createPage(snapshot: Snapshot) {
+  const made = [...snapshot.entries]
+    .filter((entry) => entry.recipe.listed !== false)
+    .sort((a, b) => a.ranks.popular - b.ranks.popular)
+    .slice(0, 3);
+  const step = (icon: string, title: string, text: string) =>
+    `<li>${icon}<div><h3>${title}</h3><p>${text}</p></div></li>`;
+  const promise = (icon: string, text: string) => `<li>${icon}<span>${text}</span></li>`;
+  return `<div class="create-page"><header class="create-hero">${DEER.replace('home-create-mark', 'create-mark')}<h1>Share the Space you built.</h1><p class="hero-description">Your Muse turns it into a template. Other people start from it and make it their own.</p>${contributionPrompt()}</header>
+    <section class="create-part" aria-labelledby="create-steps"><h2 id="create-steps">How it works</h2><ol class="create-steps">${step(CREATE_ICONS.paste, 'Paste the prompt into your Muse', 'Copy it from the box above.')}${step(CREATE_ICONS.build, 'Your Muse builds the template with you', 'About 10 minutes. The pictures use made-up data, nothing personal.')}${step(CREATE_ICONS.live, 'We review it, then your link goes live', 'Nothing is shared before it is approved. Once it is, you get your link and it is listed on ohhana.ai.')}</ol></section>
+    ${made.length ? `<section class="create-part" aria-labelledby="create-made"><h2 id="create-made">Made by the community</h2><ul class="made-list">${made.map(madeRow).join('')}</ul><a class="showcase-link" href="/browse">Browse all templates <span aria-hidden="true">→</span></a></section>` : ''}
+    <section class="create-part" aria-labelledby="create-promises"><h2 id="create-promises">Good to know</h2><ul class="create-promises">${promise(CREATE_ICONS.free, 'Free to share and free to use.')}${promise(CREATE_ICONS.credit, 'Your name stays on it.')}${promise(CREATE_ICONS.data, 'Your data never leaves your Space.')}${promise(CREATE_ICONS.approve, 'You approve the pictures before anything is sent.')}</ul><p class="micro"><a href="/terms#licence">Terms</a></p></section></div>`;
+}
 function browse(snapshot: Snapshot) {
   const n = snapshot.entries.length;
   const search = `<div class="search" role="search"><label class="sr-only" for="recipe-search">Search templates</label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="recipe-search" type="search" name="q" placeholder="Search templates" autocomplete="off" aria-controls="recipe-grid" /><kbd aria-hidden="true">/</kbd></div>`;
@@ -351,19 +399,21 @@ export function renderPage(
         ? legalPage(path)
         : snapshot.creator
           ? creatorProfile(snapshot)
-          : ['/create', '/upload', '/account', '/submissions', '/review', '/admin'].includes(path)
-            ? productShell(path)
-            : recipe
-              ? detail(recipe, snapshot.source === 'preview')
-              : path === '/'
-                ? home(snapshot)
-                : path === '/browse'
-                  ? browse(snapshot)
-                  : path === '/start'
-                    ? start()
-                    : path === '/status'
-                      ? status(snapshot)
-                      : NOT_FOUND_BODY;
+          : path === '/create' || path === '/upload'
+            ? createPage(snapshot)
+            : ['/account', '/submissions', '/review', '/admin'].includes(path)
+              ? productShell(path)
+              : recipe
+                ? detail(recipe, snapshot.source === 'preview')
+                : path === '/'
+                  ? home(snapshot)
+                  : path === '/browse'
+                    ? browse(snapshot)
+                    : path === '/start'
+                      ? start()
+                      : path === '/status'
+                        ? status(snapshot)
+                        : NOT_FOUND_BODY;
   // A missing page has no address of its own to claim: no canonical, no og:url.
   const notFound = body === NOT_FOUND_BODY;
   // /upload is the old address of the Create page, and /submissions of the

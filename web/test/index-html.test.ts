@@ -449,7 +449,7 @@ describe('Create, not Contribute', () => {
       expect(renderPage(path, snapshot).replace(/<[^>]*>/g, ' ')).not.toMatch(/contribut/i);
     for (const html of [create, upload]) {
       expect(html).toContain('<a href="/create" aria-current="page">Create</a>');
-      expect(html).toContain('Create a template');
+      expect(html).toContain('<h1>Share the Space you built.</h1>');
       expect(html).toContain('rel="canonical" href="https://ohhana.ai/create"');
     }
     expect(upload.replace(/\/upload/g, '')).toBe(create.replace(/\/create(?!")/g, ''));
@@ -473,7 +473,26 @@ describe('creation and honest discovery', () => {
   });
   it('makes the prompt the only path on Create: no manual upload, no account workspace', () => {
     const contribution = renderPage('/create', snapshot);
-    expect(contribution).toContain('Create a template<br /> from your Space.');
+    expect(contribution).toContain('<h1>Share the Space you built.</h1>');
+    // The prompt is the one action and comes before the steps.
+    expect(contribution.match(/data-copy=/g)).toHaveLength(1);
+    expect(contribution.indexOf('data-copy="contribute-prompt"')).toBeLessThan(
+      contribution.indexOf('How it works'),
+    );
+    // Review comes first: no link and no listing before approval.
+    expect(contribution).toContain(
+      '<h3>We review it, then your link goes live</h3><p>Nothing is shared before it is approved. Once it is, you get your link and it is listed on ohhana.ai.</p>',
+    );
+    expect(contribution).not.toMatch(/right away|anyone with it|Once you submit/);
+    expect(
+      contribution.match(/<ol class="create-steps">.*?<\/ol>/s)![0].match(/<li>/g),
+    ).toHaveLength(3);
+    // Listed templates only, as they are; an empty catalog shows no such part.
+    const listed = snapshot.entries.filter((entry) => entry.recipe.listed !== false);
+    expect(contribution.match(/class="made-row"/g) ?? []).toHaveLength(Math.min(3, listed.length));
+    const empty = renderPage('/create', { source: 'api', entries: [] });
+    expect(empty).not.toMatch(/Made by the community|made-row/);
+    expect(empty).toContain('How it works');
     expect(contribution).not.toMatch(/back-link|← Browse templates/);
     expect(contribution).not.toMatch(
       /manual-upload|Already have a template file|data-product=|product-content|claim-username|Choose your username|\.oh/i,

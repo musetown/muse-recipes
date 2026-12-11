@@ -14,7 +14,7 @@ describe('deer blink', () => {
     expect(new Set(waits).size).toBeGreaterThan(30);
     for (const wait of waits) expect(wait).toBeGreaterThanOrEqual(2400);
   });
-  it('puts one decorative deer with two eyes in the Create section of home, and nowhere else', () => {
+  it('puts one decorative deer with two eyes in the Create section of home and at the top of Create', () => {
     const home = renderPage('/', fixture());
     const create = home.slice(
       home.indexOf('<section class="home-create"'),
@@ -23,6 +23,9 @@ describe('deer blink', () => {
     expect(create.match(/data-blink/g)).toHaveLength(1);
     expect(create.match(/class="deer-eye"/g)).toHaveLength(2);
     expect(create).toContain('<div class="home-create-mark" aria-hidden="true">');
-    expect(renderPage('/create', fixture())).not.toContain('data-blink');
+    const page = renderPage('/create', fixture());
+    expect(page.match(/data-blink/g)).toHaveLength(1);
+    expect(page).toContain('<div class="create-mark" aria-hidden="true">');
+    expect(renderPage('/browse', fixture())).not.toContain('data-blink');
   });
 });
