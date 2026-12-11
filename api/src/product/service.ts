@@ -602,7 +602,8 @@ export class Products {
     const templates = [];
     for (const index of rows) {
       const m = await this.store.get<Template>(index.PK, 'METADATA');
-      if (!m || m.ownerSub !== p.sub) continue;
+      // A template its owner deleted is gone from their list too.
+      if (!m || m.ownerSub !== p.sub || m.deletedAt) continue;
       const items = await this.store.query(m.PK);
       templates.push({
         id: m.id,
@@ -1107,6 +1108,56 @@ export class Products {
     );
     return { template_id: m.id, status: 'removed' };
   }
+  /**
+   * The owner deletes their own template, in any state. It goes offline for
+   * everyone at once: the link stops working, it leaves the catalog and the
+   * review queue, and its public files are erased. Copies people already built
+   * are their own and keep working. The name stays taken, so nothing else can
+   * later be served under a link people trusted.
+   */
+  async deleteTemplate(p: Principal, input: unknown) {
+    await this.active(p.sub);
+    const args = object(input),
+      slug = slugOf(args.template_id);
+    if (args.confirm !== true)
+      return fail(
+        400,
+        'confirmation',
+        'Deleting cannot be undone. Ask the owner to confirm, then send confirm: true.',
+      );
+    const m = await this.owner(p, slug);
+    if (m.deletedAt) return fail(404, 'not_found', 'Template not found.');
+    if (m.publishingVersion)
+      return fail(409, 'publishing', 'An approval is being finalized. Try again in a moment.');
+    const at = this.now().toISOString();
+    const next = { ...m, status: 'removed', deletedAt: at, updatedAt: at };
+    omitIndex(next, 'GSI1');
+    const versions = (await this.store.query(m.PK)).filter((row) => row.SK.startsWith('VERSION#'));
+    await this.store.commit(
+      [
+        { before: m, after: next },
+        // Nothing of it stays in the review queue.
+        ...versions
+          .filter((row) => row.GSI3PK !== undefined)
+          .map((row) => {
+            const after = { ...row, status: row.status === 'published' ? row.status : 'draft' };
+            omitIndex(after, 'GSI3');
+            return { before: row, after };
+          }),
+      ],
+      p.sub,
+    );
+    // After the record says it is gone: a failure here leaves files nothing links to, never a live template.
+    for (const row of versions)
+      if (typeof row.assetPrefix === 'string') await this.assets.erase(`${row.assetPrefix}/`);
+    await this.assets.erase(`private/templates/${slug}/`);
+    return {
+      template_id: m.id,
+      status: 'deleted',
+      message:
+        'Deleted. It is offline for everyone: the link no longer works and it is no longer on ohhana.ai. People who already use it keep their own copy.',
+    };
+  }
   async deleteAccount(p: Principal) {
     await this.active(p.sub);
     const at = this.now(),
@@ -1188,7 +1239,8 @@ export class Products {
       for (const indexed of await this.store.query(`OWNER#${sub}`, 'GSI2')) {
         const m = await this.store.get<Template>(indexed.PK, 'METADATA');
         if (!m || m.ownerSub !== sub) continue;
-        const keep = m.installCount >= 10 || m.ratingCount > 0;
+        // A template its owner deleted is never kept: its files are already gone.
+        const keep = !m.deletedAt && (m.installCount >= 10 || m.ratingCount > 0);
         // Hide while rewriting attribution; a retry resumes from the owner index.
         const hidden = { ...m, purgeStatus: m.purgeStatus ?? m.status, status: 'removed' };
         omitIndex(hidden, 'GSI1');

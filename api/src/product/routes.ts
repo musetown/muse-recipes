@@ -155,6 +155,8 @@ export async function productRoute(
     return withThumbnails(deps.catalog, await service.myTemplates(principal), inspectOwn);
   if (path === '/api/my/templates/submit' && method === 'POST')
     return service.submit(principal, input);
+  if (path === '/api/my/templates/delete' && method === 'POST')
+    return service.deleteTemplate(principal, input);
   if (path === '/api/review' && method === 'GET') return service.reviewQueue(principal);
   if (path === '/api/review/decision' && method === 'POST') return service.review(principal, input);
   const detail = /^\/api\/(my\/templates|review)\/([^/]+)\/([^/]+)$/.exec(path);

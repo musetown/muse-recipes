@@ -546,6 +546,91 @@ describe('M5 private writes, review and account lifecycle', () => {
     expect(failed).toMatchObject({ passed: false, validation: { status: 'draft' } });
     expect(String(failed.message)).toContain('needs fixing');
   }, 20000);
+  it('lets an owner delete their template in any state: offline for everyone, gone from their list, files erased', async () => {
+    const list = async (w: Awaited<ReturnType<typeof world>>, sub = 'creator') =>
+      (
+        JSON.parse((await api(w, '/api/my/templates', undefined, sub)).body!) as {
+          templates: { slug: string }[];
+        }
+      ).templates;
+    const stored = (w: Awaited<ReturnType<typeof world>>) =>
+      [...w.objects.keys()].filter((key) => key.includes('pocket-budget'));
+    for (const state of ['draft', 'in_review', 'live'] as const) {
+      const w = await world();
+      await mcp(w, 'upload_template', { bundle_base64: bundle().toString('base64') }, 'creator');
+      if (state !== 'draft')
+        await mcp(
+          w,
+          'submit_template',
+          { template_id: 'pocket-budget', version: '1.1.0' },
+          'creator',
+        );
+      if (state === 'live') await w.products.review(w.principal('reviewer'), decision);
+      expect(await list(w)).toHaveLength(1);
+      expect(stored(w).length).toBeGreaterThan(0);
+      // Not without a clear yes, and never by anyone but its owner.
+      expect(
+        (await api(w, '/api/my/templates/delete', { template_id: 'pocket-budget' })).statusCode,
+      ).toBe(400);
+      expect(
+        (
+          await api(
+            w,
+            '/api/my/templates/delete',
+            { template_id: 'pocket-budget', confirm: true },
+            'other',
+          )
+        ).statusCode,
+      ).toBe(404);
+      expect(await list(w)).toHaveLength(1);
+      const done = await api(w, '/api/my/templates/delete', {
+        template_id: 'pocket-budget',
+        confirm: true,
+      });
+      expect(done.statusCode).toBe(200);
+      expect(JSON.parse(done.body!)).toMatchObject({ status: 'deleted' });
+      expect(await list(w)).toEqual([]);
+      expect(stored(w)).toEqual([]);
+      // Offline for everyone: no preview, no review, no second delete, no reuse of the name.
+      await expect(w.catalog.preview({ slug: 'pocket-budget' })).rejects.toMatchObject({
+        status: 410,
+      });
+      expect(
+        (await w.products.reviewQueue(w.principal('reviewer'))).items.map((item) => item.slug),
+      ).toEqual([]);
+      expect(
+        (
+          await api(w, '/api/my/templates/delete', {
+            template_id: 'pocket-budget',
+            confirm: true,
+          })
+        ).statusCode,
+      ).toBe(404);
+      expect(
+        (await mcp(w, 'upload_template', { bundle_base64: bundle().toString('base64') }, 'creator'))
+          .body.result?.isError,
+      ).toBe(true);
+    }
+    // The same through Muse.
+    const w = await world();
+    await mcp(w, 'upload_template', { bundle_base64: bundle().toString('base64') }, 'creator');
+    const refused = await mcp(
+      w,
+      'delete_template',
+      { template_id: 'pocket-budget', confirm: false },
+      'creator',
+    );
+    expect(refused.body.result?.structuredContent?.status).not.toBe('deleted');
+    expect(await list(w)).toHaveLength(1);
+    const gone = await mcp(
+      w,
+      'delete_template',
+      { template_id: 'pocket-budget', confirm: true },
+      'creator',
+    );
+    expect(gone.body.result?.structuredContent).toMatchObject({ status: 'deleted' });
+    expect(await list(w)).toEqual([]);
+  }, 60000);
   it('keeps a template’s icon to its owner until a version is approved, then serves its public copy everywhere', async () => {
     const w = await world();
     const withIcon = bundle(
