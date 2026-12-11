@@ -102,10 +102,20 @@ function author(r: Recipe, linked = false) {
         : undefined;
   return linked && profile ? `<a class="creator-link" href="${profile}">${label}</a>` : label;
 }
-/** `compact` is the small home card: picture, title, creator. Ratings and downloads stay on /browse and the template page. */
-function card(entry: Entry, preview: boolean, compact = false) {
+function card(entry: Entry, preview: boolean) {
   const r = entry.recipe;
-  return `<article class="recipe-card" data-card="${escape(JSON.stringify(searchCard(entry)))}"><a class="card-link" href="/s/${escape(r.short_id)}" aria-label="Explore ${escape(r.title)}"><div class="card-visual">${visual(r)}</div><div class="card-body"><div class="card-heading"><span class="card-title">${icon(r, 28)}<h3>${escape(r.title)}</h3></span>${preview ? '<span class="pill">Preview</span>' : ''}</div></div></a><div class="card-meta">${author(r, true)}${compact ? '' : `<div class="card-stats"><span><span class="star" aria-hidden="true">☆</span> ${escape(ratings(r))}</span><span>${escape(downloads(r))}</span></div>`}</div></article>`;
+  return `<article class="recipe-card" data-card="${escape(JSON.stringify(searchCard(entry)))}"><a class="card-link" href="/s/${escape(r.short_id)}" aria-label="Explore ${escape(r.title)}"><div class="card-visual">${visual(r)}</div><div class="card-body"><div class="card-heading"><span class="card-title">${icon(r, 28)}<h3>${escape(r.title)}</h3></span>${preview ? '<span class="pill">Preview</span>' : ''}</div></div></a><div class="card-meta">${author(r, true)}<div class="card-stats"><span><span class="star" aria-hidden="true">☆</span> ${escape(ratings(r))}</span><span>${escape(downloads(r))}</span></div></div></article>`;
+}
+/**
+ * A template on home: its icon with the name underneath, like an app on a
+ * phone. A template without an icon gets a plain tile with its first letter.
+ */
+function tile(entry: Entry) {
+  const r = entry.recipe;
+  const art =
+    icon(r, 80) ||
+    `<span class="tile-letter" aria-hidden="true">${escape(r.title.trim().charAt(0).toUpperCase())}</span>`;
+  return `<article class="recipe-card tile"><a class="card-link" href="/s/${escape(r.short_id)}" aria-label="Explore ${escape(r.title)}">${art}<h3>${escape(r.title)}</h3></a></article>`;
 }
 function promptBlock(text: string, title: string, start = false) {
   return promptBox({
@@ -122,18 +132,17 @@ const SHOWCASE_LIMIT = 12;
 /** Below this many templates the row stays still: a loop of two or three cards reads as duplicates. */
 export const MARQUEE_MIN = 4;
 /** Blank frames shown while nothing is published. */
-export const EMPTY_SLOTS = 3;
+export const EMPTY_SLOTS = 4;
 function showcase(snapshot: Snapshot) {
-  const preview = snapshot.source === 'preview';
   const entries = [...snapshot.entries]
     .sort((a, b) => a.ranks.popular - b.ranks.popular)
     .slice(0, SHOWCASE_LIMIT);
-  // The row always renders. With nothing published it is blank frames, not
-  // invented cards: the same shape the first submissions will fill.
+  // The row always renders. With nothing published it is blank icon frames, not
+  // invented templates: the same shape the first submissions will fill.
   if (!entries.length)
-    return `<div class="showcase showcase-few" aria-hidden="true"><div class="showcase-track">${'<div class="showcase-slot"><div class="card-visual"></div></div>'.repeat(EMPTY_SLOTS)}</div></div>`;
+    return `<div class="showcase showcase-few" aria-hidden="true"><div class="showcase-track">${'<div class="showcase-slot"></div>'.repeat(EMPTY_SLOTS)}</div></div>`;
   const motion = entries.length >= MARQUEE_MIN;
-  return `<div class="showcase${motion ? '' : ' showcase-few'}"><div id="showcase-track" class="showcase-track" ${motion ? 'data-marquee' : ''} tabindex="0" role="region" aria-label="Community templates">${entries.map((entry) => card(entry, preview, true)).join('')}</div></div><div class="showcase-more"><a class="showcase-link" href="/browse">Browse all templates <span aria-hidden="true">→</span></a>${motion ? '<button class="showcase-pause" type="button" data-marquee-toggle aria-controls="showcase-track" aria-pressed="false" hidden><span class="sr-only">Pause moving templates</span><svg aria-hidden="true" viewBox="0 0 16 16"><path class="icon-pause" d="M5.5 3.5v9M10.5 3.5v9"/><path class="icon-play" d="M5 3.2v9.6L13 8z"/></svg></button>' : ''}</div>`;
+  return `<div class="showcase${motion ? '' : ' showcase-few'}"><div id="showcase-track" class="showcase-track" ${motion ? 'data-marquee' : ''} tabindex="0" role="region" aria-label="Community templates">${entries.map((entry) => tile(entry)).join('')}</div></div><div class="showcase-more"><a class="showcase-link" href="/browse">Browse all templates <span aria-hidden="true">→</span></a>${motion ? '<button class="showcase-pause" type="button" data-marquee-toggle aria-controls="showcase-track" aria-pressed="false" hidden><span class="sr-only">Pause moving templates</span><svg aria-hidden="true" viewBox="0 0 16 16"><path class="icon-pause" d="M5.5 3.5v9M10.5 3.5v9"/><path class="icon-play" d="M5 3.2v9.6L13 8z"/></svg></button>' : ''}</div>`;
 }
 /**
  * Home: find, then create, both on the first screen. Create is the second sell
@@ -142,7 +151,7 @@ function showcase(snapshot: Snapshot) {
  * on a hairline above, the type, and one quiet outlined button.
  */
 /** The Ohhana mark (web/public/brand/mark.svg) inline, with the eyes as their own shapes so they can blink (web/src/blink.ts). */
-const DEER = `<div class="home-create-mark" aria-hidden="true"><svg data-blink viewBox="-4 0 72 58" width="46" height="37" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 55 L13 22 C13 14 10 9 6 3 M51 55 L51 22 C51 14 54 9 58 3 M12.4 13 L19 6 M51.6 13 L45 6"/><path d="M13 27 C8 21 2 21 -1 24 C3 30 8 31 13 31 M51 27 C56 21 62 21 65 24 C61 30 56 31 51 31 M13 40 Q13 29 22.5 29 Q32 29 32 40 L32 48 M51 40 Q51 29 41.5 29 Q32 29 32 40 M29 52.5 a3 2 0 1 0 6 0 a3 2 0 1 0 -6 0"/><circle class="deer-eye" cx="22.5" cy="41" r="2.25" fill="currentColor" stroke="none"/><circle class="deer-eye" cx="41.5" cy="41" r="2.25" fill="currentColor" stroke="none"/></svg></div>`;
+const DEER = `<div class="home-create-mark" aria-hidden="true"><svg data-blink viewBox="-4 0 72 58" width="60" height="48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 55 L13 22 C13 14 10 9 6 3 M51 55 L51 22 C51 14 54 9 58 3 M12.4 13 L19 6 M51.6 13 L45 6"/><path d="M13 27 C8 21 2 21 -1 24 C3 30 8 31 13 31 M51 27 C56 21 62 21 65 24 C61 30 56 31 51 31 M13 40 Q13 29 22.5 29 Q32 29 32 40 L32 48 M51 40 Q51 29 41.5 29 Q32 29 32 40 M29 52.5 a3 2 0 1 0 6 0 a3 2 0 1 0 -6 0"/><circle class="deer-eye" cx="22.5" cy="41" r="2.25" fill="currentColor" stroke="none"/><circle class="deer-eye" cx="41.5" cy="41" r="2.25" fill="currentColor" stroke="none"/></svg></div>`;
 function home(snapshot: Snapshot) {
   return `<section class="home-find"><div class="home-intro"><h1>Find Space templates for Muse <span class="h1-line">Built by the community.</span></h1><p class="hero-description">Choose a template. Muse builds a Space from it and asks what you want to customize.</p></div>${showcase(snapshot)}</section><section class="home-create" aria-labelledby="home-create-title">${DEER}<h2 id="home-create-title">Turn your Muse Space into an Ohhana template.</h2><p class="hero-description">Share it with others.</p><a class="button secondary" href="/create">Get started <span aria-hidden="true">→</span></a></section>`;
 }

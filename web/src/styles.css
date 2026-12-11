@@ -1903,10 +1903,12 @@ body {
   margin-inline: calc(50% - 50vw);
 }
 .showcase-track {
+  --tile: 104px;
+  --icon: 76px;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 208px;
-  gap: 16px;
+  grid-auto-columns: var(--tile);
+  gap: 20px;
   justify-content: safe center;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
@@ -1916,7 +1918,6 @@ body {
   scrollbar-color: #ddd transparent;
   padding: 6px var(--gutter) 6px;
   scroll-padding-inline: var(--gutter);
-  text-align: left;
 }
 .showcase-track:focus-visible {
   outline-offset: 2px;
@@ -1925,30 +1926,41 @@ body {
 .showcase-track .recipe-card {
   scroll-snap-align: start;
 }
-/* Small cards on home: picture, title, creator. */
-.showcase-track .card-visual {
+/* A template on home is its icon with the name under it, like an app on a
+   phone. The name wraps to two lines rather than being cut short. */
+.tile .card-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   border-radius: 12px;
+  text-align: center;
 }
-.showcase-track .card-body {
-  padding: 8px 1px 0;
+.tile .template-icon,
+.tile-letter {
+  width: var(--icon);
+  height: var(--icon);
 }
-.showcase-track .card-heading h3 {
-  overflow: hidden;
-  font-size: 14px;
+.tile-letter {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 22%;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 28px;
   font-weight: 550;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
-.showcase-track .card-meta {
-  padding: 4px 1px 0;
-}
-.showcase-track .author {
-  min-width: 0;
-}
-.showcase-track .avatar {
-  width: 18px;
-  height: 18px;
-  font-size: 8px;
+.tile h3 {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 .showcase-track.is-looping {
   justify-content: start;
@@ -1961,14 +1973,16 @@ body {
 .showcase-track .recipe-card[data-clone] {
   animation: none;
 }
-/* Nothing published yet: blank frames the size of a card's picture. */
-.showcase-slot .card-visual {
-  border-style: dashed;
-  border-color: #dcdcdc;
-  background: none;
+/* Nothing published yet: blank icon frames, the shape the first templates will fill. */
+.showcase-slot {
+  width: var(--icon);
+  height: var(--icon);
+  justify-self: center;
+  border: 1px dashed #dcdcdc;
+  border-radius: 22%;
 }
 .showcase:has(.showcase-slot) {
-  margin-bottom: 14px;
+  margin-bottom: 18px;
 }
 /* One quiet link, so the only filled button on the screen is Create's. */
 .showcase-more {
@@ -2106,11 +2120,9 @@ body {
     line-height: 1.5;
   }
   .showcase-track {
-    grid-auto-columns: min(42%, 168px);
+    --tile: 88px;
+    --icon: 68px;
     gap: 12px;
-  }
-  .showcase-track .card-heading h3 {
-    font-size: 13px;
   }
   .home-create {
     margin: 12px 0 44px;
@@ -2120,8 +2132,8 @@ body {
     margin-bottom: 20px;
   }
   .home-create-mark svg {
-    width: 40px;
-    height: 32px;
+    width: 54px;
+    height: 44px;
   }
   .home-create h2 {
     font-size: clamp(24px, 7vw, 28px);
