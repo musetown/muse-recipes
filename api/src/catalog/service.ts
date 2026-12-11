@@ -55,7 +55,7 @@ export function iconUrl(
   const key = icon && icon.sha256 !== null ? iconKey(`${prefix}/${icon.path}`) : undefined;
   return key ? `/${key}` : null;
 }
-function summary(m: Metadata, mean: number) {
+function summary(m: Metadata) {
   return {
     id: m.id,
     slug: m.slug,
@@ -80,7 +80,7 @@ function summary(m: Metadata, mean: number) {
     downloads: m.downloadCount ?? null,
     rating: {
       count: m.ratingCount,
-      average: m.ratingCount >= 3 ? Math.round(score(m, mean) * 10) / 10 : null,
+      average: m.ratingCount > 0 ? Math.round((m.ratingSum / m.ratingCount) * 10) / 10 : null,
       ...(m.ratingCount >= 10 &&
       m.ratingDistribution &&
       Object.values(m.ratingDistribution).reduce((a, b) => a + b, 0) === m.ratingCount
@@ -237,7 +237,7 @@ export class Catalog {
       templates.push(
         ...(await Promise.all(
           allowed.map(async (row) => {
-            const item = summary(row, mean);
+            const item = summary(row);
             if (!this.imageIndex) return item;
             const prefix = this.store.imagePrefix
               ? await this.store.imagePrefix(row.slug, row.currentVersion)
@@ -282,7 +282,7 @@ export class Catalog {
       throw new CatalogError(404, 'not_found', 'Template version not found.');
     const manifest = record.manifest;
     return {
-      ...summary(m, this.mean(await this.publicMetadata())),
+      ...summary(m),
       version: record.version,
       latest_version: m.currentVersion,
       status: m.status,

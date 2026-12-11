@@ -109,7 +109,7 @@ export const TOOLS = [
   {
     name: 'rate_template',
     description:
-      'Set or replace your one star rating per template. Accounts must be 24 hours old; creators cannot rate their own. Stars only. Requires recipes:rate.',
+      'Set or replace your one star rating per template. Accounts must be 24 hours old; creators cannot rate their own. Whole stars from 1 to 5 only; no text. Requires recipes:rate.',
     inputSchema: object(
       { template_id: text, stars: { type: 'integer', minimum: 1, maximum: 5 }, version: text },
       ['template_id', 'stars'],

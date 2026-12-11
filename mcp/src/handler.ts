@@ -307,6 +307,14 @@ export function createMcpHandler(deps: Deps) {
             case 'get_template':
               value = await deps.catalog.get(args);
               if (deps.products)
+                value = {
+                  ...value,
+                  viewer_rating: await new Engagement(deps.products, deps.catalog).viewerRating(
+                    value.slug,
+                    principal?.sub,
+                  ),
+                };
+              if (deps.products)
                 await new Engagement(deps.products, deps.catalog).download(
                   value.slug,
                   clientIp(event),
