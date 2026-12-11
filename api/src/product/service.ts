@@ -97,6 +97,8 @@ const delta = (a: string, b: string) => {
     y = versionOf(b).split('.').map(Number);
   return x[0]! - y[0]! || x[1]! - y[1]! || x[2]! - y[2]!;
 };
+/** Marks a template whose owner deleted it, until the scheduled cleanup has erased its files. */
+const TEMPLATE_DELETION = 'TEMPLATE_DELETION#pending';
 const omitIndex = (row: Row, index: string) => {
   delete row[`${index}PK`];
   delete row[`${index}SK`];
@@ -1117,20 +1119,44 @@ export class Products {
    */
   async deleteTemplate(p: Principal, input: unknown) {
     await this.active(p.sub);
-    const args = object(input),
-      slug = slugOf(args.template_id);
+    const args = object(input);
+    // Templates saved before the rename carry a `recipe:` id; their owner can still delete them.
+    const slug = slugOf(
+      typeof args.template_id === 'string'
+        ? args.template_id.replace(/^recipe:/, '')
+        : args.template_id,
+    );
     if (args.confirm !== true)
       return fail(
         400,
         'confirmation',
         'Deleting cannot be undone. Ask the owner to confirm, then send confirm: true.',
       );
-    const m = await this.owner(p, slug);
-    if (m.deletedAt) return fail(404, 'not_found', 'Template not found.');
+    const m = await this.store.get<Template>(`TEMPLATE#${slug}`, 'METADATA');
+    if (!m || m.ownerSub !== p.sub)
+      return fail(
+        404,
+        'not_found',
+        'That template is not in your account. It may already have been deleted.',
+      );
+    const done = {
+      template_id: m.id,
+      status: 'deleted',
+      message:
+        'Deleted. It is off the Ohhana platform: the link no longer works. Users already using it keep their local copy.',
+    };
+    const at = this.now().toISOString();
+    // Its files are erased by the scheduled cleanup, which alone may delete stored files.
+    const pending = { GSI3PK: TEMPLATE_DELETION, GSI3SK: `${at}#${slug}` };
+    if (m.deletedAt) {
+      // Asking again is not an error; make sure the cleanup still knows about it.
+      if (!m.filesErasedAt && m.GSI3PK !== TEMPLATE_DELETION)
+        await this.store.commit([{ before: m, after: { ...m, ...pending } }], p.sub);
+      return done;
+    }
     if (m.publishingVersion)
       return fail(409, 'publishing', 'An approval is being finalized. Try again in a moment.');
-    const at = this.now().toISOString();
-    const next = { ...m, status: 'removed', deletedAt: at, updatedAt: at };
+    const next = { ...m, status: 'removed', deletedAt: at, updatedAt: at, ...pending };
     omitIndex(next, 'GSI1');
     const versions = (await this.store.query(m.PK)).filter((row) => row.SK.startsWith('VERSION#'));
     await this.store.commit(
@@ -1147,16 +1173,21 @@ export class Products {
       ],
       p.sub,
     );
-    // After the record says it is gone: a failure here leaves files nothing links to, never a live template.
-    for (const row of versions)
-      if (typeof row.assetPrefix === 'string') await this.assets.erase(`${row.assetPrefix}/`);
-    await this.assets.erase(`private/templates/${slug}/`);
-    return {
-      template_id: m.id,
-      status: 'deleted',
-      message:
-        'Deleted. It is off the Ohhana platform: the link no longer works. Users already using it keep their local copy.',
-    };
+    return done;
+  }
+  /** Erase the stored files of templates their owners deleted. Safe to repeat. */
+  private async eraseDeletedTemplates() {
+    for (const candidate of await this.store.query(TEMPLATE_DELETION, 'GSI3')) {
+      const m = await this.store.get<Template>(candidate.PK, 'METADATA');
+      if (!m?.deletedAt || m.GSI3PK !== TEMPLATE_DELETION) continue;
+      for (const row of await this.store.query(m.PK))
+        if (row.SK.startsWith('VERSION#') && typeof row.assetPrefix === 'string')
+          await this.assets.erase(`${row.assetPrefix}/`);
+      await this.assets.erase(`private/templates/${m.slug}/`);
+      const erased = { ...m, filesErasedAt: this.now().toISOString() };
+      omitIndex(erased, 'GSI3');
+      await this.store.commit([{ before: m, after: erased }]);
+    }
   }
   async deleteAccount(p: Principal) {
     await this.active(p.sub);
@@ -1167,6 +1198,17 @@ export class Products {
   }
   /** Scheduled, idempotent purge. Never rely on DynamoDB TTL for account deletion. */
   async purgeDue() {
+    // Deleted templates first, but a failure there must not hold up account deletion.
+    let failed: unknown;
+    try {
+      await this.eraseDeletedTemplates();
+    } catch (error) {
+      failed = error;
+    }
+    await this.purgeAccounts();
+    if (failed) throw failed as Error;
+  }
+  private async purgeAccounts() {
     for (const candidate of await this.store.query('INSTALL#expiry', 'GSI3')) {
       if (String(candidate.GSI3SK) > this.now().toISOString()) continue;
       const row = await this.store.get(candidate.PK, candidate.SK);
