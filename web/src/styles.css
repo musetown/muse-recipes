@@ -395,53 +395,10 @@ figcaption {
   font-size: 12px;
   color: var(--muted);
 }
-.detail-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 28px;
-  padding: 29px 0 25px;
-}
 .title-line {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-.detail-heading h1 {
-  font-size: 29px;
-  letter-spacing: -0.9px;
-}
-.detail-byline {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 15px;
-  margin-top: 12px;
-  font-size: 11px;
-  color: var(--muted);
-}
-.detail-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  align-items: center;
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 13px;
-}
-.detail-stats a {
-  text-decoration: none;
-}
-.use-action {
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-.use-action > span {
-  font-size: 10px;
-  color: var(--muted);
 }
 .notice {
   padding: 13px 16px;
@@ -450,24 +407,6 @@ figcaption {
   background: #fafafa;
   color: var(--muted);
   font-size: 12px;
-}
-.section-nav {
-  display: flex;
-  gap: 28px;
-  border-bottom: 1px solid var(--rule);
-  padding: 26px 0 16px;
-  font-size: 12px;
-}
-.section-nav a {
-  text-decoration: none;
-}
-.detail-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 235px;
-  gap: 90px;
-}
-.detail-main {
-  min-width: 0;
 }
 .detail-section {
   padding-top: 34px;
@@ -481,42 +420,10 @@ figcaption {
   font-size: 14px;
   margin-bottom: 12px;
 }
-.slots article {
-  border-bottom: 1px solid var(--rule);
-  padding: 17px 0;
-}
-.slot-heading {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 7px;
-}
-.slot-heading h3 {
-  font-size: 14px;
-}
-.slots p {
-  font-size: 13px;
-  color: var(--muted);
-}
 summary {
   cursor: pointer;
   padding: 12px 0;
   font-size: 14px;
-}
-.slots summary {
-  font-size: 11px;
-  color: var(--muted);
-}
-.slots code {
-  font-size: 11px;
-  overflow-wrap: anywhere;
-}
-.reviews-empty {
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  text-align: center;
-  padding: 32px 18px;
-  margin-top: 18px;
 }
 .review-stars {
   display: block;
@@ -524,47 +431,6 @@ summary {
   color: #888;
   letter-spacing: 4px;
   margin-bottom: 12px;
-}
-.reviews-empty h3 {
-  font-size: 14px;
-}
-.reviews-empty p {
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 7px;
-}
-.reviews-empty .micro {
-  margin-top: 12px;
-  font-size: 11px;
-}
-.recipe-aside {
-  padding-top: 34px;
-  font-size: 12px;
-}
-.recipe-aside h2 {
-  font-size: 14px;
-}
-.recipe-aside dl {
-  margin: 18px 0;
-}
-.recipe-aside dl > div {
-  margin-bottom: 16px;
-}
-.recipe-aside dt {
-  color: var(--muted);
-  font-size: 11px;
-}
-.recipe-aside dd {
-  margin: 3px 0 0;
-}
-.recipe-aside > p {
-  color: var(--muted);
-  padding-top: 20px;
-  border-top: 1px solid var(--rule);
-}
-.recipe-aside summary {
-  font-size: 11px;
-  color: var(--muted);
 }
 pre {
   margin: 0;
@@ -762,13 +628,6 @@ pre {
   .recipe-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .detail-layout {
-    gap: 40px;
-    grid-template-columns: minmax(0, 1fr) 200px;
-  }
-  .detail-heading h1 {
-    font-size: 25px;
-  }
 }
 @media (max-width: 640px) {
   main,
@@ -836,56 +695,18 @@ pre {
     font-size: 10px;
     padding: 20px 0;
   }
-  .detail-heading {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 23px;
-    padding: 24px 0;
-  }
   .title-line {
     align-items: start;
     gap: 9px;
   }
-  .detail-heading h1 {
-    font-size: 26px;
-  }
   .title-line .pill {
     margin-top: 6px;
-  }
-  .detail-stats {
-    font-size: 11px;
-    gap: 8px 16px;
-  }
-  .use-action {
-    align-items: stretch;
-    text-align: center;
-  }
-  .use-action .button {
-    min-height: 46px;
-  }
-  .section-nav {
-    gap: 0;
-    justify-content: space-between;
-    font-size: 11px;
-    padding-top: 22px;
-  }
-  .detail-layout {
-    grid-template-columns: 1fr;
-    gap: 0;
   }
   .detail-section {
     padding-top: 28px;
   }
   .detail-section h2 {
     font-size: 18px;
-  }
-  .recipe-aside {
-    padding-top: 35px;
-  }
-  .recipe-aside dl {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px 20px;
   }
   pre {
     padding: 16px;
@@ -1286,47 +1107,6 @@ pre {
   margin-top: 24px;
   color: #202020;
 }
-.rating-control {
-  padding: 24px 0;
-  border-bottom: 1px solid #e6e6e6;
-}
-.rating-buttons {
-  display: flex;
-  gap: 8px;
-}
-.rating-buttons[hidden] {
-  display: none;
-}
-.rating-buttons button {
-  border: 0;
-  background: transparent;
-  padding: 8px;
-  font-size: 30px;
-  cursor: pointer;
-  color: #1a1a1a;
-}
-.rating-buttons button:disabled {
-  color: #999;
-  cursor: default;
-}
-.rating-buttons button:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
-.rating-distribution {
-  max-width: 360px;
-  margin: 24px 0;
-}
-.rating-distribution > div {
-  display: grid;
-  grid-template-columns: 60px 1fr 30px;
-  gap: 12px;
-  align-items: center;
-  font-size: 13px;
-}
-.rating-distribution meter {
-  width: 100%;
-}
 @media (max-width: 600px) {
   .creator-heading {
     align-items: flex-start;
@@ -1688,10 +1468,6 @@ h1 em {
 .contribute-hero .micro + .micro {
   margin-top: 8px;
 }
-.detail-heading h1 {
-  font-weight: 500;
-  letter-spacing: -0.03em;
-}
 .detail-description {
   max-width: 660px;
   margin: 16px 0;
@@ -1703,7 +1479,6 @@ h1 em {
 .notice {
   border-radius: 16px;
 }
-.section-nav a,
 .site-footer {
   margin-top: 44px;
   border-top: 1px solid var(--rule);
@@ -1723,9 +1498,6 @@ h1 em {
   .card-link:hover .card-visual {
     transform: translateY(-2px);
     box-shadow: 0 8px 22px rgb(0 0 0 / 6%);
-  }
-  .use-action .button:hover {
-    transform: translateY(-2px);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -3047,11 +2819,33 @@ button.danger:hover {
   margin-top: 24px;
 }
 
-/* Template page. First screen on a phone: icon, title, creator, one line, the
-   button, then the top of a strip of small screenshots. Everything else is
-   below. */
+/* Template page. One column with a steady rhythm: who made it and what it is,
+   the one action, the facts, the screenshots, then short labelled sections
+   split by hairlines. */
 .template-head {
-  padding: 4px 0 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'id action'
+    'description description'
+    'meta meta';
+  align-items: center;
+  gap: 20px 32px;
+  padding: 8px 0 28px;
+}
+.template-id {
+  grid-area: id;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+.template-id .template-icon {
+  width: 72px;
+  height: 72px;
+}
+.template-name {
+  min-width: 0;
 }
 .template-head h1 {
   font-size: 32px;
@@ -3060,31 +2854,210 @@ button.danger:hover {
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
-.template-head .detail-byline {
-  margin-top: 12px;
-  font-size: 13px;
-}
-.template-head .author {
-  font-size: 13px;
-}
-.detail-tagline {
-  max-width: 620px;
-  margin-top: 12px;
+/* Who made it, said in words, then what kind of template it is. */
+.creator-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 8px;
   color: var(--muted);
-  font-size: 16px;
+  font-size: 14px;
+}
+.creator-row .avatar {
+  width: 22px;
+  height: 22px;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+.creator-row .creator-link {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+.creator-row .creator-link:hover {
+  text-decoration: underline;
+}
+.meta-chip {
+  margin-left: 4px;
+  padding: 2px 9px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-size: 12px;
   line-height: 1.5;
+}
+.template-head .detail-description {
+  grid-area: description;
+  max-width: 680px;
+  margin: 0;
+  color: #3d3d3d;
+  font-size: 16px;
+  line-height: 1.55;
   text-wrap: pretty;
 }
+.template-actions {
+  grid-area: action;
+}
 .get-button {
-  min-height: 48px;
-  margin-top: 22px;
-  padding-inline: 24px;
+  min-height: 44px;
+  padding-inline: 20px;
   font-size: 15px;
 }
+.template-meta {
+  grid-area: meta;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--rule);
+  list-style: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+.template-meta li,
+.template-meta a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.template-meta a {
+  text-decoration: none;
+}
+.template-meta a:hover {
+  color: var(--ink);
+}
+.meta-icon {
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .get-noscript {
-  margin-top: 12px;
+  grid-column: 1 / -1;
   font-size: 13px;
   overflow-wrap: anywhere;
+}
+/* Body: short sections, a small label each, a hairline between. */
+.template-body {
+  max-width: 720px;
+  margin-top: 36px;
+}
+.template-part {
+  padding: 24px 0;
+  border-top: 1px solid var(--rule);
+}
+.template-part > h2 {
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.template-part > p,
+.template-part li {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.template-part ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.template-part li + li {
+  margin-top: 6px;
+}
+.template-part li strong {
+  font-weight: 550;
+}
+/* Rating: the line, then five stars to give your own. */
+.rating-summary {
+  font-size: 15px;
+}
+.rating-buttons {
+  display: flex;
+  gap: 2px;
+  margin: 10px 0 0 -8px;
+}
+.rating-buttons button {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #b9b9b9;
+}
+.rating-buttons button:hover {
+  background: none;
+  color: var(--ink);
+}
+.rating-buttons button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.rating-buttons svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.rating-buttons button[data-on] {
+  color: var(--ink);
+}
+.rating-buttons button[data-on] svg {
+  fill: currentColor;
+}
+.rating-status {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.template-facts {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.template-facts > div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.template-facts dt {
+  color: var(--muted);
+}
+.template-facts dd {
+  margin: 0;
+}
+.template-history {
+  margin-top: 18px;
+  font-size: 14px;
+}
+.template-history summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.template-history .change {
+  padding: 10px 0;
+}
+.template-history .change .micro {
+  margin-left: 8px;
+}
+.template-history .change p {
+  margin-top: 4px;
+  color: #3d3d3d;
+}
+.template-download {
+  margin-top: 8px;
+  font-size: 14px;
+}
+.shots + .notice,
+.notice + .notice {
+  margin-top: 16px;
 }
 /* The dialog holds the prompt and one line. The close control is quiet, top right. */
 .get-dialog {
@@ -3167,10 +3140,6 @@ button.danger:hover {
   border: 1px solid var(--rule);
   border-radius: 14px;
 }
-.shots + .detail-stats {
-  margin-top: 16px;
-  font-size: 13px;
-}
 .shot-viewer {
   max-width: 100vw;
   max-height: 100dvh;
@@ -3202,18 +3171,64 @@ button.danger:hover {
 }
 @media (max-width: 640px) {
   .template-head {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'id'
+      'description'
+      'action'
+      'meta';
+    gap: 16px;
     padding: 0 0 22px;
   }
-  .template-head h1 {
-    font-size: 26px;
+  .template-id {
+    gap: 14px;
   }
-  .detail-tagline {
-    margin-top: 10px;
+  .template-id .template-icon {
+    width: 60px;
+    height: 60px;
+  }
+  .template-head h1 {
+    font-size: 24px;
+  }
+  .creator-row {
+    margin-top: 6px;
+    font-size: 13px;
+  }
+  .template-head .detail-description {
     font-size: 15px;
   }
-  .get-button {
-    width: 100%;
-    margin-top: 18px;
+  .template-meta {
+    gap: 8px 18px;
+    padding-top: 14px;
+  }
+  .template-body {
+    margin-top: 28px;
+  }
+  .template-part {
+    padding: 20px 0;
+  }
+  .template-facts > div {
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 12px;
+  }
+  /* In the dialog on a phone the copy control sits under the prompt, full
+     width, so the sentence wraps as a sentence. */
+  .get-dialog .prompt-short {
+    display: flex;
+    flex-direction: column-reverse;
+    padding: 14px 16px 6px;
+  }
+  .get-dialog .prompt-short .prompt-text {
+    padding-block: 0 10px;
+    overflow-wrap: anywhere;
+  }
+  .get-dialog .prompt-short .prompt-copy {
+    float: none;
+    justify-content: center;
+    min-height: 44px;
+    margin: 0;
+    border-top: 1px solid var(--prompt-line);
+    border-radius: 0 0 8px 8px;
   }
   .shots {
     --gutter: 18px;
@@ -3222,8 +3237,5 @@ button.danger:hover {
   .shots-track {
     --shot-height: min(88vw, 360px);
     gap: 12px;
-  }
-  .shots + .detail-stats {
-    font-size: 12px;
   }
 }

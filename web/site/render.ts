@@ -2,7 +2,8 @@ import { thumbnailKeys } from '../../api/src/thumbnail/keys';
 import { productShell } from './product';
 import { legalPage } from './legal';
 import { promptBox } from './prompt';
-import { briefSections } from './about';
+import { briefParts } from './about';
+import { ratingLine } from '../src/rating-line';
 import { categories, type SearchCard } from '../src/browse';
 import type { Entry, Recipe, Snapshot } from './catalog';
 
@@ -83,6 +84,15 @@ function shotSize(shot: { width?: number | null; height?: number | null }) {
     ? { width: shot.width, height: shot.height }
     : { width: 780, height: 1688 };
 }
+/** A creator's public page, when their handle is one we link to. */
+function creatorHref(r: Recipe) {
+  const handle = r.author.handle;
+  return handle && /^creator_[a-f0-9]{32}$/.test(handle)
+    ? `/creator/${handle}`
+    : handle && /^[a-z][a-z0-9_-]{1,28}[a-z0-9]$/.test(handle)
+      ? `/@${handle}`
+      : undefined;
+}
 function author(r: Recipe, linked = false) {
   // A handle shown as the name ("@sam") still gets a letter, not "@".
   const initials = r.author.display_name
@@ -93,13 +103,7 @@ function author(r: Recipe, linked = false) {
     .map((word) => word[0])
     .join('');
   const label = `<span class="author"><span class="avatar" aria-hidden="true">${escape(initials)}</span>${escape(r.author.display_name)}</span>`;
-  const handle = r.author.handle;
-  const profile =
-    handle && /^creator_[a-f0-9]{32}$/.test(handle)
-      ? `/creator/${handle}`
-      : handle && /^[a-z][a-z0-9_-]{1,28}[a-z0-9]$/.test(handle)
-        ? `/@${handle}`
-        : undefined;
+  const profile = creatorHref(r);
   return linked && profile ? `<a class="creator-link" href="${profile}">${label}</a>` : label;
 }
 function card(entry: Entry, preview: boolean) {
@@ -162,12 +166,6 @@ function browse(snapshot: Snapshot) {
     <noscript><p class="collection-note">All templates are shown above. Enable JavaScript for instant search. Sign in with Google to use a template.</p></noscript>
     ${snapshot.source === 'preview' ? '<p class="collection-note">Preview template. Screenshots and build verification pending.</p>' : ''}`;
 }
-/** The first sentence of a description: the one line under a template's title. The whole text is in About. */
-export function tagline(description: string) {
-  const text = description.trim();
-  const end = text.search(/[.!?](?=\s|$)/);
-  return end < 0 ? text : text.slice(0, end + 1);
-}
 /** What a visitor pastes into Muse. It works with nothing installed: the prompt itself fetches Ohhana. */
 export const usePrompt = (shortId: string | undefined) =>
   `Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me use this template: https://ohhana.ai/s/${shortId}`;
@@ -190,39 +188,93 @@ function shotStrip(r: Recipe) {
     })
     .join('')}</div></section>`;
 }
+/** Small line icons for the template page: one size, one stroke, the text's colour. */
+const glyph = (paths: string) =>
+  `<svg class="meta-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">${paths}</svg>`;
+const STAR_PATH =
+  'M8 1.9l1.86 3.86 4.24.56-3.1 2.94.78 4.2L8 11.42l-3.78 2.04.78-4.2-3.1-2.94 4.24-.56z';
+const ICONS = {
+  star: glyph(`<path d="${STAR_PATH}"/>`),
+  download: glyph('<path d="M8 2.5v7.6M4.8 7.1 8 10.3l3.2-3.2M3 13.2h10"/>'),
+  uses: glyph('<circle cx="8" cy="8" r="5.9"/><path d="m5.5 8.2 1.7 1.7 3.3-3.6"/>'),
+  version: glyph(
+    '<path d="M2.5 8.2V3.3c0-.44.36-.8.8-.8h4.9l5.1 5.1a.8.8 0 0 1 0 1.13l-4.57 4.57a.8.8 0 0 1-1.13 0z"/><circle cx="5.5" cy="5.5" r=".9"/>',
+  ),
+};
+/**
+ * The facts under the title, each with its icon. A count of zero is left out
+ * rather than shown as "0 downloads"; the rating stays, because it is also the
+ * way to the stars.
+ */
+function metaRow(r: Recipe) {
+  const items = [
+    `<li><a href="#rating">${ICONS.star}<span id="heading-rating">${escape(ratingLine(r.rating))}</span></a></li>`,
+    r.downloads
+      ? `<li>${ICONS.download}${r.downloads.toLocaleString('en-US')} ${r.downloads === 1 ? 'download' : 'downloads'}</li>`
+      : '',
+    r.installs
+      ? `<li>${ICONS.uses}${r.installs.toLocaleString('en-US')} ${r.installs === 1 ? 'use' : 'uses'}</li>`
+      : '',
+    `<li>${ICONS.version}v${escape(r.version)}</li>`,
+  ];
+  return `<ul class="template-meta">${items.join('')}</ul>`;
+}
+/**
+ * What the template says about itself, under small labels. The description is
+ * already under the title, so "What it does" is not repeated here; and the
+ * questions Muse asks appear once: the creator's own note if there is one,
+ * otherwise the questions themselves.
+ */
+function bodySections(r: Recipe) {
+  const parts = briefParts(r).filter(([title]) => title !== 'What it does');
+  const list = (lines: string[]) =>
+    lines.length === 1
+      ? `<p>${escape(lines[0])}</p>`
+      : `<ul>${lines.map((line) => `<li>${escape(line)}</li>`).join('')}</ul>`;
+  const authored = parts.map(
+    ([title, lines]) => `<section class="template-part"><h2>${title}</h2>${list(lines)}</section>`,
+  );
+  const asked =
+    parts.some(([title]) => title === 'How your Muse customizes it') || !r.slots.length
+      ? ''
+      : `<section class="template-part"><h2>What Muse asks you first</h2><ul>${r.slots.map((slot) => `<li><strong>${escape(slot.label)}.</strong> ${escape(slot.prompt_question)}</li>`).join('')}</ul></section>`;
+  return authored.join('') + asked;
+}
+/** Stars only: the average and count, and five whole stars to give your own (web/src/rating.ts). */
+function ratingSection(r: Recipe, preview: boolean) {
+  const stars = [1, 2, 3, 4, 5]
+    .map(
+      (n) =>
+        `<button type="button" data-stars="${n}" aria-label="${n} ${n === 1 ? 'star' : 'stars'}" aria-pressed="false"><svg viewBox="0 0 16 16" width="28" height="28" aria-hidden="true" focusable="false"><path d="${STAR_PATH}"/></svg></button>`,
+    )
+    .join('');
+  return `<section id="rating" class="template-part rating"><h2>Rating</h2><p id="rating-summary" class="rating-summary">${escape(ratingLine(r.rating))}</p>${preview ? '' : `<div class="rating-control" data-rating="${escape(r.slug)}"><div class="rating-buttons" role="group" aria-label="Rate this template">${stars}</div><p id="rating-status" class="rating-status" role="status">Tap a star to rate.</p></div>`}</section>`;
+}
 function detail(r: Recipe, preview: boolean) {
-  // Authored notes only: the questions already have their own place here.
-  const about = briefSections(r);
   const prompt = usePrompt(r.short_id);
-  const lead = tagline(r.description);
-  return `<div class="breadcrumb"><a href="/browse">← All templates</a><span>${escape(categories[r.category] ?? r.category)}</span></div>
-    <header class="template-head"><div class="title-line">${icon(r, 56)}<h1>${escape(r.title)}</h1>${preview ? '<span class="pill">Preview</span>' : ''}</div><p class="detail-byline">${author(r, true)}</p><p class="detail-tagline">${escape(lead)}</p><button type="button" class="get-button" data-open-dialog="get-dialog">Get this for your Muse</button><noscript><p class="micro get-noscript">Paste this into your Muse: ${escape(prompt)}</p></noscript></header>
+  const profile = creatorHref(r);
+  const name = escape(r.author.display_name);
+  const initial = escape(r.author.display_name.trim().replace(/^@/, '').charAt(0));
+  const history = [...r.changelog]
+    .sort(
+      (a, b) =>
+        b.date.localeCompare(a.date) ||
+        b.version.localeCompare(a.version, undefined, { numeric: true }),
+    )
+    .map(
+      (change) =>
+        `<article class="change"><strong>v${escape(change.version)}</strong><span class="micro">${escape(date(change.date))}</span><p>${escape(change.summary)}</p></article>`,
+    )
+    .join('');
+  return `<div class="breadcrumb"><a href="/browse">← All templates</a></div>
+    <header class="template-head"><div class="template-id">${icon(r, 72)}<div class="template-name"><div class="title-line"><h1>${escape(r.title)}</h1>${preview ? '<span class="pill">Preview</span>' : ''}</div><p class="creator-row"><span class="avatar" aria-hidden="true">${initial}</span><span>by ${profile ? `<a class="creator-link" href="${profile}">${name}</a>` : name}</span><span class="meta-chip">${escape(categories[r.category] ?? r.category)}</span></p></div></div><p class="detail-description">${escape(r.description)}</p><div class="template-actions"><button type="button" class="get-button" data-open-dialog="get-dialog">Get this for your Muse</button></div>${metaRow(r)}<noscript><p class="micro get-noscript">Paste this into your Muse: ${escape(prompt)}</p></noscript></header>
     <dialog id="get-dialog" class="muse-dialog get-dialog" aria-labelledby="get-title"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form><h2 id="get-title">Get this for your Muse</h2>${promptBox({ id: 'prompt', text: prompt, note: 'Paste this into your Muse.' })}</dialog>
     ${shotStrip(r)}
-    <div class="detail-stats"><a href="#reviews"><span class="star" aria-hidden="true">☆</span> <span id="heading-rating">${escape(ratings(r))}</span></a><span>${escape(downloads(r))}</span><span>${r.installs} ${r.installs === 1 ? 'use' : 'uses'}</span><span>v${escape(r.version)}</span><span>Free to use. Credit ${escape(r.author.display_name)}.</span></div>
     ${preview ? '<p class="notice">Preview template · Real screenshots and fresh-paste verification are pending.</p>' : ''}
     ${r.listed === false ? '<p class="notice">Unlisted · shared by link. Not yet reviewed for listing on Ohhana.</p>' : ''}
     ${r.status === 'deprecated' ? '<p class="notice">This template is no longer maintained. Existing copies remain available.</p>' : ''}
-    <nav class="section-nav" aria-label="On this template"><a href="#about">About</a><a href="#reviews">Reviews</a><a href="#slots">Customization</a></nav>
-    <div class="detail-layout"><div class="detail-main">
-    <section id="about" class="detail-section about"><h2>About this template</h2><p>${escape(r.description)}</p>${about}</section>
-    <section id="reviews" class="detail-section"><h2>Community reviews</h2><p id="rating-summary">${escape(ratings(r))}</p><div id="rating-distribution" class="rating-distribution" aria-label="Rating distribution">${r.rating.distribution ? `${[5, 4, 3, 2, 1].map((stars) => `<div><span>${stars} stars</span><meter min="0" max="${r.rating.count}" value="${r.rating.distribution![String(stars)] ?? 0}"></meter><span>${r.rating.distribution![String(stars)] ?? 0}</span></div>`).join('')}` : ''}</div>${!preview ? `<div class="rating-control" data-rating="${escape(r.slug)}"><h3>Your rating</h3><div class="rating-buttons" role="group" aria-label="Choose a star rating">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-stars="${n}" aria-label="${n} ${n === 1 ? 'star' : 'stars'}" aria-pressed="false" disabled>☆</button>`).join('')}</div><p id="rating-status" class="micro" role="status">Loading your rating…</p></div>` : ''}<div class="reviews-empty"><h3>No written reviews yet</h3><p class="micro">Written reviews aren’t open yet.</p></div></section>
-    <section id="slots" class="detail-section"><h2>Customization</h2><p>Muse asks these questions before building your Space.</p><div class="slots">${r.slots.map((slot) => `<article><div class="slot-heading"><h3>${escape(slot.label)}</h3><span class="micro">${slot.required ? 'Required' : 'Optional'}</span></div><p>${escape(slot.prompt_question)}</p></article>`).join('')}</div></section>
-    <section id="verification" class="detail-section"><details><summary>Build verification</summary><p>${r.verification.checked_at ? `Last checked ${escape(date(r.verification.checked_at))} · Fidelity ${r.verification.fidelity_score}/100 · Grade ${escape(r.verification.grade)}` : 'Build verification pending.'}</p></details></section>
-    <section id="changelog" class="detail-section"><details><summary>Version history</summary>${[
-      ...r.changelog,
-    ]
-      .sort(
-        (a, b) =>
-          b.date.localeCompare(a.date) ||
-          b.version.localeCompare(a.version, undefined, { numeric: true }),
-      )
-      .map(
-        (change) =>
-          `<article class="change"><strong>v${escape(change.version)}</strong><span class="micro">${escape(date(change.date))} · ${escape(change.type)}</span><p>${escape(change.summary)}</p></article>`,
-      )
-      .join('')}</details></section></div>
-    <aside class="recipe-aside"><h2>Template information</h2><dl><div><dt>Created by</dt><dd>${author(r, true)}</dd></div><div><dt>Version</dt><dd>${escape(r.version)}</dd></div><div><dt>Updated</dt><dd>${escape(date(r.updated_at))}</dd></div><div><dt>Category</dt><dd>${escape(categories[r.category] ?? r.category)}</dd></div><div><dt>Compatibility</dt><dd>Muse ${escape(r.compatibility.muse_min_version)}+</dd></div><div><dt>License</dt><dd>Free to use, with credit (<a href="/terms#licence">${escape(r.license.replaceAll('-', ' '))}</a>)</dd></div></dl><p>Your copy starts empty. Your personal details stay in your Space.</p>${!preview ? `<p><a href="/api/templates/${escape(r.slug)}/download?version=${escape(r.version)}">Sign in to download .oh ↓</a></p>` : ''}</aside></div>`;
+    <div class="template-body">${bodySections(r)}${ratingSection(r, preview)}
+    <section class="template-part"><h2>Details</h2><dl class="template-facts"><div><dt>Updated</dt><dd>${escape(date(r.updated_at))}</dd></div><div><dt>Works with</dt><dd>Muse ${escape(r.compatibility.muse_min_version)} or later</dd></div><div><dt>Licence</dt><dd>Free to use. Credit ${name}. <a href="/terms#licence">${escape(r.license.replaceAll('-', ' '))}</a></dd></div><div><dt>Your data</dt><dd>Your copy starts empty. Your personal details stay in your Space.</dd></div></dl>${history ? `<details class="template-history"><summary>Version history</summary>${history}</details>` : ''}${!preview ? `<p class="template-download"><a href="/api/templates/${escape(r.slug)}/download?version=${escape(r.version)}">Sign in to download .oh ↓</a></p>` : ''}</section></div>`;
 }
 function start() {
   return `<div class="start-page"><header class="page-heading"><h1>Connect Muse</h1><p>Connect to Ohhana to browse, use, and create templates.</p></header>${promptBlock(onboarding, 'Connect to Ohhana', true)}<p class="already">Already connected? <a href="/browse">Browse templates</a></p></div>`;

@@ -1006,18 +1006,16 @@ describe('M5 private writes, review and account lifecycle', () => {
     });
     expect(String(live.share_url)).toMatch(/^https:\/\/ohhana\.ai\/s\/[A-Za-z0-9_-]+$/);
     const page = (await api(w, new URL(String(live.share_url)).pathname)).body!;
-    expect(page).toContain('<h2>About this template</h2>');
+    // The description is under the title; "What it does" would repeat it, so it is left out.
+    expect(page).not.toMatch(/About this template|Tracks a month of spending against a target/);
     expect(page).toContain(
-      '<h3>What it does</h3><p>Tracks a month of spending against a target, across your accounts and categories.</p>',
+      '<h2>How people use it</h2><ul><li>Add an entry whenever you spend or receive money.</li><li>Open Overview to see the month against your target.</li></ul>',
     );
     expect(page).toContain(
-      '<h3>How people use it</h3><ul><li>Add an entry whenever you spend or receive money.</li><li>Open Overview to see the month against your target.</li></ul>',
+      '<h2>Caveats</h2><p>It does not connect to a bank; every entry is typed in.</p>',
     );
     expect(page).toContain(
-      '<h3>Caveats</h3><p>It does not connect to a bank; every entry is typed in.</p>',
-    );
-    expect(page).toContain(
-      '<h3>How your Muse customizes it</h3><ul><li>Your Muse asks for your currency and your monthly target.</li><li>It asks which day your week starts on.</li></ul>',
+      '<h2>How your Muse customizes it</h2><ul><li>Your Muse asks for your currency and your monthly target.</li><li>It asks which day your week starts on.</li></ul>',
     );
     expect(page).not.toContain('Screenshots coming soon');
     // The strip shows the smaller copy; each shot links to the full one.

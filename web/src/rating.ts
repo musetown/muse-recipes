@@ -1,82 +1,73 @@
+/**
+ * Star rating on a template page: whole stars, 1 to 5, no written reviews.
+ * Anyone sees the stars. A signed-in visitor taps one to rate and can tap
+ * another to change it; a signed-out visitor who taps is asked to sign in.
+ */
 import { api } from './product';
+import { ratingLine } from './rating-line';
+
 const control = document.querySelector<HTMLElement>('[data-rating]');
 if (control) {
   const slug = control.dataset.rating!;
   const status = document.getElementById('rating-status')!;
   const buttons = [...control.querySelectorAll<HTMLButtonElement>('[data-stars]')];
+  let signedOut = false;
   const select = (stars: number | null) => {
     for (const button of buttons) {
       const n = Number(button.dataset.stars);
-      button.textContent = stars !== null && n <= stars ? '★' : '☆';
+      button.toggleAttribute('data-on', stars !== null && n <= stars);
       button.setAttribute('aria-pressed', String(n === stars));
     }
   };
-  void api<{
-    stars: number | null;
-    can_rate: boolean;
-    reason: string | null;
-    rated_version: string | null;
-  }>(`/api/engagement/rating/${slug}`)
+  const yours = (stars: number) =>
+    `You rated this ${stars} ${stars === 1 ? 'star' : 'stars'}. Tap a star to change it.`;
+  const askToSignIn = () => {
+    const link = document.createElement('a');
+    link.href = `/api/auth/login?return_to=${encodeURIComponent(location.pathname)}`;
+    link.textContent = 'Sign in to rate';
+    status.replaceChildren(link, '.');
+  };
+
+  void api<{ stars: number | null; can_rate: boolean; reason: string | null }>(
+    `/api/engagement/rating/${slug}`,
+  )
     .then((state) => {
       select(state.stars);
       for (const button of buttons) button.disabled = !state.can_rate;
-      control.querySelector<HTMLElement>('.rating-buttons')!.hidden = !state.can_rate;
       status.textContent =
-        state.reason ??
-        (state.stars
-          ? `Your rating: ${state.stars} stars · rated on v${state.rated_version}. Choose another star to change it.`
-          : 'Choose a star. One rating per person; you can change it later.');
+        state.reason ?? (state.stars ? yours(state.stars) : 'Tap a star to rate.');
     })
     .catch((error: unknown) => {
-      if (error instanceof Error && 'status' in error && error.status === 401) {
-        const link = document.createElement('a');
-        link.href = `/api/auth/login?return_to=${encodeURIComponent(location.pathname)}`;
-        link.textContent = 'Sign in to rate this template';
-        status.replaceChildren(link);
-      } else status.textContent = 'Your rating could not be loaded. Please try again.';
+      // Signed out: the stars stay live so a tap can say what is needed.
+      if (error instanceof Error && 'status' in error && error.status === 401) signedOut = true;
+      else {
+        for (const button of buttons) button.disabled = true;
+        status.textContent = 'Ratings are unavailable right now.';
+      }
     });
+
   for (const button of buttons)
     button.addEventListener('click', () => {
+      if (signedOut) return askToSignIn();
       void (async () => {
         for (const b of buttons) b.disabled = true;
         try {
           const result = await api<{
             stars: number;
-            rated_version: string;
-            rating: {
-              count: number;
-              average: number | null;
-              distribution?: Record<string, number>;
-            };
+            rating: { count: number; average: number | null };
           }>('/api/engagement/rate', { template_id: slug, stars: Number(button.dataset.stars) });
           select(result.stars);
-          status.textContent = `Saved ${result.stars} stars · rated on v${result.rated_version}.`;
-          const summary =
-            result.rating.average === null
-              ? `Not enough ratings yet · ${result.rating.count} ratings`
-              : `${result.rating.average.toFixed(1)} / 5 · ${result.rating.count} ratings`;
-          document.getElementById('rating-summary')!.textContent = summary;
-          document.getElementById('heading-rating')!.textContent = summary;
-          const distribution = document.getElementById('rating-distribution')!;
-          distribution.replaceChildren();
-          if (result.rating.distribution) {
-            for (const stars of [5, 4, 3, 2, 1]) {
-              const row = document.createElement('div');
-              const label = document.createElement('span');
-              label.textContent = `${stars} stars`;
-              const meter = document.createElement('meter');
-              meter.min = 0;
-              meter.max = result.rating.count;
-              meter.value = result.rating.distribution[String(stars)] ?? 0;
-              const count = document.createElement('span');
-              count.textContent = String(meter.value);
-              row.append(label, meter, count);
-              distribution.append(row);
-            }
-          }
+          status.textContent = yours(result.stars);
+          const line = ratingLine(result.rating);
+          document.getElementById('rating-summary')!.textContent = line;
+          document.getElementById('heading-rating')!.textContent = line;
         } catch (error) {
-          status.textContent =
-            error instanceof Error ? error.message : 'Could not save your rating.';
+          if (error instanceof Error && 'status' in error && error.status === 401) {
+            signedOut = true;
+            askToSignIn();
+          } else
+            status.textContent =
+              error instanceof Error ? error.message : 'Could not save your rating.';
         } finally {
           for (const b of buttons) b.disabled = false;
         }

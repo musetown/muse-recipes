@@ -150,8 +150,8 @@ describe('M6 ratings, counters and private installs', () => {
       ratingDistribution: { '1': 1, '3': 1, '4': 1, '5': 0 },
     });
     const page = await api(w, `/s/${(await w.catalog.get({ slug })).short_id}`, undefined, '', '');
-    expect(page.body).toContain('2.7 / 5 · 3 ratings');
-    expect(page.body).toContain('No written reviews yet');
+    expect(page.body).toContain('2.7 · 3 ratings');
+    expect(page.body).not.toMatch(/written reviews|<textarea/i);
     expect(page.body).not.toContain('creator@example.test');
   }, 15000);
   it('rejects non-whole stars and text, blocks signed-out writes and exposes only the viewer rating', async () => {

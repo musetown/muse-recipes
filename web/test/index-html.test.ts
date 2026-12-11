@@ -8,7 +8,6 @@ import {
   onboarding,
   renderPage,
   routes,
-  tagline,
   usePrompt,
 } from '../site/render';
 import { contributePrompt } from '../site/contribute';
@@ -79,11 +78,10 @@ describe('static public pages', () => {
     delete data.creator;
     const detail = renderPage(`/s/${r.short_id}`, data);
     expect(detail).toContain(`href="/creator/${handle}"`);
-    expect(detail).toContain('aria-label="Rating distribution"');
     expect(detail.match(/data-stars=/g)).toHaveLength(5);
     expect(detail).toContain(`/api/templates/${r.slug}/download?version=${r.version}`);
-    expect(detail).toContain('No written reviews yet');
-    expect(detail).not.toContain('<textarea');
+    // Stars only: no written reviews, no review text UI, no distribution chart.
+    expect(detail).not.toMatch(/<textarea|review|Rating distribution|<meter/i);
   });
   it('uses a short onboarding prompt that delegates setup and updates to the shared skill', () => {
     const exact =
@@ -93,7 +91,7 @@ describe('static public pages', () => {
     expect(html).toContain(`data-prompt="${escape(exact)}">${escape(exact)}</pre>`);
     expect(html).toContain('data-copy="prompt"');
   });
-  it('shows discovery questions and a connection prompt without build content', () => {
+  it('shows the prompt and how Muse customizes the template, without build content', () => {
     const r = snapshot.entries[0]!.recipe;
     const html = renderPage(`/s/${r.short_id}`, snapshot);
     const prompt = readFileSync(
@@ -104,9 +102,16 @@ describe('static public pages', () => {
     expect(html).not.toContain('numbered-spec');
     const exact = `Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me use this template: https://ohhana.ai/s/${r.short_id}`;
     expect(html).toContain(`data-prompt="${escape(exact)}">${escape(exact)}</pre>`);
-    for (const slot of r.slots) {
-      for (const text of [slot.label, slot.prompt_question]) expect(html).toContain(escape(text));
-    }
+    // The creator's own note stands in for the list of questions; without one, the questions show.
+    expect(html).toContain('<h2>How your Muse customizes it</h2>');
+    expect(html).not.toContain('What Muse asks you first');
+    const data = structuredClone(snapshot);
+    data.entries[0]!.recipe.brief = null;
+    const plain = renderPage(`/s/${r.short_id}`, data);
+    for (const slot of r.slots)
+      expect(plain).toContain(
+        `<li><strong>${escape(slot.label)}.</strong> ${escape(slot.prompt_question)}</li>`,
+      );
     expect(html).not.toContain('Report this template');
   });
   it('escapes recipe content, prompt attributes and unsafe image URLs', () => {
@@ -134,7 +139,7 @@ describe('static public pages', () => {
     const icon = `/assets/templates/${r.slug}/1.0.2/${'9'.repeat(32)}/assets/thumbs/icon-256.webp`;
     r.icon_url = icon;
     expect(renderPage(`/s/${r.short_id}`, data)).toContain(
-      `<div class="title-line"><img class="template-icon" src="${icon}" alt="" width="56" height="56" loading="lazy" /><h1>`,
+      `<div class="template-id"><img class="template-icon" src="${icon}" alt="" width="72" height="72" loading="lazy" /><div class="template-name"><div class="title-line"><h1>`,
     );
     expect(renderPage('/browse', data)).toContain(
       `<span class="card-title"><img class="template-icon" src="${icon}" alt="" width="28" height="28" loading="lazy" /><h3>`,
@@ -217,11 +222,12 @@ describe('static public pages', () => {
     expect(html).toContain(`Free to use. Credit ${escape(r.author.display_name)}.`);
     expect(html).not.toMatch(/remix/i);
     expect(html).toContain('<a href="/terms#licence">CC BY 4.0</a>');
-    expect(html).toContain('Not enough ratings yet · 2 ratings');
-    expect(html).not.toContain('4.8 / 5');
+    expect(html).toContain('<span id="heading-rating">2 ratings</span>');
+    expect(html).not.toContain('4.8');
     r.rating.count = 3;
     html = renderPage(`/s/${r.short_id}`, data);
-    expect(html).toContain('4.8 / 5 · 3 ratings');
+    expect(html).toContain('<span id="heading-rating">4.8 · 3 ratings</span>');
+    expect(html).toContain('<p id="rating-summary" class="rating-summary">4.8 · 3 ratings</p>');
   });
 });
 
@@ -269,7 +275,7 @@ describe('M4B community marketplace', () => {
       ).toHaveLength(1);
     }
   });
-  it('opens a template with title, creator, one line and the get button, then small screenshots', () => {
+  it('opens a template with title, a named creator, the description, the get button and the facts, then small screenshots', () => {
     const data = structuredClone(snapshot);
     data.source = 'api';
     const recipe = data.entries[0]!.recipe;
@@ -284,12 +290,15 @@ describe('M4B community marketplace', () => {
     const html = renderPage(`/s/${recipe.short_id}`, data);
     const order = [
       '<h1>',
-      'class="detail-byline"',
-      '<p class="detail-tagline">A workout Space for a small gym.</p>',
+      '<span>by ',
+      '<span class="meta-chip">Fitness &amp; Training</span>',
+      '<p class="detail-description">A workout Space for a small gym. It has five sessions. And a timer!</p>',
       'data-open-dialog="get-dialog">Get this for your Muse</button>',
+      '<ul class="template-meta">',
       '<section class="shots"',
-      'class="detail-stats"',
-      'id="about"',
+      '<div class="template-body">',
+      'id="rating"',
+      '<h2>Details</h2>',
     ].map((part) => html.indexOf(part));
     expect(order.every((at) => at > 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
@@ -299,10 +308,38 @@ describe('M4B community marketplace', () => {
     expect(html).not.toMatch(
       /figcaption|compare the|Choose screenshot|gallery-links|Screenshots coming soon/,
     );
-    // The whole description is still on the page, in About.
-    expect(html).toContain(
-      '<p>A workout Space for a small gym. It has five sessions. And a timer!</p>',
+    // The description is on the page once; there are no tabs and no side panel.
+    expect(html.slice(html.indexOf('<main')).match(/It has five sessions/g)).toHaveLength(1);
+    expect(html.match(/<p class="detail-description">/g)).toHaveLength(1);
+    expect(html).not.toMatch(
+      /section-nav|recipe-aside|About this template|Build verification|Fidelity/,
     );
+  });
+  it('shows the facts with icons and leaves out counts of zero', () => {
+    const data = structuredClone(snapshot);
+    data.source = 'api';
+    const r = data.entries[0]!.recipe;
+    const meta = () => {
+      const html = renderPage(`/s/${r.short_id}`, data);
+      return html.slice(html.indexOf('<ul class="template-meta">'), html.indexOf('</ul>'));
+    };
+    r.rating = { count: 0, average: null };
+    r.downloads = 0;
+    r.installs = 0;
+    expect(meta().match(/<li>/g)).toHaveLength(2);
+    expect(meta()).toContain('<span id="heading-rating">No ratings yet</span>');
+    expect(meta()).toContain(`v${r.version}</li>`);
+    expect(meta()).not.toMatch(/download|use/);
+    r.rating = { count: 12, average: 4.56 };
+    r.downloads = 1234;
+    r.installs = 1;
+    expect(meta().match(/<li>/g)).toHaveLength(4);
+    expect(meta().match(/<svg class="meta-icon"/g)).toHaveLength(4);
+    expect(meta()).toContain('<span id="heading-rating">4.6 · 12 ratings</span>');
+    expect(meta()).toContain('1,234 downloads</li>');
+    expect(meta()).toContain('1 use</li>');
+    r.rating = { count: 2, average: null };
+    expect(meta()).toContain('<span id="heading-rating">2 ratings</span>');
   });
   it('gives the prompt in a dialog: the exact line, the copy control and one plain sentence', () => {
     const r = snapshot.entries[0]!.recipe;
@@ -316,11 +353,6 @@ describe('M4B community marketplace', () => {
     expect(dialog.match(/<p /g)).toHaveLength(2); // the hint and the copy status line
     expect(html.match(/data-copy="prompt"/g)).toHaveLength(1);
     expect(html).not.toContain('id="master-prompt"');
-  });
-  it('takes the first sentence as the one line under the title', () => {
-    expect(tagline('One. Two.')).toBe('One.');
-    expect(tagline('Works with v1.2 of Muse! More.')).toBe('Works with v1.2 of Muse!');
-    expect(tagline('  No full stop  ')).toBe('No full stop');
   });
   it('distinguishes missing download data from a recorded zero and uses real counts', () => {
     const data = structuredClone(snapshot);
