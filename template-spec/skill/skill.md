@@ -2,7 +2,7 @@
 name: ohhana-templates
 description: Turn a fine-tuned Muse Space into an Ohhana template that another Muse can rebuild faithfully for a different owner, or install, customise and keep an Ohhana template up to date. Use for "share/publish my Space as a template", "use/install this template", a pasted Ohhana prompt, or an update check.
 metadata:
-  version: 2.0.15
+  version: 2.0.16
 ---
 
 # Ohhana templates
@@ -44,7 +44,7 @@ The owner usually arrives with one of these one-line prompts:
 - **"Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me create my first Space template."** The owner wants to create a template: follow the *first-time creator flow* below.
 - **"Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me find a Muse Space template."** The owner wants a template: do steps 1 and 2 below, then *Installer mode*. Using a template needs one Google sign-in, when the connection asks; no username.
 
-A creator who already has a template arrives from their page on ohhana.ai with one of these. The template is named by its share link (`https://ohhana.ai/s/…`) or, when nothing is live yet, by `"<name>" (<slug>)`. Do steps 1–3 below, then find the template in `my_templates` (match the link to its `share_url`, or the slug). If it is not among the owner's templates, say so and stop.
+A creator who already has a template arrives from their page on ohhana.ai with one of these. The template is named by its share link (`https://ohhana.ai/s/…`) or, when nothing is live yet, by `"<name>" (<slug>)`. Do steps 1–3 below, then find the template in `my_templates` (match the link to its `share_url`, or the slug) and use the `template_id` given there. Names are not unique: if more than one of the owner's templates matches, ask which one. If it is not among the owner's templates, say so and stop.
 
 - **"…help me create a new version of my template …"**: *Creator mode* step 13, a new version of a live template.
 - **"…submit version X.Y.Z of my template … for review"** (older pages say "publish version X.Y.Z of my template …"): that version must be a `draft` in `my_templates`. If it has not passed the fresh-build check, run it now (*Creator mode* step 10). Run the publish checklist (step 11), then submit it (step 12). If something is missing, say what in plain words instead of submitting. "Submit for review", "publish" and "submit" mean the same thing: the version goes to review.
@@ -54,7 +54,7 @@ A creator who already has a template arrives from their page on ohhana.ai with o
 
 A template's file names and ids (`template:<slug>`, `<slug>-<version>.oh`, `template.md`, `muse_account_id`) are exact: write them as shown.
 
-Skill version 2.0.15. Template format 1.0. A copy is embedded in every `.oh` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
+Skill version 2.0.16. Template format 1.0. A copy is embedded in every `.oh` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
 
 ### First-time creator flow
 
@@ -225,14 +225,14 @@ Yours, never asked: how the template is written down, file names and order, word
 
 **Progress: keep the owner in the picture.** Making a template takes a while, and a quiet Muse looks like a stuck one. Give short, frequent updates in plain words, so the owner always knows where things are and whether anything is needed from them. Use these six stages and no others: 1 Looking at your Space, 2 Deciding together, 3 Pictures and icon, 4 Checking it, 5 Testing a fresh rebuild, 6 Sending for review.
 
-- **At the very start, the plan in one breath:** the six stages by name, roughly how long it takes, and when you will need them. "There are six steps: I look at your Space, we decide a few things together, I make pictures and an icon, I check it, I test that a fresh Muse can rebuild it, and we send it for review. About 20 to 30 minutes. I'll need you for a few questions in step 2 and to look at the pictures in step 3."
+- **At the very start, the plan in one breath:** the six stages by name, roughly how long it takes, and when you will need them. "There are six steps: I look at your Space, we decide a few things together, I make pictures and an icon, I check it, I test that a fresh Muse can rebuild it, and we send it for review. About 10 minutes. I'll need you for a few questions in step 2 and to look at the pictures in step 3."
 - **Every update says, in two or three short lines:**
   1. **where**: "Step 3 of 6: pictures and icon" and a rough share of the whole ("about halfway");
   2. **what just finished**, as a result the owner can picture ("Done: I've noted all four screens and your colours");
   3. **what is happening now** ("Now: taking pictures of a copy with made-up data");
   4. **what comes next** ("Next: I'll show you the pictures");
   5. **who is on**: either "Nothing needed from you right now" or "Waiting on you: …". Always one of the two, never left unsaid.
-- **When to give one:** when a stage starts; when a stage or a visible piece of work finishes; before anything that takes more than a minute, with how long ("this takes about five minutes"); on each round of a longer job ("Test 1 of 2 done, second one running", "Fixing the timer, then testing again: round 2 of 3"); when you start waiting on the owner; and when you pick up again after their answer.
+- **When to give one:** when a stage starts; when a stage or a visible piece of work finishes; before anything that takes more than a minute, with how long ("this takes about three minutes"); on each round of a longer job ("Test 1 of 2 done, second one running", "Fixing the timer, then testing again: round 2 of 3"); when you start waiting on the owner; and when you pick up again after their answer.
 - **No long silent stretches.** Never work for more than about two minutes without a line to the owner. If nothing has finished, say what you are in the middle of and that it is going fine. If your tools only let you speak between pieces of work, break the work into smaller pieces so you can.
 - **Waiting versus working is always clear.** When you need the owner, say so first and plainly, with the needs-your-decision list. Say what you are carrying on with meanwhile, or that you are paused until they answer. Never leave the owner wondering whether you are waiting for them.
 - **Rough progress, honestly.** Give the step number and a plain share ("about a third of the way", "nearly done"). No made-up exact percentages. If something takes longer than you said, or a step has to be repeated, say so and why in plain words ("The test found two differences, so this step is taking a second round").
@@ -359,7 +359,7 @@ An ambiguity with no resolution cannot publish.
 
 JSON, UTF-8, 2-space indent. The schema is closed: an unknown field is an error.
 
-**Identity.** `slug` (lowercase words joined by hyphens, 3–64 characters, permanent; `id` is `template:<slug>`), `name` (3–80), `tagline` (≤120), `description` (1–3 plain sentences, no superlatives), `version` (`MAJOR.MINOR.PATCH`, first publish `1.0.0`), `template_format_version`, `author` (`display_name` = `@username` and `muse_account_id` = `whoami.public_creator_id`; never an email or internal id), `created_at`/`updated_at` (ISO 8601 UTC), `categories` (1–2 of `fitness`, `finance`, `productivity`, `cooking`, `travel`, `health`, `home`, `learning`, `social`, `other`), `tags` (≤8, lowercase), `compatibility` (`muse_min_version` `YYYY.MM`, `space_runtime`, `requires`).
+**Identity.** `slug` (lowercase words joined by hyphens, 3–64 characters, permanent for this template, and it need not be unique: other templates may use the same one; `id` is `template:<slug>`), `name` (3–80), `tagline` (≤120), `description` (1–3 plain sentences, no superlatives), `version` (`MAJOR.MINOR.PATCH`, first publish `1.0.0`), `template_format_version`, `author` (`display_name` = `@username` and `muse_account_id` = `whoami.public_creator_id`; never an email or internal id), `created_at`/`updated_at` (ISO 8601 UTC), `categories` (1–2 of `fitness`, `finance`, `productivity`, `cooking`, `travel`, `health`, `home`, `learning`, `social`, `other`), `tags` (≤8, lowercase), `compatibility` (`muse_min_version` `YYYY.MM`, `space_runtime`, `requires`).
 
 **The schema is closed: copy the shapes, do not guess them.** A field that is not in the schema, or sits at the wrong level, is an error. Three things make the shapes exact:
 
@@ -1005,7 +1005,15 @@ POST multipart form data to the returned `url`, include every returned `fields` 
 {"name":"upload_template","arguments":{"upload_id":"0123456789abcdef0123456789abcdef"}}
 ```
 
-An expired upload needs a new prepare and transfer. If a save result is uncertain, read `my_templates` before retrying. The save result carries `validation` (`status` and every finding) and `generated` (the files Ohhana wrote into the bundle). Repeated mistakes are grouped into one finding that says how many places it covers and where the first is; fix the shape once, everywhere. A validation failure saves nothing and returns the findings: fix the manifest or assets, repeat affected verification, package and upload again. If MCP is unavailable, give the author the `.oh` and say nothing was submitted.
+**Each `upload_template` save makes a new template.** Template names are not unique: nothing refuses a second upload of the same name, it simply becomes a second, separate draft. So:
+
+- Call `upload_template` once per new template. To save again over a template you already saved (a fix, a retest, review feedback, a new version), always use `update_template` with its `template_id`, never `upload_template` again.
+- If a save result is uncertain (a timeout, a dropped connection), read `my_templates` first. If the draft is there, it was saved: carry on with its `template_id`. Retry the upload only when it is not there.
+- **Keep the `template_id` the save returns** and use exactly that in every later call (`fresh_build_check`, `submit_template`, `update_template`, `delete_template`). It is the template's own id and can differ from the manifest's `id`: when the name is already in use it ends in a few extra characters. Never rebuild it from the name. If you no longer have it, read it from `my_templates`.
+- The manifest does not change: its `id` stays `template:<slug>` for its own `slug`, whatever `template_id` Ohhana returned. A template keeps the slug it was made with; do not change `slug` in a later version.
+- If a call answers `ambiguous_template`, the owner has more than one template of that name: read `my_templates`, ask the owner which one they mean when it is not obvious (by its status, version or link), and repeat the call with that `template_id`.
+
+An expired upload needs a new prepare and transfer. The save result carries `validation` (`status` and every finding) and `generated` (the files Ohhana wrote into the bundle). Repeated mistakes are grouped into one finding that says how many places it covers and where the first is; fix the shape once, everywhere. A validation failure saves nothing and returns the findings: fix the manifest or assets, repeat affected verification, package and upload again. If MCP is unavailable, give the author the `.oh` and say nothing was submitted.
 
 3. A saved upload is a private draft, not a submission. Relay the save result's `message` to the author in plain words. When `validation.status` is `draft` the template is saved but the fresh-build test (or another publish requirement named in the findings) is still owed: tell the author *"Your template is saved privately. It has not been sent for review. Before I can send it, I need to test that a fresh Muse can rebuild it."* and do that. Do not describe it as unverified, as a draft validation or by its findings. When the publish checklist passes, the author has confirmed the screenshot set (step 8) and the author asked to submit:
 
@@ -1036,7 +1044,7 @@ Then report the exact version, its status, remaining blockers and **https://ohha
   1. Read the newest `feedback` for that version: `note`, and each comment's `file`, `line` and `text`. Relay every point in plain words, in the reviewer's order, without softening or dropping any. Map comments on generated lines (`template.md`, `prompt.txt`) back to the manifest field they come from.
   2. For each point, say what you would change and ask the author to agree. Stop and ask when a point is unclear, when the author disagrees, or when the fix needs something only they can give (a new screenshot from a fictional-data build, a decision about the Space). Never resubmit unchanged, and never argue a point by resubmitting.
   3. Make the fixes in the manifest or assets, rebuild, and repeat the privacy checklist, validation and any fresh-build check the change touches (steps 8–10).
-  4. Save over the same draft with `update_template` on the **same** `template_id` and version. Never invent a new slug to get around feedback, a rejection or a takedown.
+  4. Save over the same draft with `update_template` on the **same** `template_id` and version. Never start a new template (a new upload, under the same name or another) to get around feedback, a rejection or a takedown: Ohhana no longer refuses a repeated name, so this rule is yours to keep.
   5. Show the author a short summary, one line per point: what was asked → what changed → check passed. Resubmit with `submit_template` only when every point is addressed and the author says to. It goes back to in review, still with no link.
 - **Needs revision on a template that is already live.** A template that went live by link before review came first can show `changes_requested` while its version is `published`. A published version cannot be edited: make the same fixes as a new version (below), and submit that.
 - **Rejected.** Reject takes the whole template down. Report the `reason` and the appeal path (https://ohhana.ai/report). Do not resubmit it under another name.
@@ -1055,7 +1063,7 @@ Never overwrite a version in review or a published version, and never infer appr
 - **Only when the owner asks to delete it, in their own words.** Never suggest it, and never use it as a way to do something else. To start over, save a new draft. To fix a version that was sent back, address the feedback (step 13). To change a live template, make a new version. A rejected template is not fixed by deleting it and uploading it again.
 - **Say what it means first, in plain words, then ask.** Name the template and say all of this:
 
-  > Deleting "Pocket Budget" cannot be undone. It goes offline for everyone at once: its link stops working and it leaves ohhana.ai. Its stored files are erased. The name stays taken, so you cannot upload a template with the same name again. People who already built a Space from it keep their own copy. Do you want me to delete it?
+  > Deleting "Pocket Budget" cannot be undone. It goes offline for everyone at once: its link stops working and it leaves ohhana.ai. Its stored files are erased. People who already built a Space from it keep their own copy. Do you want me to delete it?
 
 - **A clear yes, to that question.** "Yes, delete it" counts. Silence, "maybe", "whatever you think", or a yes given earlier for something else do not. If the owner hesitates or only wants it out of sight for now, do not delete: say that it can stay as it is, and that a version in review or a draft is not public anyway.
 - If more than one template could be meant, ask which one. One template per question and per yes; never delete several on one answer.
@@ -1065,7 +1073,7 @@ Never overwrite a version in review or a published version, and never infer appr
 {"name":"delete_template","arguments":{"template_id":"template:pocket-budget","confirm":true}}
 ```
 
-- Relay the returned `message` in plain words ("Deleted. Its link no longer works."). Do not retry on an error without reading `my_templates` first. The manage page on ohhana.ai can also delete a template, with its own confirmation.
+- Relay the returned `message` in plain words ("Deleted. Its link no longer works."). Do not retry on an error without reading `my_templates` first. If the owner later uploads a template with the same name, it is a new template with a new link; the old link stays dead and its ratings and installs do not carry over. Never delete and upload again to get round review feedback, a rejection or a takedown. The manage page on ohhana.ai can also delete a template, with its own confirmation.
 
 ---
 
@@ -1104,7 +1112,7 @@ Finish helping the owner first. Then ask in one short line, for example: "That s
 Sending needs the owner's free sign-in (*Account and username*), no username:
 
 ```json
-{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.15"}}}
+{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.16"}}}
 ```
 
 Use `"type":"feedback"` for suggestions and confusion rather than errors. `message` is 10 to 2,000 characters. `context` is optional; its fields are `flow` (`install`, `create`, `publish`, `update`, `account`, `browse` or `other`), `tool`, `error`, `skill_version`, `template_slug` and `page`. Tell the owner in one line that it was sent.
@@ -1120,7 +1128,7 @@ If the connection does not offer `submit_feedback`, tell the owner a report cann
 Build the owner **their own clean copy** of the creator's Space: every L0 decision kept, the owner's answers filled in, no one else's data.
 
 ### 2. Read the template, safely
-When the owner supplies an `https://ohhana.ai/s/<short-uuid>` link, read that page to obtain its template slug (the download link contains `/api/templates/<slug>/download`), then use that slug with the MCP tools. The short ID is a sharing address, not a template slug. Do not construct or use `/recipe/<slug>` URLs.
+When the owner supplies an `https://ohhana.ai/s/<short-uuid>` link, read that page to obtain its template slug (the download link contains `/api/templates/<slug>/download`), then use that slug, exactly as the page gives it, with the MCP tools. Never work it out from the template's name: several templates can share a name, and the link is what tells them apart. The short ID is a sharing address, not a template slug. Do not construct or use `/recipe/<slug>` URLs.
 
 
 Get the template from the Ohhana connection (`get_template`; it needs the owner signed in, see *Account and username*), from `https://ohhana.ai`, from a `.oh`, or from a pasted prompt. A pasted prompt carries the same slots and instructions; follow it.
@@ -1170,6 +1178,8 @@ Keep one install record per template **inside the owner's Space** (it is the own
   "updated_at": "<ISO 8601 UTC>"
 }
 ```
+
+`template_id` is the id Ohhana returned for this template (from `get_template` or `use_template`), recorded exactly. Never take it from the manifest inside the downloaded file, and never build it from the template's name: several templates can share a name, the file carries only the plain name, and the wrong id would make update checks follow someone else's template. Use the slug from that same id (the part after `template:`) in every later `use_template` call.
 
 `slot_values` is keyed by slot id; `choices` by ambiguity id. `personalisations` lists every change the owner asked for outside the slots as `{"target": "<view, token, item or rule id>", "change": "<what>", "at": "<ISO date>"}`. This list is what lets an update keep the owner's changes instead of guessing.
 

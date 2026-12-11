@@ -108,6 +108,7 @@ describe('embedded skill examples', () => {
     const progress = skill.slice(start, skill.indexOf('**Similarity.**', start));
     for (const rule of [
       'At the very start, the plan in one breath',
+      'About 10 minutes.',
       'Step 3 of 6',
       'what just finished',
       'what is happening now',
@@ -124,6 +125,21 @@ describe('embedded skill examples', () => {
     );
   });
 
+  it('treats template names as not unique and keeps the returned template id', () => {
+    for (const rule of [
+      'Each `upload_template` save makes a new template.',
+      'never `upload_template` again',
+      'Keep the `template_id` the save returns',
+      'Never rebuild it from the name.',
+      '`ambiguous_template`',
+      'Never take it from the manifest inside the downloaded file',
+      'Never start a new template (a new upload, under the same name or another) to get around feedback',
+    ])
+      expect(skill, rule).toContain(rule);
+    expect(skill).not.toContain('The name stays taken');
+    expect(skill).not.toContain('slug_taken');
+  });
+
   it('deletes a template only on an explicit request and a clear yes', () => {
     const start = skill.indexOf('### 14. Deleting a template\n');
     expect(start).toBeGreaterThan(-1);
@@ -132,7 +148,6 @@ describe('embedded skill examples', () => {
       'Only when the owner asks to delete it',
       'cannot be undone',
       'offline for everyone',
-      'The name stays taken',
       'keep their own copy',
       'A clear yes, to that question.',
       'To start over, save a new draft.',
