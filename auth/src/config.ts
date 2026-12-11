@@ -159,6 +159,7 @@ export const REGISTER_THROTTLE = { rateLimit: 1, burstLimit: 5 } as const;
  *
  * - api / mcp: item writes (Put, Update, Delete, ConditionCheck). Reads are not scoped.
  * - purge: reads and writes on the base table (GetItem, Query, PutItem, DeleteItem).
+ * - moderation: reads and rewrites a queued version row (GetItem, PutItem).
  */
 const PRODUCT_PARTITIONS = [
   'RATE#',
@@ -172,5 +173,6 @@ export const TABLE_PARTITIONS = {
   api: [...PRODUCT_PARTITIONS, 'DELETION#'],
   mcp: [...PRODUCT_PARTITIONS],
   purge: ['USER#', 'USERNAME#', 'TEMPLATE#', 'DELETION#', 'ANON_INSTALL#'],
+  moderation: ['TEMPLATE#'],
 } as const satisfies Record<string, readonly string[]>;
 export type TableRole = keyof typeof TABLE_PARTITIONS;

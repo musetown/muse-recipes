@@ -26,6 +26,9 @@ import { Storage } from './storage';
 import { GithubDeploy } from './github-deploy';
 import { Thumbnails } from './thumbnails';
 
+/** SecureString holding the Anthropic API key; must exist in this stack's region. */
+const MODERATION_KEY_PARAMETER = '/ohhana/prod/anthropic-api-key';
+
 export interface MuseRecipesProdStackProps extends StackProps {
   /** The us-east-1 certificate for the apex and `www`, from `CertificateStack`. */
   readonly certificate: acm.ICertificate;
@@ -154,7 +157,6 @@ export class MuseRecipesProdStack extends Stack {
           actions: ['ssm:GetParameter'],
           resources: [
             `arn:${this.partition}:ssm:${this.region}:${this.account}:parameter${PARAMETERS.signingKey}`,
-            `arn:${this.partition}:ssm:${this.region}:${this.account}:parameter/ohhana/prod/anthropic-api-key`,
           ],
         }),
       );
@@ -220,6 +222,59 @@ export class MuseRecipesProdStack extends Stack {
         },
       }),
     );
+    // The automated review of submissions. It runs apart from the request that
+    // submits: Sonnet needs up to a minute on a long template, and a failed call
+    // is retried on the next run instead of leaving the report pending forever.
+    // The key is a SecureString in this stack's region (us-west-1), created by hand.
+    const moderation = nodeFunction(this, 'Moderation', {
+      functionName: 'muse-recipes-prod-moderation',
+      description: 'Automated Sonnet review of queued submissions, with retries',
+      entry: 'api/src/product/moderation-worker.ts',
+      productResources: true,
+      timeoutSeconds: 300,
+      environment: {
+        TABLE_NAME: database.table.tableName,
+        ASSETS_BUCKET: storage.assetsBucket.bucketName,
+      },
+    });
+    new events.Rule(this, 'ModerationSchedule', {
+      schedule: events.Schedule.rate(Duration.minutes(1)),
+      targets: [new eventTargets.LambdaFunction(moderation, { retryAttempts: 0 })],
+    });
+    moderation.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['dynamodb:GetItem', 'dynamodb:PutItem'],
+        resources: [database.table.tableArn],
+        conditions: {
+          'ForAllValues:StringLike': {
+            'dynamodb:LeadingKeys': TABLE_PARTITIONS.moderation.map((family) => `${family}*`),
+          },
+        },
+      }),
+    );
+    moderation.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['dynamodb:Query'],
+        resources: [`${database.table.tableArn}/index/GSI3`],
+        conditions: {
+          'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['REVIEW#pending'] },
+        },
+      }),
+    );
+    moderation.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['s3:GetObject'],
+        resources: [storage.assetsBucket.arnForObjects('private/templates/*')],
+      }),
+    );
+    moderation.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['ssm:GetParameter'],
+        resources: [
+          `arn:${this.partition}:ssm:${this.region}:${this.account}:parameter${MODERATION_KEY_PARAMETER}`,
+        ],
+      }),
+    );
     const edge = new Edge(this, 'Edge', {
       certificate: props.certificate,
       hostedZone: props.hostedZone,
@@ -256,6 +311,7 @@ export class MuseRecipesProdStack extends Stack {
         auth.function,
         purge,
         thumbnails.function,
+        moderation,
       ],
       table: database.table,
       alertEmail: props.alertEmail,

@@ -24,16 +24,16 @@ describe('MuseRecipesProdStack', () => {
       // Database
       'AWS::DynamoDB::Table': 1,
       // Backend
-      'AWS::Lambda::Function': 5,
-      'AWS::Lambda::Permission': 17,
+      'AWS::Lambda::Function': 6,
+      'AWS::Lambda::Permission': 18,
       'AWS::Lambda::Url': 1,
-      'AWS::IAM::Role': 6,
-      'AWS::IAM::Policy': 6,
-      'AWS::Logs::LogGroup': 5,
+      'AWS::IAM::Role': 7,
+      'AWS::IAM::Policy': 7,
+      'AWS::Logs::LogGroup': 6,
       'AWS::ApiGatewayV2::Api': 1,
       'AWS::ApiGatewayV2::Integration': 2,
       'AWS::ApiGatewayV2::Route': 13,
-      'AWS::Events::Rule': 1,
+      'AWS::Events::Rule': 2,
       'AWS::ApiGatewayV2::Stage': 1,
       // Edge
       'AWS::CloudFront::Distribution': 2,
@@ -43,7 +43,7 @@ describe('MuseRecipesProdStack', () => {
       'AWS::Route53::RecordSet': 10,
       // Alarms
       'AWS::CloudWatch::Alarm': 6,
-      'AWS::Logs::MetricFilter': 6,
+      'AWS::Logs::MetricFilter': 7,
       'AWS::SNS::Topic': 1,
       'AWS::SNS::TopicPolicy': 1,
     });
@@ -78,11 +78,11 @@ describe('MuseRecipesProdStack', () => {
   });
 
   it('gives Lambda roles logging plus explicitly scoped auth policies', () => {
-    main.resourceCountIs('AWS::IAM::Policy', 6);
+    main.resourceCountIs('AWS::IAM::Policy', 7);
     const lambdaRoles = Object.values(resourcesOf(main, 'AWS::IAM::Role')).filter((r) =>
       JSON.stringify(r.Properties.AssumeRolePolicyDocument).includes('lambda.amazonaws.com'),
     );
-    expect(lambdaRoles).toHaveLength(5);
+    expect(lambdaRoles).toHaveLength(6);
     for (const role of lambdaRoles) expect(role.Properties.ManagedPolicyArns).toBeDefined();
   });
 
@@ -126,6 +126,12 @@ describe('MuseRecipesProdStack', () => {
       {
         actions: ['dynamodb:DeleteItem', 'dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query'],
         keys: TABLE_PARTITIONS.purge.map((f) => `${f}*`),
+      },
+    ]);
+    expect(leadingKeys('muse-recipes-prod-moderation')).toEqual([
+      {
+        actions: ['dynamodb:GetItem', 'dynamodb:PutItem'],
+        keys: TABLE_PARTITIONS.moderation.map((f) => `${f}*`),
       },
     ]);
     // The families that a public username claim and an anonymous install write.

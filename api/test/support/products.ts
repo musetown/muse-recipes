@@ -209,8 +209,9 @@ export function database() {
             allow('Item' in action ? action.Item!.PK : action.Key!.PK);
           }
         // The purge role's base-table reads share its write statement's key condition.
-        if (role === 'purge' && command instanceof GetCommand) allow(command.input.Key!.PK);
-        if (role === 'purge' && command instanceof QueryCommand && !command.input.IndexName)
+        const scopedReads = role === 'purge' || role === 'moderation';
+        if (scopedReads && command instanceof GetCommand) allow(command.input.Key!.PK);
+        if (scopedReads && command instanceof QueryCommand && !command.input.IndexName)
           allow(Object.values(command.input.ExpressionAttributeValues!)[0]);
         return send(command);
       });

@@ -1,5 +1,5 @@
 import { readImageIndex, revisionPrefix, variant } from '../thumbnail/image-index';
-import { pendingReview, type Moderator } from './moderation';
+import { MAX_ATTEMPTS, pendingReview, type ModerationReport, type Moderator } from './moderation';
 import { usernameOf, requireUsername } from './usernames';
 import { expireInstallState } from './install-state';
 import { createHash, randomUUID } from 'node:crypto';
@@ -585,7 +585,7 @@ export class Products {
         'template_locked',
         'Two rejections lock this template. Contact support to appeal.',
       );
-    const { report, files } = validateArchive(await this.assets.read(row.bundleKey));
+    const { report } = validateArchive(await this.assets.read(row.bundleKey));
     if (report.status === 'fail' || !report.manifest) throw new ValidationError(report.findings);
     this.validateAuthor(report.manifest, p.sub, username);
     const day = this.now().toISOString().slice(0, 10);
@@ -605,12 +605,10 @@ export class Products {
         expiresAt: Math.floor(this.now().getTime() / 1000) + 172800,
       },
     };
-    let moderation;
-    try {
-      moderation = await this.moderate(files);
-    } catch {
-      moderation = pendingReview('service_unavailable');
-    }
+    // The automated review runs in the moderation worker, which reads the queue
+    // every minute and retries: a long template takes Sonnet longer than this
+    // request may, and a failed inline call used to leave the report pending forever.
+    const moderation = pendingReview();
     const at = this.now().toISOString(),
       url = shareUrl(m.shortId!),
       queued = {
@@ -841,6 +839,83 @@ export class Products {
       screenshots: images.screenshots,
       bundle_url: delivery ? await delivery('bundle') : await this.assets.download(row.bundleKey),
     };
+  }
+  /**
+   * The moderation worker's run: every queued submission whose automated
+   * review has not finished gets one attempt. A report that still cannot be
+   * produced after MAX_ATTEMPTS is marked failed, so the reviewer sees that
+   * rather than an endless "pending". Never changes a submission's status.
+   */
+  async moderatePending(limit = 5) {
+    const outcome = { complete: 0, retry: 0, failed: 0, skipped: 0 };
+    const now = () => this.now().toISOString();
+    const queued = (await this.store.query('REVIEW#pending', 'GSI3')) as VersionRow[];
+    for (const candidate of queued) {
+      if (outcome.complete + outcome.retry + outcome.failed >= limit) break;
+      if (!candidate.SK.startsWith('VERSION#')) continue;
+      // The index is eventually consistent: decide from the row itself.
+      const row = await this.store.get<VersionRow>(candidate.PK, candidate.SK);
+      const report = row?.moderation as ModerationReport | undefined;
+      if (!row || !awaitingApproval(row) || (report && report.status !== 'pending')) continue;
+      // Another run holds it (a slow call outlasting the one-minute schedule).
+      if (
+        report?.started_at &&
+        this.now().getTime() - new Date(report.started_at).getTime() < 300000
+      ) {
+        outcome.skipped++;
+        continue;
+      }
+      const attempts = (report?.attempts ?? 0) + 1;
+      const claimed = {
+        ...row,
+        rev: (row.rev ?? 0) + 1,
+        moderation: { ...pendingReview(report?.reason), attempts, started_at: now() },
+      };
+      try {
+        await this.store.commit([{ before: row, after: claimed }]);
+      } catch {
+        outcome.skipped++;
+        continue;
+      }
+      let result: ModerationReport;
+      try {
+        const { files } = validateArchive(await this.assets.read(row.bundleKey));
+        result = await this.moderate(files);
+      } catch {
+        result = pendingReview('service_unavailable');
+      }
+      const done = result.status === 'complete';
+      const moderation: ModerationReport = done
+        ? { ...result, attempts }
+        : {
+            ...result,
+            attempts,
+            // Kept, so the next attempt waits five minutes rather than one.
+            started_at: claimed.moderation.started_at,
+            generated_at: now(),
+            status: attempts >= MAX_ATTEMPTS ? 'failed' : 'pending',
+          };
+      try {
+        // Only if nobody decided the submission while Sonnet was reading it.
+        await this.store.commit([{ before: claimed, after: { ...claimed, moderation } }]);
+      } catch {
+        outcome.skipped++;
+        continue;
+      }
+      outcome[done ? 'complete' : moderation.status === 'failed' ? 'failed' : 'retry']++;
+      console.log(
+        JSON.stringify({
+          event: 'moderation.attempt',
+          template: row.slug,
+          version: row.version,
+          attempt: attempts,
+          status: moderation.status,
+          reason: moderation.reason,
+          recommendation: moderation.recommendation,
+        }),
+      );
+    }
+    return outcome;
   }
   async approveModeration(p: Principal, input: unknown) {
     requireRole(p, 'admin');
