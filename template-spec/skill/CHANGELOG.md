@@ -2,6 +2,15 @@
 
 Newest first. The first bullet of each entry is the one line shown to owners when their skill updates.
 
+## 2.0.19 — 2026-12-10
+
+- One sign-in now covers both using templates and sharing your own, so creating a template after installing one no longer gets stuck at the save.
+- **Fix.** A connection first made for using a template asked for too few permissions, so saving a template later was refused, and reconnecting changed nothing. The skill never said which scopes to request.
+- Every sign-in now requests all four scopes at once, `recipes:read recipes:install recipes:create recipes:rate`, whether the owner came to use a template or make one.
+- Creator mode checks right after sign-in, before any template work or pictures, that the connection can publish (`whoami` now returns `scopes`).
+- If a creator call is refused with `insufficient_scope`: Muse asks the owner, in plain words, to remove Ohhana in Settings → Connectors and add it again, then retries the failed step once. It never keeps sending reconnect links.
+- The `/mcp` landing text and the connection's instructions state the same scope set.
+
 ## 2.0.18 — 2026-12-10
 
 - Your Space now remembers which Ohhana template it belongs to and which version it is on, so setting Ohhana up again never makes a duplicate.

@@ -189,6 +189,7 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
     expect(body(who).result.structuredContent).toEqual({
       id: 'test-user',
       public_creator_id: 'creator_f85ac825d102b9f2d546aa1679ea991a',
+      scopes: ['recipes:read', 'recipes:install'],
       username: null,
       profile_url: null,
       display_name: 'Test Person',
@@ -324,6 +325,9 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
       expect(response.body).toContain('Ohhana MCP server');
       expect(response.body).toContain('community catalogue of templates for Muse Spaces');
       expect(response.body).toContain(
+        'request all four in one sign-in, whatever the owner came to do: recipes:read recipes:install recipes:create recipes:rate.',
+      );
+      expect(response.body).toContain(
         'MCP connector: https://ohhana.ai/mcp (Model Context Protocol over HTTP POST',
       );
       expect(response.body).toContain('Ohhana skill: https://ohhana.ai/skill (');
@@ -428,7 +432,7 @@ describe('public skill and template updates over MCP', () => {
     expect(skill.statusCode).toBe(200);
     expect(body(skill).result.structuredContent).toMatchObject({
       name: 'ohhana-templates',
-      version: '2.0.18',
+      version: '2.0.19',
     });
     const resource = await f.handler(request('resources/read', { uri: 'ohhana://skill' }), context);
     expect(resource.statusCode).toBe(200);

@@ -2,7 +2,7 @@
 name: ohhana-templates
 description: Turn a fine-tuned Muse Space into an Ohhana template that another Muse can rebuild faithfully for a different owner, or install, customise and keep an Ohhana template up to date. Use for "share/publish my Space as a template", "use/install this template", a pasted Ohhana prompt, or an update check.
 metadata:
-  version: 2.0.18
+  version: 2.0.19
 ---
 
 # Ohhana templates
@@ -54,16 +54,16 @@ A creator who already has a template arrives from their page on ohhana.ai with o
 
 A template's file names and ids (`template:<slug>`, `<slug>-<version>.oh`, `template.md`, `muse_account_id`) are exact: write them as shown.
 
-Skill version 2.0.18. Template format 1.0. A copy is embedded in every `.oh` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
+Skill version 2.0.19. Template format 1.0. A copy is embedded in every `.oh` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
 
 ### First-time creator flow
 
 The steps below go in this order, because each one depends on the one before it: for example, the account comes before the work, so the upload cannot fail at the end. Each step names the section with the detail. This is a guided conversation, not a silent run. Keep the owner informed with short updates (step x of 6 and one plain sentence; never a running commentary), ask them every choice that is theirs with your suggestion, and keep the needs-your-decision list and the similarity number in view (see *Guide the creator* and *Talk to the owner in plain words*).
 
-1. **Connect Ohhana.** If the Ohhana MCP connection is not set up, add the MCP server `https://ohhana.ai/mcp`. No sign-in is needed for this.
+1. **Connect Ohhana.** If the Ohhana MCP connection is not set up, add the MCP server `https://ohhana.ai/mcp`. No sign-in is needed for this. If adding it asks which permissions (scopes) to request, request all four, exactly `recipes:read recipes:install recipes:create recipes:rate`, never a shorter list (*Account and username*, *One sign-in, all four permissions*).
 2. **Install this skill, checked.** The owner's prompt asks you to install it. Read `https://ohhana.ai/skill/version.json` (or call `get_skill` on the connection). Check that the SHA-256 of the exact skill bytes equals its `sha256` and that `metadata.version` equals its `version`, then save it as your Ohhana skill. If the check fails, fetch once more; if it still fails, stop and tell the owner. Later updates follow *Keep this skill current*.
 3. **Ask which Space to share**, unless the owner already named it. Confirm it is theirs to share. Then read the Space's marker (*The Space marker*): if a template was already made from this Space, say so and ask whether to update that one or make a separate new one. Never silently make a second.
-4. **Account and username.** Publishing needs a Google sign-in and a claimed, permanent username. Do it now, before the work, so the upload cannot fail at the end: follow *Account and username*. Browsing never needs an account, and using a template needs only the sign-in, not a username.
+4. **Account and username.** Publishing needs a Google sign-in and a claimed, permanent username. Do it now, before the work, so the upload cannot fail at the end: follow *Account and username*. Browsing never needs an account, and using a template needs only the sign-in, not a username. Right after sign-in, check that this connection is allowed to publish (*Check that this connection can publish*), before any template work or pictures.
 5. **Make the template, deciding together**: *Creator mode* steps 1–7a (purpose, inputs, capture, decisions, layers and privacy checklist, ambiguities, manifest, the template's own Skill). After you have looked at the Space, bring the owner the first round of decisions: what goes in, what people can change, anything unclear, and the name and description. Give the first similarity estimate.
 6. **Pictures and icon from fictional data only**: *Creator mode* step 8. Never the owner's live data. Every image checked. The owner chooses or approves the icon and any media, and confirms the picture set before anything is uploaded.
 7. **Check it and save it privately**: *Creator mode* step 9 (build and validate through the Ohhana connection, with nothing to install), then save the private draft (step 12, parts 1–2).
@@ -163,7 +163,7 @@ A Space remembers its own link to Ohhana. Your notes, this skill and the Ohhana 
       "share_url": null,
       "template_version": "1.1.0",
       "creator_username": "alice",
-      "skill_version": "2.0.18",
+      "skill_version": "2.0.19",
       "created_at": "2026-12-10T18:00:00Z",
       "updated_at": "2026-12-10T18:20:00Z"
     },
@@ -236,7 +236,7 @@ The goal is a template from which a fresh Muse, with no access to the source, re
 
 The owner is making a template, not learning how Ohhana works. Everything you **say to the owner** is short, plain and about their Space: what is happening to their template now, what is being checked, and what you need from them. How Ohhana works inside stays out of it.
 
-**Never say these to the owner:** checksum, SHA or hash; manifest, schema, field names or JSON; slot or placeholder; validator, lint or rule codes such as `L12` or `BRIEF`; CLI or command names; bundle, package, archive, ZIP or `.oh`; fidelity score or grade (the one number the owner hears is **similarity**, see *Guide the creator*); "publish checklist"; MCP, connector internals or tool names such as `build_template` and `upload_template`; protocol or format versions; tokens or scopes; the layer names L0–L3. These words are for your own working notes, and for a technical report when the owner asks for the details or you send a problem report to Ohhana.
+**Never say these to the owner:** checksum, SHA or hash; manifest, schema, field names or JSON; slot or placeholder; validator, lint or rule codes such as `L12` or `BRIEF`; CLI or command names; scopes or permission names such as `recipes:create`; bundle, package, archive, ZIP or `.oh`; fidelity score or grade (the one number the owner hears is **similarity**, see *Guide the creator*); "publish checklist"; MCP, connector internals or tool names such as `build_template` and `upload_template`; protocol or format versions; tokens or scopes; the layer names L0–L3. These words are for your own working notes, and for a technical report when the owner asks for the details or you send a problem report to Ohhana.
 
 Say this instead:
 
@@ -1192,12 +1192,51 @@ Never overwrite a version in review or a published version, and never infer appr
 
 **Browsing is free and needs no account. Using a template needs a free account: one Google sign-in on the Ohhana connection. Publishing also needs a claimed username.** Ask for the sign-in once, when the first call needs it, and never ask for a username to use a template.
 
-When the owner wants to use a template and a call answers that sign-in is needed (HTTP 401, `missing_token`), say once: "Using a template on Ohhana needs a free account. You'll sign in with Google once." Then start the connection's sign-in, and retry the call that needed it.
+### One sign-in, all four permissions
+
+**Whenever you start the Ohhana sign-in, for any reason, request all four scopes in that one sign-in:**
+
+```text
+recipes:read recipes:install recipes:create recipes:rate
+```
+
+Use exactly this string, whether the owner came to use a template or to make one. Never request a shorter list because today's task needs less: a person who installs first and creates later would be stuck, because a connection keeps the permissions it was first given and signing in again does not widen them. If your connector setup lets you leave the scope out entirely, that also grants all four; a partial list is the only wrong choice.
+
+Scopes are internals. To the owner it is one sign-in: "You'll sign in with Google once. That covers using templates and sharing your own."
+
+### Check that this connection can publish
+
+In creator mode, right after sign-in and **before any template work or pictures**, call `whoami` and read `scopes`:
+
+```json
+{"name":"whoami","arguments":{}}
+```
+
+- `scopes` contains `recipes:create`: carry on, and say nothing about it.
+- `scopes` does not contain `recipes:create` (an older connection made only for using templates): stop here and do *If the connection cannot publish* now, not after the work is done.
+- `scopes` is missing from the answer: carry on, and treat a later `insufficient_scope` the same way.
+
+This check changes nothing and costs the owner nothing; it only moves a failure from the end of the work to the start.
+
+### If the connection cannot publish
+
+When the check above fails, or a creator call (`claim_username`, `upload_template`, `update_template`, `fresh_build_check`, `submit_template`, `delete_template`) answers HTTP 403 `insufficient_scope`, this connection was first made with too few permissions. Signing in again or opening a reconnect link does **not** fix it: the connector answers that it is "already added" and keeps the old permissions.
+
+1. Tell the owner once, in plain words: "This Ohhana connection was set up only for using templates, so it can't save your own yet. Please open **Settings → Connectors**, remove **Ohhana**, then add it again and sign in with Google. Tell me when that's done. Nothing you've made is lost."
+2. Wait for the owner. When they say it is done, the new sign-in requests all four scopes (above). Call `whoami` and check `scopes` again.
+3. **Retry the step that failed, once.** Your work so far (the template, the pictures) is kept; only the failed call is repeated.
+4. If it fails the same way again, stop. Do not ask them to reconnect a second time and never keep sending sign-in or reconnect links. Say plainly that the connection still cannot publish, and offer to report it to Ohhana (*Reporting a problem to Ohhana*).
+
+The same applies to rating (`rate_template`, `recipes:rate`) and to using a template (`recipes:install`) on a connection that lacks them. A 401 (`missing_token`, `invalid_token`) is different: that is "not signed in", and the ordinary sign-in fixes it.
+
+### Signing in
+
+When the owner wants to use a template and a call answers that sign-in is needed (HTTP 401, `missing_token`), say once: "Using a template on Ohhana needs a free account. You'll sign in with Google once." Then start the connection's sign-in, requesting all four scopes, and retry the call that needed it.
 
 **Publishing needs a free Ohhana account and a claimed username.**
 
-1. When the author wants to publish and the connection is not signed in, say once: "Publishing on Ohhana needs a free account and a public username. You'll sign in with Google." Then start the connection's sign-in. Never ask for a password or token in chat.
-2. Call `whoami`. If `username` is empty, this is the first sign-in. Ask the author to choose a username: it is shown publicly as the creator (`@username`) and their profile is `https://ohhana.ai/@username`. Suggest one or two based on the display name they chose, never on their email.
+1. When the author wants to publish and the connection is not signed in, say once: "Publishing on Ohhana needs a free account and a public username. You'll sign in with Google." Then start the connection's sign-in, requesting all four scopes. Never ask for a password or token in chat.
+2. Call `whoami`. Check `scopes` first (*Check that this connection can publish*). If `username` is empty, this is the first sign-in. Ask the author to choose a username: it is shown publicly as the creator (`@username`) and their profile is `https://ohhana.ai/@username`. Suggest one or two based on the display name they chose, never on their email.
 3. Pre-check before submitting it: 3–30 characters; lowercase letters and digits, with single hyphens or underscores only between them; it starts with a letter; no two separators in a row. Names like `admin`, `ohhana`, `muse`, `meta`, `support`, `help` and site routes are reserved. A username is permanent at launch, so confirm the spelling.
 4. Claim it with `claim_username` (or at https://ohhana.ai/claim). If the response is `username_taken`, `username_reserved` or `username_invalid`, show the reason and any returned suggestions, and ask again.
 5. Upload and submit refuse with `username_required` until a username is claimed. On that error, run this section, then retry the step that failed.
@@ -1223,7 +1262,7 @@ Finish helping the owner first. Then ask in one short line, for example: "That s
 Sending needs the owner's free sign-in (*Account and username*), no username:
 
 ```json
-{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.18"}}}
+{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.19"}}}
 ```
 
 Use `"type":"feedback"` for suggestions and confusion rather than errors. `message` is 10 to 2,000 characters. `context` is optional; its fields are `flow` (`install`, `create`, `publish`, `update`, `account`, `browse` or `other`), `tool`, `error`, `skill_version`, `template_slug` and `page`. Tell the owner in one line that it was sent.

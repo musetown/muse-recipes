@@ -3,6 +3,7 @@ import { buildManifest } from '@muse-recipes/template-spec/archive';
 import { Feedback } from '../../api/src/product/feedback';
 import { Delivery } from '../../api/src/product/delivery';
 import { withThumbnails } from '../../api/src/product/thumbnails';
+import { SCOPES } from '@muse-recipes/auth/config';
 import { runtimeSigningKey } from '@muse-recipes/auth/runtime';
 import { getSkill, checkSkillUpdates } from '@muse-recipes/api/skill';
 import { Engagement } from '@muse-recipes/api/engagement';
@@ -58,6 +59,7 @@ export function getPointer(site: string): string {
     `Skill version and SHA-256 of its exact bytes: ${site}/skill/version.json`,
     '',
     'Browsing templates needs no account. Using a template needs a free Google sign-in, once; no username. Publishing a template also needs a claimed Ohhana username.',
+    `Sign-in scopes: when you connect, request all four in one sign-in, whatever the owner came to do: ${SCOPES.join(' ')}. A connection made with fewer cannot publish later, and reconnecting does not widen it; the owner would have to remove the connector and add it again.`,
     'This page requests no passwords, tokens, personal Space data or uploads.',
     '',
     `Questions or problems: ${site}/report`,
@@ -240,6 +242,7 @@ export function createMcpHandler(deps: Deps) {
             instructions: [
               'Ohhana is a community catalogue of Muse Space templates (https://ohhana.ai).',
               'The full guide is the Ohhana skill: read the ohhana://skill resource or call get_skill.',
+              `When signing in, always request all four scopes in one sign-in, for installing and for creating alike: ${SCOPES.join(' ')}. whoami returns the scopes this connection holds. If a call answers 403 insufficient_scope, the connection was made with too few: the owner must remove the Ohhana connector in Settings → Connectors and add it again (a reconnect link alone changes nothing), then retry once.`,
               'Two flows. Installer ("help me find a Muse Space template"): list_templates (it takes a query; browsing needs no account), then get_template; using a template needs a free Google sign-in, so when a call answers 401 missing_token, start the connection\'s sign-in once and retry (no username needed); ask the template\'s few questions, build, then use_template with the install_id; answers stay with the owner.',
               'Creator ("help me create my first Space template"): ask which Space to share; publishing needs Google sign-in and a claimed username (whoami, claim_username); turn the Space into a template with personal data removed and screenshots from made-up data only; the owner reviews and confirms before upload_template saves a private draft; submit_template only when the owner asks (a submitted template is in review and not live, with no share link, until a human reviewer approves it); report the status from my_templates, and the share link only once it returns one.',
               "Never ask for passwords or tokens in chat, never upload without the owner's OK, never send their personal data.",
@@ -328,6 +331,7 @@ export function createMcpHandler(deps: Deps) {
               value = {
                 ...(await deps.catalog.whoami(principal.sub)),
                 public_creator_id: creatorId(principal.sub),
+                scopes: [...principal.scopes],
               };
               break;
             case 'rate_template':

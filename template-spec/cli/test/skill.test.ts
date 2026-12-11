@@ -189,6 +189,34 @@ describe('embedded skill examples', () => {
       expect(section, moment).toContain(moment);
   });
 
+  it('requests every scope at first sign-in and recovers from a narrow connection', () => {
+    const start = skill.indexOf('## Account and username\n');
+    const account = skill.slice(start, skill.indexOf('\n## ', start + 4));
+    expect(account).toContain(
+      '```text\nrecipes:read recipes:install recipes:create recipes:rate\n```',
+    );
+    for (const rule of [
+      'request all four scopes in that one sign-in',
+      'Never request a shorter list',
+      'before any template work or pictures',
+      '`scopes` does not contain `recipes:create`',
+      'HTTP 403 `insufficient_scope`',
+      'Settings → Connectors',
+      'Retry the step that failed, once.',
+      'never keep sending sign-in or reconnect links',
+    ])
+      expect(account, rule).toContain(rule);
+    // What the owner is told never names a scope.
+    const said = account.match(/"[^"\n]{20,}"/g) ?? [];
+    expect(said.length).toBeGreaterThan(2);
+    expect(said.join('\n')).not.toMatch(/scope|recipes:|insufficient|403/i);
+    // The first-time flow checks before the work starts.
+    const flow = skill.slice(skill.indexOf('### First-time creator flow'));
+    expect(flow.indexOf('check that this connection is allowed to publish')).toBeLessThan(
+      flow.indexOf('5. **Make the template'),
+    );
+  });
+
   it('deletes a template only on an explicit request and a clear yes', () => {
     const start = skill.indexOf('### 14. Deleting a template\n');
     expect(start).toBeGreaterThan(-1);
