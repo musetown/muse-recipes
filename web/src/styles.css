@@ -213,25 +213,6 @@ main,
   pointer-events: none;
 }
 
-.results-line {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin: 42px 0 20px;
-}
-.results-line h2 {
-  font-size: 16px;
-  letter-spacing: -0.2px;
-}
-.results-line p {
-  font-size: 12px;
-  color: var(--muted);
-}
-.recipe-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 28px;
-}
 .recipe-card {
   min-width: 0;
 }
@@ -240,23 +221,6 @@ main,
   height: 100%;
   text-decoration: none;
   border-radius: 20px;
-}
-.card-visual {
-  border: 1px solid var(--rule);
-  border-radius: 20px;
-  overflow: hidden;
-  aspect-ratio: 1.6;
-  transition:
-    transform 260ms var(--ease),
-    border-color 200ms ease,
-    box-shadow 260ms ease;
-  background: #f7f7f7;
-}
-.card-visual > img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
 }
 .template-placeholder {
   width: 100%;
@@ -288,24 +252,9 @@ main,
   color: #777;
   margin-top: 18px;
 }
-.card-body {
-  padding: 16px 1px 10px;
-}
-.card-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.card-heading h3 {
-  font-size: 15px;
-}
 .card-link:hover h3 {
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-.card-link:hover .card-visual {
-  border-color: #bcbcbc;
 }
 .pill {
   border: 1px solid #dedede;
@@ -324,9 +273,6 @@ main,
   font-size: 12px;
   color: #555;
 }
-.card-body > .author {
-  margin-top: 15px;
-}
 .avatar {
   display: inline-flex;
   align-items: center;
@@ -338,15 +284,6 @@ main,
   border-radius: 50%;
   font-size: 8px;
   color: #555;
-}
-.card-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  align-items: center;
-  font-size: 10px;
-  color: var(--muted);
-  margin-top: 10px;
 }
 .star {
   font-size: 15px;
@@ -625,9 +562,6 @@ pre {
   .site-footer {
     width: calc(100% - 48px);
   }
-  .recipe-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 640px) {
   main,
@@ -665,22 +599,6 @@ pre {
     display: none;
   }
 
-  .results-line {
-    margin: 30px 0 17px;
-  }
-  .results-line h2 {
-    font-size: 14px;
-  }
-  .recipe-grid {
-    grid-template-columns: 1fr;
-    gap: 26px;
-  }
-  .card-heading h3 {
-    font-size: 16px;
-  }
-  .card-stats {
-    font-size: 11px;
-  }
   .collection-note {
     font-size: 11px;
     margin-top: 18px;
@@ -1408,36 +1326,12 @@ h1 em {
 .card-link {
   height: auto;
 }
-.card-body {
-  padding-bottom: 0;
-}
-.card-heading h3 {
-  font-size: 17px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-.card-meta {
-  padding: 12px 1px 8px;
-}
-.card-meta > .creator-link {
-  text-decoration: none;
-}
-.card-meta > .creator-link:hover {
-  text-decoration: underline;
-}
-.card-stats {
-  font-size: 12px;
-  margin-top: 10px;
-}
 .browse-heading {
   padding-top: 64px;
 }
 .browse-heading h1,
 .page-heading h1 {
   font-size: clamp(36px, 4.5vw, 56px);
-}
-.results-line {
-  margin-top: 44px;
 }
 .empty {
   font-size: 14px;
@@ -1495,10 +1389,6 @@ h1 em {
   min-height: 44px;
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .card-link:hover .card-visual {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 22px rgb(0 0 0 / 6%);
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
   @keyframes enter {
@@ -2519,16 +2409,6 @@ body {
   object-fit: cover;
   background: var(--surface);
 }
-.card-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.card-title .template-icon {
-  width: 28px;
-  height: 28px;
-}
 .title-line .template-icon {
   width: 56px;
   height: 56px;
@@ -3237,5 +3117,207 @@ button.danger:hover {
   .shots-track {
     --shot-height: min(88vw, 360px);
     gap: 12px;
+  }
+}
+
+/* Lists of templates (browse, a creator's page): one template to a row, in a
+   single reading column. Icon, name, who made it, its rating and a Get pill;
+   under that a few small screenshots; a hairline before the next. */
+.store {
+  max-width: 720px;
+  margin-inline: auto;
+}
+.store .browse-heading {
+  padding-top: 36px;
+}
+.store .browse-heading h1 {
+  font-size: clamp(28px, 3vw, 34px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.store .search {
+  max-width: none;
+  margin-top: 18px;
+}
+.store .search input {
+  height: 44px;
+  padding: 10px 44px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+.store .search svg {
+  top: 13px;
+  left: 14px;
+  width: 18px;
+  height: 18px;
+}
+.store .search kbd {
+  top: 11px;
+  right: 12px;
+}
+.result-count {
+  margin-top: 22px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.store-list {
+  max-width: 720px;
+  margin-top: 4px;
+}
+.store-row {
+  padding: 20px 0 22px;
+  border-top: 1px solid var(--rule);
+}
+.store-row:first-child {
+  border-top: 0;
+}
+.row-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.row-link {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  height: auto;
+  border-radius: 14px;
+}
+.row-link .template-icon,
+.row-link .tile-letter {
+  width: 64px;
+  height: 64px;
+}
+.row-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.row-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.row-title h3 {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.row-sub {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.row-rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  margin-top: 2px;
+  color: #8a8a8a;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.row-stars {
+  display: inline-flex;
+  gap: 1px;
+}
+.row-star {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+.row-star.on {
+  fill: currentColor;
+}
+.row-count + .row-count::before {
+  content: '·';
+  margin-right: 6px;
+}
+/* The one pill on the site: a small, quiet Get, as in an app list. */
+.get-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 68px;
+  min-height: 32px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #efefef;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  /* A 44 px target around a 32 px pill. */
+  position: relative;
+}
+.get-pill::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+.get-pill:hover {
+  background: #e4e4e4;
+}
+.row-shots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 132px));
+  gap: 10px;
+  margin-top: 16px;
+}
+.row-shots-wide {
+  grid-template-columns: repeat(2, minmax(0, 300px));
+}
+.row-shots img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.store .empty {
+  padding-top: 28px;
+}
+.creator-heading + .collection .store-list {
+  max-width: 720px;
+}
+@media (max-width: 640px) {
+  .store .browse-heading {
+    padding-top: 20px;
+  }
+  .store .browse-heading h1 {
+    font-size: 26px;
+  }
+  .row-link .template-icon,
+  .row-link .tile-letter {
+    width: 60px;
+    height: 60px;
+  }
+  .row-link,
+  .row-head {
+    gap: 12px;
+  }
+  /* A phone row has room for the rating and the kind; downloads are on the template's page. */
+  .row-downloads {
+    display: none;
+  }
+  /* Three across the screen, edge to edge of the column. */
+  .row-shots {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .row-shots-wide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
