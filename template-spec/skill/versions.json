@@ -1,6 +1,13 @@
 {
-  "latest": "2.0.16",
+  "latest": "2.0.17",
   "releases": [
+    {
+      "version": "2.0.17",
+      "sha256": "b5b7d227d1553e0b908882d3f7c98775da82f8a0fe2f8aab31b0fe0535ad4071",
+      "released_at": "2026-12-10",
+      "supports_formats": ["1.0.0"],
+      "summary": "Your Muse says less while it makes a template: the step it is on and one plain sentence, and a single result line after testing with the similarity and anything you need to decide."
+    },
     {
       "version": "2.0.16",
       "sha256": "7a430b2d0f760daffe4f4b953e75f68ae80d92a1df6ae6a8fda098b6068f90d4",

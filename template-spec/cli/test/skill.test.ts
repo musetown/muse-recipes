@@ -84,7 +84,7 @@ describe('embedded skill examples', () => {
       'Batch sensibly.',
       'Silence is not a yes.',
       'Things I need you to decide',
-      'Always say what would raise it',
+      'Say what would raise it when the owner can do something about it or asks',
       'Before the rebuild test it is an estimate, and you say so',
       'privacy always wins',
     ])
@@ -102,26 +102,29 @@ describe('embedded skill examples', () => {
     expect(skill).not.toContain('Never a score.');
   });
 
-  it('keeps the creator posted on progress with no long silences', () => {
-    const start = skill.indexOf('**Progress: keep the owner in the picture.**');
+  it('keeps progress updates to one short line and the rebuild test to two messages', () => {
+    const start = skill.indexOf('**Progress: short updates, not a commentary.**');
     expect(start).toBeGreaterThan(-1);
     const progress = skill.slice(start, skill.indexOf('**Similarity.**', start));
     for (const rule of [
-      'At the very start, the plan in one breath',
+      'the step number and one plain sentence',
       'About 10 minutes.',
-      'Step 3 of 6',
-      'what just finished',
-      'what is happening now',
-      'what comes next',
-      'Nothing needed from you right now',
-      'Waiting on you',
-      'No long silent stretches.',
-      'about two minutes',
-      'No made-up exact percentages.',
+      'No long silent stretches, and no running commentary either.',
+      'Details only when the owner asks.',
+      'Testing a fresh rebuild (step 5) is two messages, not a report.',
+      "Step 5 of 6: testing a fresh rebuild. This takes a few minutes; I'll tell you the similarity when it's done.",
+      'one result line',
+      'Short never means skipping a question that is the owner',
     ])
       expect(progress, rule).toContain(rule);
-    expect(progress).not.toMatch(
-      /checksum|manifest|schema|slot|validator|lint|CLI|bundle|\.oh|fidelity|MCP|_template/i,
+    // Three calibration pairs, each a too-verbose and a right version.
+    expect(progress.match(/^> Too verbose: /gm)).toHaveLength(3);
+    expect(progress.match(/^> Right: /gm)).toHaveLength(3);
+    // The right versions are short and carry no internals.
+    const right = progress.split('\n').filter((line) => line.startsWith('> Right: '));
+    for (const line of right) expect(line.length, line).toBeLessThan(330);
+    expect(right.join('\n')).not.toMatch(
+      /checksum|manifest|schema|slot|validator|lint|CLI|bundle|\.oh|fidelity|MCP|_template|round \d|Test \d/i,
     );
   });
 
