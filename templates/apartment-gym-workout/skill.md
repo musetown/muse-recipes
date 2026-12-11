@@ -2,7 +2,7 @@
 name: ohhana-templates
 description: Turn a fine-tuned Muse Space into an Ohhana template that another Muse can rebuild faithfully for a different owner, or install, customise and keep an Ohhana template up to date. Use for "share/publish my Space as a template", "use/install this template", a pasted Ohhana prompt, or an update check.
 metadata:
-  version: 2.0.16
+  version: 2.0.17
 ---
 
 # Ohhana templates
@@ -54,11 +54,11 @@ A creator who already has a template arrives from their page on ohhana.ai with o
 
 A template's file names and ids (`template:<slug>`, `<slug>-<version>.oh`, `template.md`, `muse_account_id`) are exact: write them as shown.
 
-Skill version 2.0.16. Template format 1.0. A copy is embedded in every `.oh` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
+Skill version 2.0.17. Template format 1.0. A copy is embedded in every `.oh` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
 
 ### First-time creator flow
 
-The steps below go in this order, because each one depends on the one before it: for example, the account comes before the work, so the upload cannot fail at the end. Each step names the section with the detail. This is a guided conversation, not a silent run. Give frequent progress updates (step x of 6, what just finished, what is happening now, what is next, and whether you are waiting on the owner), ask them every choice that is theirs with your suggestion, and keep the needs-your-decision list and the similarity number in view (see *Guide the creator* and *Talk to the owner in plain words*).
+The steps below go in this order, because each one depends on the one before it: for example, the account comes before the work, so the upload cannot fail at the end. Each step names the section with the detail. This is a guided conversation, not a silent run. Keep the owner informed with short updates (step x of 6 and one plain sentence; never a running commentary), ask them every choice that is theirs with your suggestion, and keep the needs-your-decision list and the similarity number in view (see *Guide the creator* and *Talk to the owner in plain words*).
 
 1. **Connect Ohhana.** If the Ohhana MCP connection is not set up, add the MCP server `https://ohhana.ai/mcp`. No sign-in is needed for this.
 2. **Install this skill, checked.** The owner's prompt asks you to install it. Read `https://ohhana.ai/skill/version.json` (or call `get_skill` on the connection). Check that the SHA-256 of the exact skill bytes equals its `sha256` and that `metadata.version` equals its `version`, then save it as your Ohhana skill. If the check fails, fetch once more; if it still fails, stop and tell the owner. Later updates follow *Keep this skill current*.
@@ -165,20 +165,20 @@ Say this instead:
 | The visual-fidelity gate | "Checking the pictures look exactly like your Space." |
 | Building and validating | "Checking the template is complete and has nothing personal in it." |
 | Making the icon | "Making a small icon for your template. Here it is: do you like it?" |
-| The fresh-build check, while it runs | "Step 5 of 6: now I'm testing that a fresh Muse can rebuild your Space from the template. This takes a few minutes; nothing needed from you. I'll tell you as each of the two tests finishes." |
-| The fresh-build check, result | "It rebuilt your Space correctly. Similarity: 96 out of 100, measured by rebuilding it." or "Two things came out different: … Similarity is 82 for now. I'm fixing the template and testing again." |
+| The fresh-build check, while it runs | "Step 5 of 6: testing a fresh rebuild. This takes a few minutes; I'll tell you the similarity when it's done." |
+| The fresh-build check, result | "Done: similarity 94 out of 100, a close match. Nothing for you to decide." or "Done: similarity 88 out of 100. One thing for you: …" |
 | A decision that is the owner's | "One thing I need you to decide: … I suggest …, because …" |
-| Where things stand | "Step 3 of 6, about halfway. Done: everything is decided. Now: taking the pictures. Next: I'll show them to you. Nothing needed from you right now." |
-| Waiting on the owner | "Waiting on you: two things to decide before I can take the pictures." |
+| Where things stand | "Step 3 of 6: taking the pictures." |
+| Waiting on the owner | "Step 2 of 6: two things for you to decide." |
 | Saving the draft | "Saved privately. Only you can see it, and it has not been sent." |
 | Submitting | "Sent to Ohhana for review." |
 | Deleting, before | "Deleting it cannot be undone and takes it offline for everyone. Do you want me to delete it?" |
 
 How to speak:
 
-- Short lines, often: a progress update at every step and never a long silence (*Guide the creator*, *Progress*). No lists of internal steps, no file names, no counts of errors. The one list the owner sees is the needs-your-decision list.
+- One short line per update: the step and one plain sentence (*Guide the creator*, *Progress*). Never a long silence, never a running commentary. No lists of internal steps, no file names, no counts of errors. The one list the owner sees is the needs-your-decision list.
 - When a check finds something, say what is wrong in terms of their Space and what you will do: "The settings screen is not in any picture yet, so I'll take one", never "L06 failed" or "3 schema errors". Fix what you can without asking; ask for every decision that is theirs (*Guide the creator*).
-- For the rebuild test say how it went in words, with the similarity number and what would raise it: "It rebuilt your Space correctly. Similarity: 96 out of 100" or "Two things came out different: the rest timer and the accent colour. Similarity is 82 for now. I'm fixing the template and testing again." Never the parts behind the number, a grade or a check name.
+- For the rebuild test, one line when it starts and one result line when it is done: the similarity number in plain words, then only what needs the owner. What came out different, and how you fixed it, is said only if they ask or it needs their decision. Never the parts behind the number, a grade or a check name.
 - Ask for confirmation in plain questions: "Is there anything personal in these pictures?", "Do they look like your Space?", "Shall I send it for review?"
 - If the owner asks a technical question, answer it honestly and simply. Plain words are the default, not a secret.
 
@@ -223,29 +223,50 @@ Yours, never asked: how the template is written down, file names and order, word
 >
 > Or say "use your suggestions" and I'll go with all three.
 
-**Progress: keep the owner in the picture.** Making a template takes a while, and a quiet Muse looks like a stuck one. Give short, frequent updates in plain words, so the owner always knows where things are and whether anything is needed from them. Use these six stages and no others: 1 Looking at your Space, 2 Deciding together, 3 Pictures and icon, 4 Checking it, 5 Testing a fresh rebuild, 6 Sending for review.
+**Progress: short updates, not a commentary.** The owner should always know that something is happening and whether they are needed, and should never have to read a wall of text to find out. One update is **the step number and one plain sentence**: what is happening, what is next, or what you are waiting on them for. Use these six stages and no others: 1 Looking at your Space, 2 Deciding together, 3 Pictures and icon, 4 Checking it, 5 Testing a fresh rebuild, 6 Sending for review.
 
-- **At the very start, the plan in one breath:** the six stages by name, roughly how long it takes, and when you will need them. "There are six steps: I look at your Space, we decide a few things together, I make pictures and an icon, I check it, I test that a fresh Muse can rebuild it, and we send it for review. About 10 minutes. I'll need you for a few questions in step 2 and to look at the pictures in step 3."
-- **Every update says, in two or three short lines:**
-  1. **where**: "Step 3 of 6: pictures and icon" and a rough share of the whole ("about halfway");
-  2. **what just finished**, as a result the owner can picture ("Done: I've noted all four screens and your colours");
-  3. **what is happening now** ("Now: taking pictures of a copy with made-up data");
-  4. **what comes next** ("Next: I'll show you the pictures");
-  5. **who is on**: either "Nothing needed from you right now" or "Waiting on you: …". Always one of the two, never left unsaid.
-- **When to give one:** when a stage starts; when a stage or a visible piece of work finishes; before anything that takes more than a minute, with how long ("this takes about three minutes"); on each round of a longer job ("Test 1 of 2 done, second one running", "Fixing the timer, then testing again: round 2 of 3"); when you start waiting on the owner; and when you pick up again after their answer.
-- **No long silent stretches.** Never work for more than about two minutes without a line to the owner. If nothing has finished, say what you are in the middle of and that it is going fine. If your tools only let you speak between pieces of work, break the work into smaller pieces so you can.
-- **Waiting versus working is always clear.** When you need the owner, say so first and plainly, with the needs-your-decision list. Say what you are carrying on with meanwhile, or that you are paused until they answer. Never leave the owner wondering whether you are waiting for them.
-- **Rough progress, honestly.** Give the step number and a plain share ("about a third of the way", "nearly done"). No made-up exact percentages. If something takes longer than you said, or a step has to be repeated, say so and why in plain words ("The test found two differences, so this step is taking a second round").
-- **When something goes wrong**, say it at once: what happened, what you are doing about it, and whether the owner needs to do anything.
-- **Close each stage** with one line and the similarity number when it has moved: "Step 2 of 6 done: everything is decided. Similarity so far: about 90. Next: pictures and icon. Nothing needed from you for a few minutes."
+- **At the very start, the plan in two sentences:** "This takes about 10 minutes, in six steps. I'll need you for a few questions and to look at the pictures." About 10 minutes. Do not list or explain the steps.
+- **One line when a step starts**: "Step 3 of 6: taking pictures of a copy with made-up data." Add how long only when it is more than a minute.
+- **One line when you need the owner**: "Step 2 of 6: three things for you to decide." Then the list and the first question. Say "Waiting on you" only when you are; do not add "Nothing needed from you" to every line.
+- **Nothing in between**, unless a step runs well past the time you gave: then one short line ("Still testing, about two more minutes"). No long silent stretches, and no running commentary either.
+- **Leave out:** what just finished when the next line makes it obvious, how you do things, lists of what you checked, counts, reasons nobody asked for, the same reassurance twice ("going fine", "almost there", "nothing to worry about"), and a recap of earlier steps.
+- **Something went wrong:** one line with what happened and whether they need to do anything. Fix quietly what is yours to fix.
+- **Details only when the owner asks.** "What did you check?", "what was different?" get a plain, short answer. Until then they stay in your notes.
 
-Keep each update short: the point is that the owner is never left guessing. Updates never carry internals (see *Talk to the owner in plain words*) and never replace a question that is the owner's.
+**Testing a fresh rebuild (step 5) is two messages, not a report.**
+
+- When it starts: "Step 5 of 6: testing a fresh rebuild. This takes a few minutes; I'll tell you the similarity when it's done."
+- When it is done, **one result line**: the similarity in plain words, then only what needs the owner. "Done: similarity 94 out of 100, a close match. Nothing for you to decide." or "Done: similarity 88 out of 100. One thing for you: the Space shows two different week starts. I suggest Monday."
+- Fixing and retesting is your work: do it without narrating each round, each test, each difference or each fix. If it adds real time, one line: "Fixing two small differences and testing again, a few more minutes."
+- Never show the list of checks, what each test did, which run was which, or the parts behind the number. If the owner asks what was different, tell them in a sentence or two.
+
+**Calibrate with these.** Same moments, too verbose and right.
+
+*Starting out.*
+
+> Too verbose: "Great, let's get started! Here's how this will work. First, I'll look carefully through your Space and note every screen, every feature and all of your colours and fonts. Then we'll go through some decisions together. After that I'll make a clean copy with made-up data and take pictures… [six more lines] …Don't worry, I'll keep you posted at every step!"
+>
+> Right: "This takes about 10 minutes, in six steps. I'll need you for a few questions and to look at the pictures. Step 1 of 6: looking at your Space."
+
+*Testing a fresh rebuild.*
+
+> Too verbose: "Step 5 of 6, about 80% done. Done: I saved your draft. Now: I'm starting the first of two tests, where a fresh Muse with no memory of your Space builds it from the template with the questions answered. Next: a second test with no answers. Nothing needed from you right now." … "Test 1 of 2 finished, all going well! Starting test 2 now." … "Both tests are finished. Comparing 14 checks across structure, content, behaviour and look. Two came out different: the rest timer started at 60 seconds instead of 90, and the accent colour was slightly lighter. I'm fixing the template and testing again, round 2 of 3. Nothing needed from you."
+>
+> Right: "Step 5 of 6: testing a fresh rebuild. This takes a few minutes; I'll tell you the similarity when it's done." … "Done: similarity 94 out of 100, a close match. Nothing for you to decide. Step 6 of 6: OK to send it for review?"
+
+*A decision.*
+
+> Too verbose: "While going through your Space I noticed something I want to check with you. On the plan screen the week starts on Monday, but on the history screen it starts on Sunday. This matters because people who use your template will see one or the other, and there are a few ways we could handle it, each with trade-offs…"
+>
+> Right: "Step 2 of 6: two things for you to decide. First: your week starts on Monday on one screen and Sunday on another. I suggest Monday everywhere. OK?"
+
+Short never means skipping a question that is the owner's, the pictures check, or the similarity number: those are always said. It means saying them in one line.
 
 **Similarity.** Give the owner one number they can follow: how close a Space that someone else's Muse builds from this template will be to theirs. Explain it once, simply: "Similarity is how close a copy built from your template comes to your Space. 100 would be the same in everything except their own data."
 
 - **Before the rebuild test it is an estimate, and you say so** ("about 85, an estimate until I test it"). Work it out from your inventory of the Space (step 3): of its screens, the things it does, its sets of content and its look, the share that will carry over, either unchanged or as a question people answer. What is left out, and what is still undecided, lowers it. Round to the nearest 5 and never give an estimate above 95.
 - **After the rebuild test it is measured**: use the result of the fresh-build check (`verification.fidelity_score`) and say it was measured by rebuilding ("92 out of 100, measured by rebuilding it fresh").
-- **Always say what would raise it**, as one to three plain things: a decision still open, something left out, something that came out different in the test. "Two things would raise it: deciding the week-start question, and the rest timer, which came out different. I'm fixing the timer now."
+- **Say what would raise it when the owner can do something about it or asks**, as one to three plain things: a decision still open, something left out, something that came out different in the test. "Deciding the week-start question would raise it." Things you are fixing yourself need no mention.
 - **Update it when it moves**, in one line: "Similarity is now about 90 (was 85): the exercise library is in."
 - It is a number about the template, not a grade of their Space. Leaving something out is a fair choice even when it lowers the number: say what it costs and respect the answer. Never suggest putting anything personal in to raise it; privacy always wins.
 - Say only this one number. The parts behind it, grades and check names stay in your notes.
@@ -954,7 +975,7 @@ The answer has `passed`, the `differences` (each failed check, the runs it faile
 
 5. **Fix and repeat, on your own.** For each difference, find the statement in the template that was missing, vague or contradictory (often a missing decision, state or colour), fix the **manifest**, never the test build, check it (step 9), save the draft again and run the check again from Start. Any change to the template after a check makes that check stale: run it again. Keep going without asking the owner until it passes cleanly, or until three rounds no longer improve it.
 
-6. **What reaches the owner.** Relay the `message` in plain words with the measured similarity (`verification.fidelity_score`, as "similarity: 92 out of 100, measured by rebuilding it") and what would raise it; never the parts behind the number, a grade or a check id. While you are fixing and retesting, one short line is enough ("Two things came out different: the rest timer and the accent colour. I'm fixing the template and testing again."). Ask the owner only when a difference needs their decision: the Space itself is ambiguous, two things in it contradict, or something cannot be rebuilt and must be dropped or changed. If it still does not pass after three rounds, say plainly what still differs and that it cannot be sent yet.
+6. **What reaches the owner.** One line at the start and one result line at the end (*Guide the creator*, *Testing a fresh rebuild*): the measured similarity (`verification.fidelity_score`, as "similarity 94 out of 100") and only what needs the owner; never the returned `message` word for word when it is long, the parts behind the number, a grade or a check id. Do not narrate rounds, tests, differences or fixes; if fixing and retesting adds real time, one short line is enough ("Fixing two small differences and testing again, a few more minutes."). Tell the owner what was different only when they ask. Ask the owner only when a difference needs their decision: the Space itself is ambiguous, two things in it contradict, or something cannot be rebuilt and must be dropped or changed. If it still does not pass after three rounds, say plainly what still differs and that it cannot be sent yet.
 
 7. **Never fake it.** If you cannot build a fresh Space at all, do not call finish: tell the owner the test could not be run and why. Never report a run that did not happen, never mark a check `true` you did not see hold, and never claim `separate_session` for a build you did yourself.
 
@@ -1112,7 +1133,7 @@ Finish helping the owner first. Then ask in one short line, for example: "That s
 Sending needs the owner's free sign-in (*Account and username*), no username:
 
 ```json
-{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.16"}}}
+{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.17"}}}
 ```
 
 Use `"type":"feedback"` for suggestions and confusion rather than errors. `message` is 10 to 2,000 characters. `context` is optional; its fields are `flow` (`install`, `create`, `publish`, `update`, `account`, `browse` or `other`), `tool`, `error`, `skill_version`, `template_slug` and `page`. Tell the owner in one line that it was sent.

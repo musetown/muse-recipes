@@ -2,6 +2,14 @@
 
 Newest first. The first bullet of each entry is the one line shown to owners when their skill updates.
 
+## 2.0.17 — 2026-12-10
+
+- Your Muse says less while it makes a template: the step it is on and one plain sentence, and a single result line after testing with the similarity and anything you need to decide.
+- **Progress is one line.** An update is the step number and one plain sentence: what is happening, what is next, or what Muse is waiting on the owner for. This replaces the five-part update of 2.0.15. No explanations of how, no lists of what was checked, no repeated reassurance, no recaps.
+- **Testing a fresh rebuild is two messages:** one line when it starts ("this takes a few minutes; I'll tell you the similarity when it's done") and one result line with the similarity and only what needs the owner. Rounds, tests, differences and fixes are not narrated; details are given only when the owner asks.
+- Three example pairs (starting out, testing, a decision) show too verbose against right.
+- Unchanged: decisions one at a time with a recommendation, the explicit pictures confirmation, the similarity number, the 10-minute estimate, plain words and no internals. No long silences still holds.
+
 ## 2.0.16 — 2026-12-10
 
 - Template names no longer have to be unique. Your Muse keeps track of each template by the id Ohhana gives it, and a deleted template's name can be used again.
