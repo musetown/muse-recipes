@@ -195,6 +195,21 @@ export const TOOLS = [
     annotations: { ...annotations, readOnlyHint: false, idempotentHint: false },
   },
   {
+    name: 'delete_template',
+    description:
+      'Delete one of your own templates, in any state (draft, in review, live). Requires recipes:create. It cannot be undone: the template goes offline for everyone, its link stops working and it leaves ohhana.ai; people who already use it keep their own copy. Before calling, tell the owner exactly that and get a clear yes, then send confirm: true. Never call it to "start over" or fix a problem: a new version does that.',
+    inputSchema: object({ template_id: text, confirm: { type: 'boolean' } }, [
+      'template_id',
+      'confirm',
+    ]),
+    annotations: {
+      ...annotations,
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: false,
+    },
+  },
+  {
     name: 'my_templates',
     description:
       'Your templates with visibility (draft = not live, including in review or sent back for changes; listed; changes_requested; taken_down; deprecated), share_url (null until a version is approved), version statuses (draft, in_review, publishing, published), thumbnail_url (the first screenshot, else the cover) and cover_url (short-lived image links only the owner can open; null when there is none; each version also has its own cover_url, icon_url and screenshots; icon_url is the template icon, public once a version is approved), and line-level review feedback. Owner-only. Requires recipes:read.',

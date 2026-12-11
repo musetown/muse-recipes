@@ -398,6 +398,44 @@ describe('manage template page', () => {
       expect(html).not.toContain('submission-icon');
     }
   });
+  it('offers Delete template in every state, set apart, behind a confirmation that says what it does', () => {
+    const states = [
+      { ...template, share_url: shareUrl, visibility: 'listed' },
+      {
+        ...template,
+        visibility: 'draft',
+        current_version: null,
+        versions: [template.versions[1]!],
+      },
+      {
+        ...template,
+        visibility: 'draft',
+        status: 'in_review',
+        current_version: null,
+        versions: [{ version: '1.0.0', status: 'in_review', submitted_at: null }],
+      },
+      { ...template, visibility: 'taken_down', status: 'removed' },
+      { ...template, locked: true },
+    ];
+    for (const t of states) {
+      const html = manageTemplate(t);
+      expect(html).toContain(
+        '<button type="button" class="danger" data-dialog="delete-template">Delete template</button>',
+      );
+      expect(html).toContain('<dialog id="delete-template" class="muse-dialog danger-dialog"');
+      expect(html).toContain('Delete &lt;Example&gt;?');
+      expect(html).toContain('Deleting takes it offline for all users');
+      expect(html).toContain('People who already use it keep using their own copy.');
+      expect(html).toContain('This cannot be undone.');
+      expect(html).toContain('<button type="button" class="danger" id="confirm-delete">');
+      // The page asks first: the button that deletes is only inside the dialog.
+      expect(html.indexOf('id="confirm-delete"')).toBeGreaterThan(
+        html.indexOf('<dialog id="delete-template"'),
+      );
+    }
+    expect(manageTemplate(states[0]!)).toContain('its link stops working and it leaves ohhana.ai');
+    expect(manageTemplate(states[1]!)).not.toContain('its link stops working');
+  });
   it('says In review, with no link promised, while a first submission waits for a reviewer', () => {
     const waiting = {
       ...template,

@@ -135,6 +135,7 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
       'build_template',
       'fresh_build_check',
       'submit_template',
+      'delete_template',
       'my_templates',
     ]);
     const list = await f.handler(

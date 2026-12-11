@@ -358,6 +358,11 @@ export function createMcpHandler(deps: Deps) {
               if (!deps.products) throw new Error('Product service missing');
               value = await deps.products.freshBuild(principal, args);
               break;
+            case 'delete_template':
+              if (!principal) throw new AuthError('missing_token');
+              if (!deps.products) throw new Error('Product service missing');
+              value = await deps.products.deleteTemplate(principal, args);
+              break;
             case 'upload_template':
             case 'update_template':
             case 'submit_template':

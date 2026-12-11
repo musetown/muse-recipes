@@ -269,6 +269,21 @@ async function managePage(account: Account, slug: string) {
       for (const copy of box.querySelectorAll<HTMLButtonElement>('[data-copy]'))
         copy.addEventListener('click', () => void copyPrompt(copy));
     }
+    // Deleting is done here, after the dialog has said what it does.
+    listen(document.getElementById('confirm-delete'), 'click', async (event) => {
+      const button = event.currentTarget as HTMLButtonElement;
+      const note = document.getElementById('delete-status')!;
+      button.disabled = true;
+      note.textContent = 'Deleting…';
+      try {
+        await api('/api/my/templates/delete', { template_id: t.slug, confirm: true });
+        location.assign('/account');
+      } catch (error) {
+        button.disabled = false;
+        note.textContent =
+          error instanceof Error ? error.message : 'Could not delete it. Please try again.';
+      }
+    });
     // The file itself, by a short-lived private link; nothing about its contents is shown here.
     t.versions.forEach((v, j) =>
       act(`download-${j}`, async () => {
