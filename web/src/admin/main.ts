@@ -531,7 +531,7 @@ async function submissionView(route: Extract<Route, { view: 'submission' }>) {
   const owner = history.submissions.find(
     (s) => s.slug === route.slug && s.version === route.version,
   )?.owner;
-  let moderation = detail.moderation ?? item?.moderation ?? null;
+  const moderation = detail.moderation ?? item?.moderation ?? null;
   const key = { template_id: route.slug, version: route.version };
 
   const status = h('p', { class: 'status', role: 'status' });
@@ -598,9 +598,7 @@ async function submissionView(route: Extract<Route, { view: 'submission' }>) {
                 'div',
                 { class: 'verdict' },
                 recommendationChip(m),
-                m.approved_at
-                  ? chip(`Review approved ${day(m.approved_at)}`, 'ink')
-                  : h('span', { class: 'muted' }, 'Not yet approved by you'),
+                m.approved_at ? chip(`Accepted ${day(m.approved_at)}`, 'ink') : null,
               ),
               h('h3', {}, 'Executive summary'),
               h('p', { class: 'lede' }, m.summary || '—'),
@@ -632,20 +630,7 @@ async function submissionView(route: Extract<Route, { view: 'submission' }>) {
   };
   drawReport();
 
-  const approveReview = act('Approve review', 'secondary', async () => {
-    const result = await request<{ moderation: Moderation }>(
-      '/api/admin/review/moderation/approve',
-      key,
-    );
-    moderation = result.moderation;
-    drawReport();
-    approveReview.hidden = true;
-    say('Review approved. The submission itself is unchanged until you accept it or send it back.');
-    return undefined;
-  });
-  approveReview.hidden = moderation?.status !== 'complete' || !!moderation.approved_at;
-
-  const accept = act('Accept submission', 'primary', async () => {
+  const accept = act('Accept', 'primary', async () => {
     if (!checks.every((c) => c.box.checked) || (injection && !injection.checked))
       throw new Error('Tick every item under “Before accepting” first.');
     await request('/api/admin/review/decision', {
@@ -656,7 +641,7 @@ async function submissionView(route: Extract<Route, { view: 'submission' }>) {
     });
     return 'Accepted. The template is listed on ohhana.ai.';
   });
-  const sendBack = act('Send back with feedback', 'secondary', async () => {
+  const sendBack = act('Send back', 'secondary', async () => {
     const note = feedback.value.trim();
     if (!note) throw new Error('Write the feedback to send first.');
     await request('/api/admin/review/decision', { ...key, decision: 'request_changes', note });
@@ -767,7 +752,7 @@ async function submissionView(route: Extract<Route, { view: 'submission' }>) {
               : null,
           ),
         ),
-        h('div', { class: 'actions' }, approveReview, accept, sendBack),
+        h('div', { class: 'actions' }, accept, sendBack),
         status,
         h(
           'details',

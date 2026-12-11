@@ -998,6 +998,13 @@ export class Products {
           'Explicitly clear the prompt-injection flags before approval.',
         );
     }
+    // Accepting is also the approval of the automated review: one decision,
+    // with who and when kept on the report as before.
+    const reviewed = row.moderation as ModerationReport | undefined;
+    const approval =
+      decision === 'approve' && reviewed?.status === 'complete' && !reviewed.approved_at
+        ? { moderation: { ...reviewed, approved_at: at, approved_by: p.sub } }
+        : {};
     const audit = {
       PK: row.PK,
       SK: `REVIEW#${at}#${unique()}`,
@@ -1010,7 +1017,13 @@ export class Products {
       comments,
       ...(decision === 'reject' ? { reason: args.reason } : {}),
       ...(decision === 'approve'
-        ? { checklist: checks, clearInjection: args.clear_injection === true }
+        ? {
+            checklist: checks,
+            clearInjection: args.clear_injection === true,
+            ...(reviewed?.status === 'complete'
+              ? { moderationRecommendation: reviewed.recommendation }
+              : {}),
+          }
         : {}),
       GSI2PK: `ACTOR#${p.sub}`,
       GSI2SK: at,
@@ -1029,6 +1042,7 @@ export class Products {
       // The version is already live by link. Only listing changes, or a takedown.
       const done = {
         ...row,
+        ...approval,
         listingReview:
           decision === 'approve'
             ? ('approved' as const)
@@ -1069,7 +1083,7 @@ export class Products {
       if (row.status === 'in_review') {
         await this.store.commit(
           [
-            { before: row, after: { ...row, status: 'publishing' } },
+            { before: row, after: { ...row, ...approval, status: 'publishing' } },
             { before: m, after: { ...m, publishingVersion: version } },
             { after: audit },
           ],

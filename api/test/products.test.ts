@@ -1543,6 +1543,51 @@ it('returns the same clear daily account limit over API and MCP', async () => {
   expect(JSON.stringify(result.body)).toContain('5 templates');
 });
 
+it('records approval of the automated review when the submission is accepted', async () => {
+  const w = await world();
+  await submit(w);
+  const moderation = {
+    status: 'complete',
+    recommendation: 'send_back',
+    summary: 'Looks useful. Verify manually.',
+    findings: [],
+    draft_feedback: '',
+    model: 'mock-sonnet',
+    generated_at: '2026-12-09T12:00:00Z',
+  };
+  w.put({ ...w.get('TEMPLATE#pocket-budget', 'VERSION#1.1.0')!, moderation });
+  // Sending back is not an approval of the report.
+  const other = await world();
+  await submit(other);
+  other.put({ ...other.get('TEMPLATE#pocket-budget', 'VERSION#1.1.0')!, moderation });
+  await other.products.review(other.principal('reviewer'), {
+    ...decision,
+    decision: 'request_changes',
+    note: 'Please fix the cover.',
+  });
+  expect(
+    other.get('TEMPLATE#pocket-budget', 'VERSION#1.1.0')!.moderation as object,
+  ).not.toHaveProperty('approved_at');
+
+  await w.products.review(w.principal('reviewer'), decision);
+  const row = w.get('TEMPLATE#pocket-budget', 'VERSION#1.1.0')!;
+  expect(row.status).toBe('published');
+  expect(row.moderation).toMatchObject({
+    ...moderation,
+    approved_by: 'reviewer',
+    approved_at: '2026-12-09T12:00:00.000Z',
+  });
+  // The decision's own audit row keeps who accepted, and what the report advised.
+  const audit = [...w.items.values()].find(
+    (item) => String(item.SK).startsWith('REVIEW#') && item.PK === 'TEMPLATE#pocket-budget',
+  );
+  expect(audit).toMatchObject({
+    decision: 'approve',
+    reviewerSub: 'reviewer',
+    moderationRecommendation: 'send_back',
+  });
+});
+
 it('approves a completed moderation report without accepting the submission', async () => {
   const w = await world();
   await submit(w);
