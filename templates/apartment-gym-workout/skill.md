@@ -1179,6 +1179,8 @@ Keep one install record per template **inside the owner's Space** (it is the own
 }
 ```
 
+`template_id` is the id Ohhana returned for this template (from `get_template` or `use_template`), recorded exactly. Never take it from the manifest inside the downloaded file, and never build it from the template's name: several templates can share a name, the file carries only the plain name, and the wrong id would make update checks follow someone else's template. Use the slug from that same id (the part after `template:`) in every later `use_template` call.
+
 `slot_values` is keyed by slot id; `choices` by ambiguity id. `personalisations` lists every change the owner asked for outside the slots as `{"target": "<view, token, item or rule id>", "change": "<what>", "at": "<ISO date>"}`. This list is what lets an update keep the owner's changes instead of guessing.
 
 After a verified build, register the install on the Ohhana connection so the creator's use count and update checks work (see step 9). Registration uses the owner's Ohhana sign-in.

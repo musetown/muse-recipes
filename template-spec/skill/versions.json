@@ -3,7 +3,7 @@
   "releases": [
     {
       "version": "2.0.16",
-      "sha256": "de776fd4ed7e6e0f2af0df0b37cec0b508ba872caa8d778938404917295f6d8b",
+      "sha256": "818fd3e717fda5aca8716dfd03919bd1f37064dc4bec69b7ab25c8c86d1adc14",
       "released_at": "2026-12-10",
       "supports_formats": ["1.0.0"],
       "summary": "Template names no longer have to be unique. Your Muse keeps track of each template by the id Ohhana gives it, and a deleted template's name can be used again."

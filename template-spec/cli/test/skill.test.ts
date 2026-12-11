@@ -131,6 +131,7 @@ describe('embedded skill examples', () => {
       'Keep the `template_id` the save returns',
       'Never rebuild it from the name.',
       '`ambiguous_template`',
+      'Never take it from the manifest inside the downloaded file',
       'Never start a new template (a new upload, under the same name or another) to get around feedback',
     ])
       expect(skill, rule).toContain(rule);

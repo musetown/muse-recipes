@@ -9,6 +9,7 @@ Newest first. The first bullet of each entry is the one line shown to owners whe
 - Muse keeps the `template_id` the save returns and uses exactly that afterwards; it can differ from the manifest's `id` and is never rebuilt from the name. On `ambiguous_template` it reads `my_templates` and asks the owner which template is meant.
 - The delete warning no longer says the name stays taken. A later upload of the same name is a new template with a new link.
 - Starting a new template to get round review feedback, a rejection or a takedown is still forbidden; Ohhana no longer blocks it, so the rule is stated outright.
+- When using a template, Muse records the id Ohhana returned, never the one inside the downloaded file, so update checks follow the right template when several share a name.
 
 ## 2.0.15 — 2026-12-10
 
