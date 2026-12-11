@@ -1238,6 +1238,24 @@ describe('M5 private writes, review and account lifecycle', () => {
       '3600',
     );
   }, 15000);
+  it('sends only the newest version to review: an older draft a newer version replaced is refused in plain words', async () => {
+    const w = await world();
+    await w.products.upload(w.principal('creator'), { bundle_base64: bundle().toString('base64') });
+    // A newer version is saved, and submitted, while 1.1.0 is still an unsubmitted draft.
+    expect(await revise(w)).toMatchObject({ version: '1.1.1', status: 'in_review' });
+    await expect(
+      w.products.submit(w.principal('creator'), { template_id: 'pocket-budget', version: '1.1.0' }),
+    ).rejects.toMatchObject({
+      status: 409,
+      code: 'superseded',
+      message:
+        'Version 1.1.0 was replaced by version 1.1.1. Only the newest version of a template can be submitted for review.',
+    });
+    const listed = await w.products.myTemplates(w.principal('creator'));
+    expect(
+      Object.fromEntries(listed.templates[0]!.versions.map((v) => [v.version, v.status])),
+    ).toEqual({ '1.1.0': 'draft', '1.1.1': 'in_review' });
+  }, 15000);
   it('keeps the previous version public until an immutable, reviewed newer version is approved', async () => {
     const w = await world();
     await submit(w);

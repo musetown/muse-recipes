@@ -2949,3 +2949,163 @@ button.danger:hover {
     width: 136px;
   }
 }
+
+/* Status is the first thing a creator looks for: one readable badge, coloured by state. */
+.submissions .pill,
+.manage .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 0;
+  background: #efefef;
+  color: #333;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.submissions .pill::before,
+.manage .pill::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.75;
+}
+.manage .pill-review,
+.submissions .pill-review {
+  background: #fff1d6;
+  color: #7a4a00;
+}
+.manage .pill-revision,
+.submissions .pill-revision {
+  background: #fde5e1;
+  color: #9a2617;
+}
+.manage .pill-live,
+.submissions .pill-live {
+  background: #dff3e4;
+  color: #155c2c;
+}
+.manage .pill-off,
+.submissions .pill-off {
+  background: #f1f1f1;
+  color: #5c5c5c;
+}
+.workspace-page .manage .visibility-note {
+  margin-top: 10px;
+  color: #333;
+  font-size: 15px;
+}
+/* The facts under the title: what is live, where the newest version stands, the link. */
+.manage-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 40px;
+  margin: 20px 0 0;
+  padding: 16px 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.manage-facts div {
+  min-width: 0;
+}
+.manage-facts dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.manage-facts dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.manage-fact-link dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.manage-facts .share-link {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 2px 2px 2px 10px;
+}
+.manage-facts .share-link a {
+  font-weight: 400;
+}
+.manage-facts .micro:empty {
+  display: none;
+}
+.manage-heading {
+  margin-bottom: 8px;
+}
+.manage-layout {
+  margin-top: 28px;
+}
+.manage-aside {
+  padding-top: 0;
+}
+/* Screenshots sit in the reading column now; boxes are reserved so nothing jumps as they load. */
+.manage .manage-gallery {
+  padding-top: 28px;
+}
+.manage-shots img {
+  height: 360px;
+  aspect-ratio: auto 400 / 866;
+}
+.manage .version-shots img,
+.submission-thumb img {
+  background: #ececec;
+}
+.submission-thumb {
+  aspect-ratio: 3 / 4;
+  height: auto;
+}
+.submission-description {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+.submission .micro {
+  color: #595959;
+}
+/* A draft that a newer version replaced: kept, plainly not the one to act on. */
+.manage .version-old .version-shots,
+.manage .version-old .version-name strong {
+  opacity: 0.6;
+}
+@media (max-width: 860px) {
+  .manage-aside {
+    order: 0;
+    padding-top: 28px;
+    margin-top: 34px;
+    border-top: 1px solid var(--rule);
+  }
+  .manage-main {
+    margin-top: 0;
+    border-top: 0;
+  }
+}
+@media (max-width: 700px) {
+  .manage-facts {
+    display: grid;
+    gap: 12px;
+  }
+  .manage-shots img {
+    height: 320px;
+  }
+  .submission-description {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .title-line .pill {
+    margin-top: 0;
+  }
+  .manage-heading .title-line {
+    align-items: center;
+  }
+}
+.manage .revision {
+  margin-top: 24px;
+}

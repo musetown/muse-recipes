@@ -346,7 +346,9 @@ Deployment scripts now run their asynchronous work inside `main()` so the workfl
 
 ## Account and submissions
 
-Account in the header goes straight to `/account`: who is signed in under the title, then **Your submissions** straight away, one row per submitted template with its thumbnail, name, description and status; Manage account and Sign out are at the bottom. `/submissions` is kept as the same page (canonical `/account`). A row opens the manage page, `/account?template=<slug>`: name, tagline, screenshots, description, *How it helps*, the share link, activity (downloads, uses, live version) and versions, newest first with the live one tagged.
+Account in the header goes straight to `/account`: who is signed in under the title, then **Your submitted templates** straight away, one row per template with its thumbnail, name, a coloured status badge, tagline, and one line on where it stands (live version, newest version and whether it was submitted; downloads and uses once it has a link). Manage account and Sign out are at the bottom. `/submissions` is kept as the same page (canonical `/account`). A row opens the manage page, `/account?template=<slug>`. Under the name and status badge are the facts a creator checks first (live version, newest version and its state, the share link), then any Ohhana feedback, then versions, newest first, then screenshots, description, *How it helps*, and activity.
+
+**Only the newest version can be submitted for review**, and only while nothing else of the template is in review. An older draft that a newer version replaced is shown as Superseded ("Replaced by v1.0.1") with no next step. The API enforces the first half: `submit_template` for a version that is not the newest answers 409 `superseded`.
 
 Every row has a thumbnail, live or not: a live template uses its public screenshot thumbnail, and a template with nothing live uses a short-lived private link to its newest version's first screenshot (its cover when it has none), which only its owner can open. The same `thumbnail_url` and `cover_url` are in `/api/my/templates` and the `my_templates` tool.
 
