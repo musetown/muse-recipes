@@ -3,7 +3,7 @@ import { productShell } from './product';
 import { legalPage } from './legal';
 import { promptBox } from './prompt';
 import { briefParts } from './about';
-import { ratingLine } from '../src/rating-line';
+import { MIN_RATINGS_FOR_AVERAGE, ratingLine } from '../src/rating-line';
 import { categories, type SearchCard } from '../src/browse';
 import type { Entry, Recipe, Snapshot } from './catalog';
 
@@ -58,26 +58,6 @@ function icon(r: Recipe, size: number) {
     ? `<img class="template-icon" src="${escape(r.icon_url)}" alt="" width="${size}" height="${size}" loading="lazy" />`
     : '';
 }
-function visual(r: Recipe) {
-  const shot = r.screenshots.find((shot) => safeImage(shot.url));
-  if (!shot) return placeholder(r);
-  // An original becomes its public thumbnail; a thumbnail URL is used as it is.
-  const thumb = thumbnailKeys(shot.url.slice(1))[0];
-  const small = shot.thumbnail_url ?? (thumb ? `/${thumb.key}` : shot.url);
-  return `<img src="${escape(small)}" ${thumb ? `data-original="${escape(shot.url)}" ` : ''}alt="${escape(shot.alt)}" loading="lazy" width="800" height="600" />`;
-}
-function ratings(r: Recipe) {
-  return r.rating.count >= 3 && r.rating.average !== null
-    ? `${r.rating.average.toFixed(1)} / 5 · ${r.rating.count} ratings`
-    : r.rating.count
-      ? `Not enough ratings yet · ${r.rating.count} ratings`
-      : 'No ratings yet';
-}
-function downloads(r: Recipe) {
-  return r.downloads === null || r.downloads === undefined
-    ? 'Downloads not recorded yet'
-    : `${r.downloads.toLocaleString('en-US')} downloads`;
-}
 /** Screenshot size for layout; older records without it fall back to the default phone capture (390×844 at 2×). */
 function shotSize(shot: { width?: number | null; height?: number | null }) {
   return shot.width && shot.height
@@ -93,22 +73,68 @@ function creatorHref(r: Recipe) {
       ? `/@${handle}`
       : undefined;
 }
-function author(r: Recipe, linked = false) {
-  // A handle shown as the name ("@sam") still gets a letter, not "@".
-  const initials = r.author.display_name
-    .trim()
-    .replace(/^@/, '')
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word[0])
-    .join('');
-  const label = `<span class="author"><span class="avatar" aria-hidden="true">${escape(initials)}</span>${escape(r.author.display_name)}</span>`;
-  const profile = creatorHref(r);
-  return linked && profile ? `<a class="creator-link" href="${profile}">${label}</a>` : label;
+/** What a visitor pastes into Muse. It works with nothing installed: the prompt itself fetches Ohhana. */
+export const usePrompt = (shortId: string | undefined) =>
+  `Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me use this template: https://ohhana.ai/s/${shortId}`;
+const STAR_PATH =
+  'M8 1.9l1.86 3.86 4.24.56-3.1 2.94.78 4.2L8 11.42l-3.78 2.04.78-4.2-3.1-2.94 4.24-.56z';
+/** A template's icon, or a plain tile with its first letter when it has none. */
+function art(r: Recipe, size: number) {
+  return (
+    icon(r, size) ||
+    `<span class="tile-letter" aria-hidden="true">${escape(r.title.trim().charAt(0).toUpperCase())}</span>`
+  );
 }
+/** Up to five filled stars and the count (quiet words when there is nothing to show yet), then downloads if any and the kind of template. */
+function starRow(r: Recipe) {
+  const { count, average } = r.rating;
+  const kind = `<span class="row-count">${escape(categories[r.category] ?? r.category)}</span>`;
+  const extra =
+    (r.downloads
+      ? `<span class="row-count row-downloads">${r.downloads.toLocaleString('en-US')} ${r.downloads === 1 ? 'download' : 'downloads'}</span>`
+      : '') + kind;
+  if (!count || average === null || count < MIN_RATINGS_FOR_AVERAGE)
+    return `<span class="row-rating"><span class="row-count">${escape(ratingLine(r.rating))}</span>${extra}</span>`;
+  const filled = Math.round(average);
+  const stars = [1, 2, 3, 4, 5]
+    .map(
+      (n) =>
+        `<svg class="row-star${n <= filled ? ' on' : ''}" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path d="${STAR_PATH}"/></svg>`,
+    )
+    .join('');
+  return `<span class="row-rating"><span class="row-stars" role="img" aria-label="Rated ${average.toFixed(1)} out of 5">${stars}</span><span class="row-count">${count.toLocaleString('en-US')}</span>${extra}</span>`;
+}
+/** The first three screenshots, small, each in its own shape. They lead to the template's page. */
+function rowShots(r: Recipe) {
+  const shots = r.screenshots.filter((shot) => safeImage(shot.url));
+  if (!shots.length) return '';
+  const wide = shotSize(shots[0]!).width > shotSize(shots[0]!).height;
+  const images = shots
+    .slice(0, wide ? 2 : 3)
+    .map((shot) => {
+      // An original becomes its public thumbnail; a thumbnail URL is used as it is.
+      const thumb = thumbnailKeys(shot.url.slice(1))[0];
+      const small = shot.thumbnail_url ?? (thumb ? `/${thumb.key}` : shot.url);
+      const { width, height } = shotSize(shot);
+      return `<img src="${escape(small)}" alt="" width="${width}" height="${height}" loading="lazy" />`;
+    })
+    .join('');
+  return `<a class="row-shots${wide ? ' row-shots-wide' : ''}" href="/s/${escape(r.short_id)}" tabindex="-1" aria-hidden="true">${images}</a>`;
+}
+/**
+ * A template in a list (browse, a creator's page): icon, name, who made it,
+ * its rating and kind, and a Get pill; then a few small screenshots.
+ * The row leads to the template's page. Get opens the prompt dialog on that
+ * list (web/src/template.ts); without JavaScript it is a link to the page.
+ */
 function card(entry: Entry, preview: boolean) {
   const r = entry.recipe;
-  return `<article class="recipe-card" data-card="${escape(JSON.stringify(searchCard(entry)))}"><a class="card-link" href="/s/${escape(r.short_id)}" aria-label="Explore ${escape(r.title)}"><div class="card-visual">${visual(r)}</div><div class="card-body"><div class="card-heading"><span class="card-title">${icon(r, 28)}<h3>${escape(r.title)}</h3></span>${preview ? '<span class="pill">Preview</span>' : ''}</div></div></a><div class="card-meta">${author(r, true)}<div class="card-stats"><span><span class="star" aria-hidden="true">☆</span> ${escape(ratings(r))}</span><span>${escape(downloads(r))}</span></div></div></article>`;
+  const href = `/s/${escape(r.short_id)}`;
+  return `<article class="recipe-card store-row" data-card="${escape(JSON.stringify(searchCard(entry)))}"><div class="row-head"><a class="card-link row-link" href="${href}" aria-label="Explore ${escape(r.title)}">${art(r, 64)}<span class="row-text"><span class="row-title"><h3>${escape(r.title)}</h3>${preview ? '<span class="pill">Preview</span>' : ''}</span><span class="row-sub">by ${escape(r.author.display_name)}</span>${starRow(r)}</span></a><a class="get-pill" href="${href}" data-get-prompt="${escape(usePrompt(r.short_id))}" aria-label="Get ${escape(r.title)}">Get</a></div>${rowShots(r)}</article>`;
+}
+/** The prompt dialog. On a list its text is filled in for whichever template's Get was pressed. */
+function getDialog(prompt: string) {
+  return `<dialog id="get-dialog" class="muse-dialog get-dialog" aria-labelledby="get-title"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form><h2 id="get-title">Get this for your Muse</h2>${promptBox({ id: 'prompt', text: prompt, note: 'Paste this into your Muse.' })}</dialog>`;
 }
 /**
  * A template on home: its icon with the name underneath, like an app on a
@@ -116,10 +142,7 @@ function card(entry: Entry, preview: boolean) {
  */
 function tile(entry: Entry) {
   const r = entry.recipe;
-  const art =
-    icon(r, 80) ||
-    `<span class="tile-letter" aria-hidden="true">${escape(r.title.trim().charAt(0).toUpperCase())}</span>`;
-  return `<article class="recipe-card tile"><a class="card-link" href="/s/${escape(r.short_id)}" aria-label="Explore ${escape(r.title)}">${art}<h3>${escape(r.title)}</h3></a></article>`;
+  return `<article class="recipe-card tile"><a class="card-link" href="/s/${escape(r.short_id)}" aria-label="Explore ${escape(r.title)}">${art(r, 80)}<h3>${escape(r.title)}</h3></a></article>`;
 }
 function promptBlock(text: string, title: string, start = false) {
   return promptBox({
@@ -160,15 +183,13 @@ function home(snapshot: Snapshot) {
   return `<section class="home-find"><div class="home-intro"><h1>Find Space templates for Muse <span class="h1-line">Built by the community.</span></h1><p class="hero-description">Choose a template. Muse builds a Space from it and asks what you want to customize.</p></div>${showcase(snapshot)}</section><section class="home-create" aria-labelledby="home-create-title">${DEER}<h2 id="home-create-title">Turn your Muse Space into an Ohhana template.</h2><p class="hero-description">Share it with others.</p><a class="button secondary" href="/create">Get started <span aria-hidden="true">→</span></a></section>`;
 }
 function browse(snapshot: Snapshot) {
+  const n = snapshot.entries.length;
   const search = `<div class="search" role="search"><label class="sr-only" for="recipe-search">Search templates</label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="recipe-search" type="search" name="q" placeholder="Search templates" autocomplete="off" aria-controls="recipe-grid" /><kbd aria-hidden="true">/</kbd></div>`;
-  return `<header class="browse-heading"><h1>Browse Templates</h1></header>${search}
-    <section id="search-results"><div class="results-line"><h2>All templates</h2><p id="result-count" role="status">${snapshot.entries.length} ${snapshot.entries.length === 1 ? 'template' : 'templates'}</p></div><div id="recipe-grid" class="recipe-grid">${snapshot.entries.map((entry) => card(entry, snapshot.source === 'preview')).join('')}</div><div id="empty-results" class="empty" ${snapshot.entries.length ? 'hidden' : ''}><p>${snapshot.entries.length ? 'No matching templates.' : 'No published templates yet.'}</p>${snapshot.entries.length ? '<button id="clear-search" class="plain" type="button">Clear search</button>' : ''}</div></section>
-    <noscript><p class="collection-note">All templates are shown above. Enable JavaScript for instant search. Sign in with Google to use a template.</p></noscript>
-    ${snapshot.source === 'preview' ? '<p class="collection-note">Preview template. Screenshots and build verification pending.</p>' : ''}`;
+  return `<div class="store"><header class="browse-heading"><h1>Browse Templates</h1></header>${search}
+    <section id="search-results"><h2 class="sr-only">All templates</h2><p id="result-count" class="result-count" role="status" ${n ? '' : 'hidden'}>${n} ${n === 1 ? 'template' : 'templates'}</p><div id="recipe-grid" class="store-list">${snapshot.entries.map((entry) => card(entry, snapshot.source === 'preview')).join('')}</div><div id="empty-results" class="empty" ${n ? 'hidden' : ''}><p>${n ? 'No matching templates.' : 'No published templates yet.'}</p>${n ? '<button id="clear-search" class="plain" type="button">Clear search</button>' : ''}</div></section>
+    <noscript><p class="collection-note">All templates are shown above. Enable JavaScript for instant search.</p></noscript>
+    ${snapshot.source === 'preview' ? '<p class="collection-note">Preview template. Screenshots and build verification pending.</p>' : ''}${n ? getDialog(usePrompt(snapshot.entries[0]!.recipe.short_id)) : ''}</div>`;
 }
-/** What a visitor pastes into Muse. It works with nothing installed: the prompt itself fetches Ohhana. */
-export const usePrompt = (shortId: string | undefined) =>
-  `Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me use this template: https://ohhana.ai/s/${shortId}`;
 /**
  * A strip of small screenshots, about two phone captures to a phone screen.
  * Each keeps its own shape; pressing one shows it larger (web/src/template.ts),
@@ -191,8 +212,6 @@ function shotStrip(r: Recipe) {
 /** Small line icons for the template page: one size, one stroke, the text's colour. */
 const glyph = (paths: string) =>
   `<svg class="meta-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">${paths}</svg>`;
-const STAR_PATH =
-  'M8 1.9l1.86 3.86 4.24.56-3.1 2.94.78 4.2L8 11.42l-3.78 2.04.78-4.2-3.1-2.94 4.24-.56z';
 const ICONS = {
   star: glyph(`<path d="${STAR_PATH}"/>`),
   download: glyph('<path d="M8 2.5v7.6M4.8 7.1 8 10.3l3.2-3.2M3 13.2h10"/>'),
@@ -268,7 +287,7 @@ function detail(r: Recipe, preview: boolean) {
     .join('');
   return `<div class="breadcrumb"><a href="/browse">← All templates</a></div>
     <header class="template-head"><div class="template-id">${icon(r, 72)}<div class="template-name"><div class="title-line"><h1>${escape(r.title)}</h1>${preview ? '<span class="pill">Preview</span>' : ''}</div><p class="creator-row"><span class="avatar" aria-hidden="true">${initial}</span><span>by ${profile ? `<a class="creator-link" href="${profile}">${name}</a>` : name}</span><span class="meta-chip">${escape(categories[r.category] ?? r.category)}</span></p></div></div><p class="detail-description">${escape(r.description)}</p><div class="template-actions"><button type="button" class="get-button" data-open-dialog="get-dialog">Get this for your Muse</button></div>${metaRow(r)}<noscript><p class="micro get-noscript">Paste this into your Muse: ${escape(prompt)}</p></noscript></header>
-    <dialog id="get-dialog" class="muse-dialog get-dialog" aria-labelledby="get-title"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form><h2 id="get-title">Get this for your Muse</h2>${promptBox({ id: 'prompt', text: prompt, note: 'Paste this into your Muse.' })}</dialog>
+    ${getDialog(prompt)}
     ${shotStrip(r)}
     ${preview ? '<p class="notice">Preview template · Real screenshots and fresh-paste verification are pending.</p>' : ''}
     ${r.listed === false ? '<p class="notice">Unlisted · shared by link. Not yet reviewed for listing on Ohhana.</p>' : ''}
@@ -310,7 +329,7 @@ function creatorProfile(snapshot: Snapshot) {
     .slice(0, 2)
     .map((part) => part[0] ?? '')
     .join('');
-  return `<div class="breadcrumb"><a href="/browse">← All templates</a></div><section class="creator-heading"><span class="creator-avatar" aria-label="Creator initials">${escape(initials)}</span><div><p class="micro">Community creator</p><h1>${escape(c.display_name)}</h1><p>Member since ${escape(date(c.member_since))}</p><p class="creator-counts">${c.downloads === null ? 'Downloads not recorded yet' : `Downloaded ${c.downloads.toLocaleString('en-US')} times`} · Used ${c.installs.toLocaleString('en-US')} times</p></div></section><section class="collection"><div class="section-title"><h2>Templates</h2><span class="micro">${snapshot.entries.length} ${snapshot.entries.length === 1 ? 'template' : 'templates'}</span></div><div class="recipe-grid">${snapshot.entries.map((entry) => card(entry, false)).join('')}</div>${snapshot.entries.length ? '' : '<p>No published templates yet.</p>'}</section>`;
+  return `<div class="breadcrumb"><a href="/browse">← All templates</a></div><section class="creator-heading"><span class="creator-avatar" aria-label="Creator initials">${escape(initials)}</span><div><p class="micro">Community creator</p><h1>${escape(c.display_name)}</h1><p>Member since ${escape(date(c.member_since))}</p><p class="creator-counts">${c.downloads === null ? 'Downloads not recorded yet' : `Downloaded ${c.downloads.toLocaleString('en-US')} times`} · Used ${c.installs.toLocaleString('en-US')} times</p></div></section><section class="collection"><div class="section-title"><h2>Templates</h2><span class="micro">${snapshot.entries.length} ${snapshot.entries.length === 1 ? 'template' : 'templates'}</span></div><div class="store-list">${snapshot.entries.map((entry) => card(entry, false)).join('')}</div>${snapshot.entries.length ? getDialog(usePrompt(snapshot.entries[0]!.recipe.short_id)) : ''}${snapshot.entries.length ? '' : '<p>No published templates yet.</p>'}</section>`;
 }
 
 /** Shown for any path the site does not have, with a 404 status from the server. */

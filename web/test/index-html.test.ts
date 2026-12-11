@@ -126,7 +126,7 @@ describe('static public pages', () => {
     expect(html).toContain(escape(r.title));
     expect(html).not.toContain('src="javascript:');
   });
-  it('shows an approved template’s icon on its page, its browse card and its home tile; without one, only home fills the place, with a letter', () => {
+  it('shows an approved template’s icon on its page, its browse row and its home tile; without one, the lists show a letter tile', () => {
     const data = structuredClone(snapshot);
     data.source = 'api';
     const r = data.entries[0]!.recipe;
@@ -135,14 +135,17 @@ describe('static public pages', () => {
     expect(none[1]).toContain(
       `<span class="tile-letter" aria-hidden="true">${r.title.charAt(0)}</span><h3>${escape(r.title)}</h3>`,
     );
-    expect(`${none[0]}${none[2]}`).not.toContain('tile-letter');
+    expect(none[2]).toContain(
+      `<span class="tile-letter" aria-hidden="true">${r.title.charAt(0)}</span>`,
+    );
+    expect(none[0]).not.toContain('tile-letter');
     const icon = `/assets/templates/${r.slug}/1.0.2/${'9'.repeat(32)}/assets/thumbs/icon-256.webp`;
     r.icon_url = icon;
     expect(renderPage(`/s/${r.short_id}`, data)).toContain(
       `<div class="template-id"><img class="template-icon" src="${icon}" alt="" width="72" height="72" loading="lazy" /><div class="template-name"><div class="title-line"><h1>`,
     );
     expect(renderPage('/browse', data)).toContain(
-      `<span class="card-title"><img class="template-icon" src="${icon}" alt="" width="28" height="28" loading="lazy" /><h3>`,
+      `<a class="card-link row-link" href="/s/${r.short_id}" aria-label="Explore ${escape(r.title)}"><img class="template-icon" src="${icon}" alt="" width="64" height="64" loading="lazy" /><span class="row-text">`,
     );
     // Home is a row of icons with the name underneath: no screenshot, creator or numbers.
     const home = renderPage('/', data);
@@ -238,7 +241,8 @@ describe('M4B community marketplace', () => {
     expect(browse.match(/type="search"/g)).toHaveLength(1);
     expect(home).not.toContain('type="search"');
     for (const html of [home, browse]) {
-      expect(html).not.toMatch(/<form|<select|data-category=/);
+      // No filter forms; the only form is the prompt dialog's own close control.
+      expect(html).not.toMatch(/<form(?! method="dialog")|<select|data-category=/);
       expect(html).toContain(`/s/${snapshot.entries[0]!.recipe.short_id}`);
     }
     expect(home).toContain(
@@ -354,17 +358,61 @@ describe('M4B community marketplace', () => {
     expect(html.match(/data-copy="prompt"/g)).toHaveLength(1);
     expect(html).not.toContain('id="master-prompt"');
   });
-  it('distinguishes missing download data from a recorded zero and uses real counts', () => {
+  it('lists templates as rows: icon, name, creator and kind, rating, a Get pill, three small screenshots', () => {
     const data = structuredClone(snapshot);
     data.source = 'api';
-    const recipe = data.entries[0]!.recipe;
-    recipe.downloads = 0;
-    expect(renderPage('/browse', data)).toContain('0 downloads');
-    recipe.downloads = 1234;
-    expect(renderPage('/browse', data)).toContain('1,234 downloads');
-    recipe.downloads = null;
-    expect(renderPage('/browse', data)).toContain('Downloads not recorded yet');
-    expect(renderPage('/browse', data)).not.toContain('0 downloads');
+    const r = data.entries[0]!.recipe;
+    const base = '/assets/templates/apartment-gym-workout/1.0.1/assets/screenshots';
+    r.author = { display_name: '@sam', handle: 'sam' };
+    r.screenshots = ['01-a', '02-b', '03-c', '04-d'].map((name) => ({
+      url: `${base}/thumbs/${name}-1080.webp`,
+      thumbnail_url: `${base}/thumbs/${name}-400.webp`,
+      alt: name,
+      caption: 'compare the rows',
+      width: 499,
+      height: 1080,
+    }));
+    r.rating = { count: 0, average: null };
+    r.downloads = 0;
+    let html = renderPage('/browse', data);
+    const row = () => html.slice(html.indexOf('<article'), html.indexOf('</article>'));
+    expect(row()).toContain('<span class="row-sub">by @sam</span>');
+    // Nothing to show yet is said quietly, once; a zero count is not shown at all.
+    expect(row()).toContain(
+      '<span class="row-rating"><span class="row-count">No ratings yet</span><span class="row-count">Fitness &amp; Training</span></span>',
+    );
+    expect(row()).not.toMatch(/download|row-star/);
+    // Get carries this template's prompt and is a link to its page without JavaScript.
+    expect(row()).toContain(
+      `<a class="get-pill" href="/s/${r.short_id}" data-get-prompt="${usePrompt(r.short_id)}" aria-label="Get ${escape(r.title)}">Get</a>`,
+    );
+    // Three small screenshots, no captions, leading to the page.
+    expect(
+      row().match(/<img src="[^"]+-400\.webp" alt="" width="499" height="1080"/g),
+    ).toHaveLength(3);
+    expect(row()).toContain(
+      `<a class="row-shots" href="/s/${r.short_id}" tabindex="-1" aria-hidden="true">`,
+    );
+    expect(row()).not.toMatch(/compare the|04-d|card-visual|card-stats/);
+    // One shared dialog on the list.
+    expect(html.match(/<dialog id="get-dialog"/g)).toHaveLength(1);
+    r.rating = { count: 12, average: 3.6 };
+    r.downloads = 1234;
+    html = renderPage('/browse', data);
+    expect(row()).toContain('aria-label="Rated 3.6 out of 5"');
+    expect(row().match(/class="row-star on"/g)).toHaveLength(4);
+    expect(row().match(/class="row-star"/g)).toHaveLength(1);
+    expect(row()).toContain(
+      '<span class="row-count">12</span><span class="row-count row-downloads">1,234 downloads</span><span class="row-count">Fitness &amp; Training</span>',
+    );
+    r.rating = { count: 2, average: 4.9 };
+    html = renderPage('/browse', data);
+    expect(row()).toContain('<span class="row-count">2 ratings</span>');
+    expect(row()).not.toContain('row-star');
+    // An empty catalog says so and has no dialog.
+    const empty = renderPage('/browse', { source: 'api', entries: [] });
+    expect(empty).toContain('<p>No published templates yet.</p>');
+    expect(empty).not.toMatch(/<dialog|store-row/);
   });
 });
 
