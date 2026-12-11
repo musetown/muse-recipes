@@ -590,7 +590,11 @@ describe('M5 private writes, review and account lifecycle', () => {
       expect(done.statusCode).toBe(200);
       expect(JSON.parse(done.body!)).toMatchObject({ status: 'deleted' });
       expect(await list(w)).toEqual([]);
+      // The request itself erases nothing (it is not allowed to); the scheduled cleanup does, once.
+      expect(stored(w).length).toBeGreaterThan(0);
+      await w.purger.purgeDue();
       expect(stored(w)).toEqual([]);
+      await w.purger.purgeDue();
       // Offline for everyone: no preview, no review, no second delete, no reuse of the name.
       await expect(w.catalog.preview({ slug: 'pocket-budget' })).rejects.toMatchObject({
         status: 410,
@@ -598,6 +602,62 @@ describe('M5 private writes, review and account lifecycle', () => {
       expect(
         (await w.products.reviewQueue(w.principal('reviewer'))).items.map((item) => item.slug),
       ).toEqual([]);
+      // Asking again is not an error, by slug or by either id form.
+      for (const template_id of ['pocket-budget', 'template:pocket-budget', 'recipe:pocket-budget'])
+        expect(
+          (await api(w, '/api/my/templates/delete', { template_id, confirm: true })).statusCode,
+        ).toBe(200);
+      expect(
+        (await mcp(w, 'upload_template', { bundle_base64: bundle().toString('base64') }, 'creator'))
+          .body.result?.isError,
+      ).toBe(true);
+    }
+    // Someone else's, or one that never existed: a plain answer, and nothing changes.
+    {
+      const w = await world();
+      await mcp(w, 'upload_template', { bundle_base64: bundle().toString('base64') }, 'creator');
+      for (const [template_id, sub] of [
+        ['pocket-budget', 'other'],
+        ['no-such-template', 'creator'],
+      ] as const) {
+        const refused = await api(
+          w,
+          '/api/my/templates/delete',
+          { template_id, confirm: true },
+          sub,
+        );
+        expect(refused.statusCode).toBe(404);
+        expect(JSON.parse(refused.body!)).toMatchObject({
+          message: 'That template is not in your account. It may already have been deleted.',
+        });
+      }
+      expect(await list(w)).toHaveLength(1);
+    }
+    // A template saved under the old `recipe:` id, and one left half-deleted by the
+    // earlier fault (marked deleted, files never erased): both finish cleanly.
+    {
+      const w = await world();
+      await mcp(w, 'upload_template', { bundle_base64: bundle().toString('base64') }, 'creator');
+      const row = (await w.products.store.get('TEMPLATE#pocket-budget', 'METADATA'))!;
+      await w.products.store.commit([
+        { before: row, after: { ...row, id: 'recipe:pocket-budget' } },
+      ]);
+      expect(
+        (
+          await api(w, '/api/my/templates/delete', {
+            template_id: 'recipe:pocket-budget',
+            confirm: true,
+          })
+        ).statusCode,
+      ).toBe(200);
+      expect(await list(w)).toEqual([]);
+      const marked = (await w.products.store.get('TEMPLATE#pocket-budget', 'METADATA'))!;
+      const stuck = { ...marked };
+      delete stuck.GSI3PK;
+      delete stuck.GSI3SK;
+      await w.products.store.commit([{ before: marked, after: stuck }]);
+      await w.purger.purgeDue();
+      expect(stored(w).length).toBeGreaterThan(0);
       expect(
         (
           await api(w, '/api/my/templates/delete', {
@@ -605,11 +665,31 @@ describe('M5 private writes, review and account lifecycle', () => {
             confirm: true,
           })
         ).statusCode,
-      ).toBe(404);
+      ).toBe(200);
+      await w.purger.purgeDue();
+      expect(stored(w)).toEqual([]);
+    }
+    // The fault itself: storage refusing to erase must never fail the owner's delete.
+    {
+      const w = await world();
+      await mcp(w, 'upload_template', { bundle_base64: bundle().toString('base64') }, 'creator');
+      const erase = w.assets.erase.bind(w.assets);
+      w.assets.erase = () => Promise.reject(new Error('AccessDenied'));
       expect(
-        (await mcp(w, 'upload_template', { bundle_base64: bundle().toString('base64') }, 'creator'))
-          .body.result?.isError,
-      ).toBe(true);
+        (
+          await api(w, '/api/my/templates/delete', {
+            template_id: 'pocket-budget',
+            confirm: true,
+          })
+        ).statusCode,
+      ).toBe(200);
+      expect(await list(w)).toEqual([]);
+      // The cleanup reports its failure and tries again next time.
+      await expect(w.purger.purgeDue()).rejects.toThrow('AccessDenied');
+      expect(stored(w).length).toBeGreaterThan(0);
+      w.assets.erase = erase;
+      await w.purger.purgeDue();
+      expect(stored(w)).toEqual([]);
     }
     // The same through Muse.
     const w = await world();
