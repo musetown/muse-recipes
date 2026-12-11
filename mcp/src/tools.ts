@@ -190,7 +190,7 @@ export const TOOLS = [
   {
     name: 'submit_template',
     description:
-      'Submit an owned validated draft. Requires recipes:create and a claimed username. The submitted version goes to review and is not live until a human reviewer approves it: the result has status in_review, and share_url is null until a version of the template has been approved. An update to a template that is already live is reviewed too; its share_url keeps serving the approved version until then. Relay the returned message to the owner, and never give or construct a share link while share_url is null.',
+      'Submit an owned validated draft. Requires recipes:create and a claimed username. The submitted version goes to review and is not live until a human reviewer approves it: the result has status in_review, and share_url is null until a version of the template has been approved. An update to a template that is already live is reviewed too; its share_url keeps serving the approved version until then. Only the newest version of a template can be submitted, and only while no other version of it is in review: an older version answers superseded, and a submission during a review answers review_in_progress; tell the owner in plain words and do not retry. Relay the returned message to the owner, and never give or construct a share link while share_url is null.',
     inputSchema: object({ template_id: text, version: text }, ['template_id', 'version']),
     annotations: { ...annotations, readOnlyHint: false, idempotentHint: false },
   },
