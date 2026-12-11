@@ -1020,7 +1020,8 @@ describe('M5 private writes, review and account lifecycle', () => {
       '<h3>How your Muse customizes it</h3><ul><li>Your Muse asks for your currency and your monthly target.</li><li>It asks which day your week starts on.</li></ul>',
     );
     expect(page).not.toContain('Screenshots coming soon');
-    for (const shot of preview.screenshots) expect(page).toContain(`<img src="${shot.url}"`);
+    // The strip shows the smaller copy; each shot links to the full one.
+    for (const shot of preview.screenshots) expect(page).toContain(`href="${shot.url}" data-shot`);
     expect(page).not.toMatch(/remix/i);
   }, 15000);
   it('signs in an identity, uploads through MCP, submits, approves through the API and serves the published page and MCP payload', async () => {

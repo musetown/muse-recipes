@@ -389,76 +389,11 @@ main,
 .breadcrumb a {
   text-decoration: none;
 }
-.gallery {
-  overflow: hidden;
-}
-.gallery > .template-placeholder {
-  height: 350px;
-  border: 1px solid var(--rule);
-  border-radius: 8px;
-}
-.gallery .template-placeholder strong {
-  font-size: 36px;
-  max-width: 500px;
-  letter-spacing: -1.1px;
-}
-.gallery .placeholder-label {
-  font-size: 10px;
-  margin-bottom: 20px;
-}
-.gallery .placeholder-caption {
-  font-size: 12px;
-  margin-top: 22px;
-}
-.gallery-track {
-  display: flex;
-  gap: 20px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  border-radius: 8px;
-  background: #f6f6f6;
-}
-.gallery figure {
-  flex: 0 0 auto;
-  max-width: 100%;
-  min-width: 0;
-  margin: 0;
-  scroll-snap-align: start;
-}
-/* Screenshots keep their own aspect ratio at one height, so phone captures sit side by side without dead margins. */
-.gallery img {
-  width: auto;
-  max-width: 100%;
-  height: 560px;
-  object-fit: contain;
-  display: block;
-}
 figcaption {
   text-align: center;
   padding: 12px 16px;
   font-size: 12px;
   color: var(--muted);
-}
-/* A caption wraps under its screenshot; it never widens the figure and pushes the next one away. */
-.gallery figcaption {
-  width: 0;
-  min-width: 100%;
-}
-.gallery-links {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 12px;
-}
-.gallery-links a {
-  display: grid;
-  place-items: center;
-  min-width: 32px;
-  height: 32px;
-  font-size: 12px;
-  border: 1px solid var(--rule);
-  border-radius: 4px;
-  text-decoration: none;
 }
 .detail-heading {
   display: flex;
@@ -900,17 +835,6 @@ pre {
   .breadcrumb {
     font-size: 10px;
     padding: 20px 0;
-  }
-  .gallery > .template-placeholder {
-    height: 235px;
-    padding: 25px;
-  }
-  .gallery .template-placeholder strong {
-    font-size: 29px;
-    max-width: 290px;
-  }
-  .gallery img {
-    height: 440px;
   }
   .detail-heading {
     align-items: stretch;
@@ -1764,17 +1688,6 @@ h1 em {
 .contribute-hero .micro + .micro {
   margin-top: 8px;
 }
-.gallery {
-  border-radius: 24px;
-  overflow: hidden;
-}
-.gallery figure,
-.gallery img {
-  border-radius: 20px;
-}
-.gallery > .template-placeholder {
-  border-radius: 24px;
-}
 .detail-heading h1 {
   font-weight: 500;
   letter-spacing: -0.03em;
@@ -1791,11 +1704,6 @@ h1 em {
   border-radius: 16px;
 }
 .section-nav a,
-.gallery-links a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
 .site-footer {
   margin-top: 44px;
   border-top: 1px solid var(--rule);
@@ -1854,9 +1762,6 @@ h1 em {
   }
   .recipe-card:nth-child(n + 4) {
     animation-delay: 180ms;
-  }
-  .gallery-track {
-    scroll-behavior: smooth;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -3128,4 +3033,185 @@ button.danger:hover {
 }
 .manage .revision {
   margin-top: 24px;
+}
+
+/* Template page. First screen on a phone: icon, title, creator, one line, the
+   button, then the top of a strip of small screenshots. Everything else is
+   below. */
+.template-head {
+  padding: 4px 0 28px;
+}
+.template-head h1 {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.template-head .detail-byline {
+  margin-top: 12px;
+  font-size: 13px;
+}
+.template-head .author {
+  font-size: 13px;
+}
+.detail-tagline {
+  max-width: 620px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.get-button {
+  min-height: 48px;
+  margin-top: 22px;
+  padding-inline: 24px;
+  font-size: 15px;
+}
+.get-noscript {
+  margin-top: 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+/* The dialog holds the prompt and one line. The close control is quiet, top right. */
+.get-dialog {
+  width: min(520px, calc(100vw - 32px));
+  padding-bottom: 12px;
+}
+.get-dialog h2 {
+  margin: 0 40px 18px 0;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+.get-dialog .prompt-hint {
+  margin-top: 14px;
+}
+.dialog-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 24px;
+  line-height: 1;
+}
+.dialog-close:hover {
+  background: none;
+  color: var(--ink);
+}
+/* Screenshots: one row at one height, each in its own shape, scrolled sideways.
+   The row runs to the screen edge so a cut-off shot says there is more. */
+.shots {
+  --gutter: max(32px, (100vw - 1200px) / 2);
+  margin-inline: calc(50% - 50vw);
+}
+.shots-track {
+  --shot-height: 400px;
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--gutter);
+  padding: 4px var(--gutter) 12px;
+  scrollbar-width: thin;
+  scrollbar-color: #ddd transparent;
+}
+.shots-track:focus-visible {
+  outline-offset: -2px;
+}
+.shot {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface);
+  cursor: zoom-in;
+}
+.shot img {
+  display: block;
+  width: auto;
+  height: var(--shot-height);
+}
+/* A wide capture is sized by its width, so it never outgrows the screen. */
+.shot-wide {
+  align-self: flex-start;
+}
+.shot-wide img {
+  width: min(560px, 82vw);
+  height: auto;
+}
+.shots-none {
+  margin-inline: 0;
+}
+.shots-none .template-placeholder {
+  height: 200px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+}
+.shots + .detail-stats {
+  margin-top: 16px;
+  font-size: 13px;
+}
+.shot-viewer {
+  max-width: 100vw;
+  max-height: 100dvh;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+  cursor: zoom-out;
+}
+.shot-viewer::backdrop {
+  background: rgba(17, 17, 17, 0.72);
+}
+.shot-viewer img {
+  display: block;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  border-radius: 14px;
+}
+.shot-viewer .dialog-close {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  color: #fff;
+}
+@media (max-width: 1000px) {
+  .shots {
+    --gutter: 24px;
+  }
+}
+@media (max-width: 640px) {
+  .template-head {
+    padding: 0 0 22px;
+  }
+  .template-head h1 {
+    font-size: 26px;
+  }
+  .detail-tagline {
+    margin-top: 10px;
+    font-size: 15px;
+  }
+  .get-button {
+    width: 100%;
+    margin-top: 18px;
+  }
+  .shots {
+    --gutter: 18px;
+  }
+  /* About two phone captures across the screen, with the next one showing. */
+  .shots-track {
+    --shot-height: min(88vw, 360px);
+    gap: 12px;
+  }
+  .shots + .detail-stats {
+    font-size: 12px;
+  }
 }

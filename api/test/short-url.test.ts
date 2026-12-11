@@ -52,7 +52,7 @@ describe('permanent template short URLs', () => {
     expect(page.statusCode).toBe(200);
     expect(page.body).toContain(`<link rel="canonical" href="${issuer}${path}"`);
     expect(page.body).toContain(`<meta property="og:url" content="${issuer}${path}"`);
-    expect(page.body).toContain(`help me use this template: ${issuer}${path}.`);
+    expect(page.body).toContain(`help me use this template: ${issuer}${path}</pre>`);
     expect(page.body).toContain('<meta name="robots" content="noindex"');
     expect(page.body).not.toContain('/recipe/');
     expect(await api(request(path, 'HEAD'), context)).toEqual({ ...page, body: '' });
