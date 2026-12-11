@@ -884,7 +884,7 @@ describe('M5 private writes, review and account lifecycle', () => {
       expect(t.versions[0]!.icon_url).toMatch(privateLink);
       const ticket = new URL(String(t.icon_url)).pathname.slice('/delivery/'.length);
       const image = await files.read(w.principal('creator'), ticket, '192.0.2.10');
-      expect(image.headers['content-type']).toBe('image/png');
+      expect(image.headers['content-type']).toBe('image/webp');
       await expect(files.read(w.principal('other'), ticket, '192.0.2.11')).rejects.toMatchObject({
         status: 403,
       });
@@ -967,8 +967,8 @@ describe('M5 private writes, review and account lifecycle', () => {
     expect(String(live.tagline).length).toBeGreaterThan(3);
     expect(String(live.description).length).toBeGreaterThan(20);
     expect(typeof live.share_url).toBe('string');
-    // Live: the public thumbnail; the cover has no public copy.
-    expect(live.cover_url).toBeNull();
+    // Live: resized public screenshot and cover variants, never originals.
+    expect(String(live.cover_url)).toMatch(/assets\/thumbs\/cover-640\.webp$/);
     expect(String(live.thumbnail_url)).toMatch(
       /^\/assets\/templates\/pocket-budget\/1\.1\.0\/[a-f0-9]{32}\/assets\/screenshots\/thumbs\/[a-z0-9-]+-400\.webp$/,
     );
@@ -983,11 +983,13 @@ describe('M5 private writes, review and account lifecycle', () => {
     // The live version's own images are those same public files.
     expect((live.versions as Record<string, unknown>[])[0]).toMatchObject({
       version: '1.1.0',
-      cover_url: null,
+      cover_url: live.cover_url,
       screenshots: shots,
     });
     const preview = await w.catalog.preview({ slug: 'pocket-budget' });
-    expect(preview.screenshots.map((shot) => shot.url)).toEqual(shots.map((shot) => shot.url));
+    expect(preview.screenshots.map((shot) => shot.thumbnail_url)).toEqual(
+      shots.map((shot) => shot.url),
+    );
     // The bundle's brief reaches the public preview whole: all four parts, nothing else.
     expect(preview.brief).toEqual({
       what_it_does:
@@ -1018,7 +1020,7 @@ describe('M5 private writes, review and account lifecycle', () => {
       '<h3>How your Muse customizes it</h3><ul><li>Your Muse asks for your currency and your monthly target.</li><li>It asks which day your week starts on.</li></ul>',
     );
     expect(page).not.toContain('Screenshots coming soon');
-    for (const shot of shots) expect(page).toContain(`<img src="${shot.url}"`);
+    for (const shot of preview.screenshots) expect(page).toContain(`<img src="${shot.url}"`);
     expect(page).not.toMatch(/remix/i);
   }, 15000);
   it('signs in an identity, uploads through MCP, submits, approves through the API and serves the published page and MCP payload', async () => {

@@ -1,3 +1,4 @@
+import { readImageIndex } from '../thumbnail/image-index';
 import { runtimeProducts } from '../product/runtime';
 import type { Version } from './model';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
@@ -20,6 +21,7 @@ export function runtimeCatalog(): Catalog {
           'manifest' | 'masterPrompt'
         >,
     ),
+    (prefix) => readImageIndex((key) => runtimeProducts().assets.read(key), prefix),
   );
   return catalog;
 }

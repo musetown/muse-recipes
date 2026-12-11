@@ -185,6 +185,16 @@ export class Edge extends Construct {
           origin: mcpOrigin,
           responseHeadersPolicy: mcpHeaders,
         },
+        ...Object.fromEntries(
+          [
+            '/assets/templates/*/assets/screenshots/thumbs/*-640.webp',
+            '/assets/templates/*/assets/screenshots/thumbs/*-1080.webp',
+            '/assets/templates/*/assets/thumbs/cover-*.webp',
+          ].map((path) => [
+            path,
+            { ...cached, origin: assetsOrigin, responseHeadersPolicy: lockedHeaders },
+          ]),
+        ),
         '/assets/templates/*/assets/screenshots/thumbs/*-400.webp': {
           ...cached,
           origin: assetsOrigin,
@@ -248,6 +258,11 @@ export class Edge extends Construct {
         sid: 'CloudFrontReadPublishedAssets',
         actions: ['s3:GetObject'],
         resources: [
+          ...[
+            'assets/templates/*/assets/screenshots/thumbs/*-640.webp',
+            'assets/templates/*/assets/screenshots/thumbs/*-1080.webp',
+            'assets/templates/*/assets/thumbs/cover-*.webp',
+          ].map((path) => props.assetsBucket.arnForObjects(path)),
           props.assetsBucket.arnForObjects(
             `${PUBLISHED_ASSETS_PREFIX}/templates/*/assets/screenshots/thumbs/*-400.webp`,
           ),

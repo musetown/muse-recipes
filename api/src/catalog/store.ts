@@ -65,6 +65,14 @@ export class DynamoCatalogStore implements CatalogStore {
   metadata(slug: string) {
     return this.get<Metadata>(templateKey(slug), 'METADATA');
   }
+  /** Browse image lookup must not fetch the version's prompt payload. */
+  async imagePrefix(slug: string, version: string) {
+    const row = await this.get<Pick<Version, 'status' | 'assetPrefix'>>(
+      templateKey(slug),
+      versionKey(version),
+    );
+    return row?.status === 'published' ? row.assetPrefix : undefined;
+  }
   async version(slug: string, version: string) {
     const row = await this.get<Version & { payloadKey?: string }>(
       templateKey(slug),

@@ -52,6 +52,7 @@ export interface CatalogStore {
   shortSlug(id: string): Promise<string | undefined>;
   metadata(slug: string): Promise<Metadata | undefined>;
   version(slug: string, version: string): Promise<Version | undefined>;
+  imagePrefix?(slug: string, version: string): Promise<string | undefined>;
   profile(sub: string): Promise<Profile | undefined>;
   consume(
     key: string,

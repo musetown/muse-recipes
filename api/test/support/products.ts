@@ -1,3 +1,8 @@
+import { createHash } from 'node:crypto';
+import { resize } from '../../src/thumbnail/resize';
+import { generateBundleImages } from '../../src/thumbnail/bundle-images';
+import { readImageIndex } from '../../src/thumbnail/image-index';
+import { unpack } from '@muse-recipes/template-spec/archive';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -22,6 +27,13 @@ import type { Assets } from '../../src/product/assets';
 import { Catalog } from '../../src/catalog/service';
 import { DynamoCatalogStore } from '../../src/catalog/store';
 import type { Version } from '../../src/catalog/model';
+// Reuse identical pixel transforms across test fixtures; worker tests exercise real resizing.
+const resized = new Map<string, ReturnType<typeof resize>>();
+const cachedResize: typeof resize = (bytes, type, widths) => {
+  const key = createHash('sha256').update(bytes).update(JSON.stringify(widths)).digest('hex');
+  if (!resized.has(key)) resized.set(key, resize(bytes, type, widths));
+  return resized.get(key)!;
+};
 export const issuer = 'https://ohhana.ai';
 export const signingKey = 'test-only-signing-key-for-m5-not-a-secret';
 export const checks = Object.fromEntries(REVIEW_CHECKS.map((key) => [key, true]));
@@ -217,9 +229,20 @@ export async function world() {
       if (!bytes) throw new Error(`Missing object ${key}`);
       return Promise.resolve(bytes);
     },
-    write: (key, bytes) => {
+    write: async (key, bytes) => {
       objects.set(key, Buffer.from(bytes));
-      return Promise.resolve();
+      // Emulate the S3 bundle notification in the local storage fixture.
+      if (/\/bundle\.oh$/.test(key)) {
+        const prefix = key.slice(0, key.lastIndexOf('/') + 1);
+        await generateBundleImages(
+          unpack(Buffer.from(bytes)),
+          (path, image) => {
+            objects.set(`${prefix}${path}`, image);
+            return Promise.resolve();
+          },
+          cachedResize,
+        );
+      }
     },
     upload: (key) =>
       Promise.resolve({
@@ -272,6 +295,7 @@ export async function world() {
           masterPrompt: string;
         },
     ),
+    (prefix) => readImageIndex((key) => assets.read(key), prefix),
   );
   const guard = () =>
     createGuard({ issuer, signingKey: () => Promise.resolve(signingKey), now, current: auth });

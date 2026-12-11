@@ -89,11 +89,11 @@ export async function productRoute(
     if (path === '/api/feedback/resolve' && method === 'POST')
       return feedback.resolve(principal, input);
   }
-  /** The owner's private read of one of their own versions, with ticketed image links where delivery is set up. */
-  const inspectOwn = (slug: string, version: string) =>
+  /** The owner's image-index read, with session-bound links for private variants. */
+  const imagesOwn = (slug: string, version: string) =>
     deps.delivery
-      ? deps.delivery.inspect(principal, slug, version, false)
-      : service.inspect(principal, slug, version, false);
+      ? deps.delivery.images(principal, slug, version, false)
+      : service.images(principal, slug, version, false);
   if (path === '/api/reports' && method === 'GET') return service.reports(principal, admin);
   if (!admin && path === '/api/reports' && method === 'POST')
     return service.report(principal, input);
@@ -137,7 +137,7 @@ export async function productRoute(
         public_creator_id: creatorId(principal.sub),
         username: profile.username ?? null,
       },
-      ...(await withThumbnails(deps.catalog, await service.myTemplates(principal), inspectOwn)),
+      ...(await withThumbnails(deps.catalog, await service.myTemplates(principal), imagesOwn)),
     };
   }
   if (path === '/api/account/username' && method === 'POST')
@@ -152,7 +152,7 @@ export async function productRoute(
   if (path === '/api/uploads/complete' && method === 'POST')
     return service.upload(principal, input, input.template_id !== undefined);
   if (path === '/api/my/templates' && method === 'GET')
-    return withThumbnails(deps.catalog, await service.myTemplates(principal), inspectOwn);
+    return withThumbnails(deps.catalog, await service.myTemplates(principal), imagesOwn);
   if (path === '/api/my/templates/submit' && method === 'POST')
     return service.submit(principal, input);
   if (path === '/api/my/templates/delete' && method === 'POST')

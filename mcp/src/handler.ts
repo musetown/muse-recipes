@@ -378,8 +378,8 @@ export function createMcpHandler(deps: Deps) {
                       await deps.products.myTemplates(principal),
                       (slug, version) =>
                         deps.delivery
-                          ? deps.delivery.inspect(owner, slug, version, false)
-                          : products.inspect(owner, slug, version, false),
+                          ? deps.delivery.images(owner, slug, version, false)
+                          : products.images(owner, slug, version, false),
                     )
                   : tool === 'submit_template'
                     ? await deps.products.submit(principal, args)

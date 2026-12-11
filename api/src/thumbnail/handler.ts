@@ -1,42 +1,13 @@
 import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import type { Context, S3Event } from 'aws-lambda';
-import sharp from 'sharp';
 
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-export const MAX_PIXELS = 40_000_000;
+import { resize, InvalidImage, MAX_IMAGE_BYTES } from './resize';
+export { resize, MAX_IMAGE_BYTES, MAX_PIXELS } from './resize';
 import { thumbnailKeys } from './keys';
 export { thumbnailKeys } from './keys';
-class InvalidImage extends Error {}
-export async function resize(bytes: Buffer, contentType: string, widths: number[] = [400, 800]) {
-  if (!bytes.length || bytes.length > MAX_IMAGE_BYTES) throw new InvalidImage('size');
-  try {
-    const input = sharp(bytes, {
-      limitInputPixels: MAX_PIXELS,
-      failOn: 'warning',
-      animated: false,
-    });
-    const meta = await input.metadata();
-    if (
-      !['png', 'webp'].includes(meta.format ?? '') ||
-      contentType !== `image/${meta.format}` ||
-      (meta.pages ?? 1) !== 1
-    )
-      throw new InvalidImage('format');
-    return await Promise.all(
-      widths.map(async (width) => ({
-        width,
-        bytes: await input
-          .clone()
-          .rotate()
-          .resize({ width, withoutEnlargement: true })
-          .webp({ quality: 82 })
-          .toBuffer(),
-      })),
-    );
-  } catch {
-    throw new InvalidImage('decode');
-  }
-}
+import { unpack } from '@muse-recipes/template-spec/transport';
+import { generateBundleImages } from './bundle-images';
+import { IMAGE_INDEX, readImageIndex } from './image-index';
 export function createThumbnailHandler(
   client: S3Client,
   bucket: string,
@@ -50,6 +21,47 @@ export function createThumbnailHandler(
       try {
         key = decodeURIComponent(record.s3.object.key.replace(/\+/g, ' '));
       } catch {
+        continue;
+      }
+      const bundle =
+        /^(?:private|assets)\/templates\/[a-z0-9-]+\/\d+\.\d+\.\d+\/[a-f0-9]{32}\/bundle\.(?:oh|mrec)$/.test(
+          key,
+        );
+      if (bundle) {
+        const prefix = key.slice(0, key.lastIndexOf('/') + 1);
+        const read = async (path: string) => {
+          const obj = await client.send(new GetObjectCommand({ Bucket: bucket, Key: path }));
+          if (!obj.Body || (obj.ContentLength ?? Infinity) > 35 * 1024 * 1024)
+            throw new Error('Image source unavailable');
+          return Buffer.from(await obj.Body.transformToByteArray());
+        };
+        if (await readImageIndex(read, prefix)) continue; // Idempotent S3 retries and backfill.
+        let files;
+        try {
+          files = unpack(await read(key));
+        } catch {
+          log({ level: 'WARN', requestId: context.awsRequestId, result: 'bundle_rejected' });
+          continue;
+        }
+        await generateBundleImages(files, async (path, bytes, type) => {
+          await client.send(
+            new PutObjectCommand({
+              Bucket: bucket,
+              Key: `${prefix}${path}`,
+              Body: bytes,
+              ContentType: type,
+              CacheControl: key.startsWith('assets/')
+                ? 'public, max-age=86400, immutable'
+                : 'private, max-age=300',
+            }),
+          );
+        });
+        log({
+          level: 'INFO',
+          requestId: context.awsRequestId,
+          result: 'bundle_images_generated',
+          index: IMAGE_INDEX,
+        });
         continue;
       }
       const targets = thumbnailKeys(key);

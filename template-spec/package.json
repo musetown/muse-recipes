@@ -19,6 +19,7 @@
   "exports": {
     "./types": "./cli/src/types.ts",
     "./archive": "./cli/src/archive.ts",
+    "./transport": "./cli/src/transport.ts",
     "./validate": "./cli/src/validate.ts",
     "./generate": "./cli/src/generate.ts",
     "./fresh-build": "./cli/src/fresh-build.ts",

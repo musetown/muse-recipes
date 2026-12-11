@@ -26,6 +26,9 @@ export function discoveryView(recipe: Awaited<ReturnType<Catalog['get']>>) {
     license,
     brief,
     icon_url,
+    thumbnail_url,
+    cover_url,
+    image_status,
   } = recipe;
   return {
     id,
@@ -52,13 +55,26 @@ export function discoveryView(recipe: Awaited<ReturnType<Catalog['get']>>) {
     license,
     brief: brief ?? null,
     icon_url: icon_url ?? null,
+    thumbnail_url,
+    cover_url,
+    image_status,
     slots: recipe.slots.map(({ label, required, prompt_question }) => ({
       label,
       required,
       prompt_question,
     })),
     screenshots: recipe.screenshots.flatMap((shot) =>
-      shot.thumbnail_url ? [{ ...shot, url: shot.thumbnail_url }] : [],
+      shot.thumbnail_url
+        ? [
+            {
+              ...shot,
+              url:
+                ('web_url' in shot && typeof shot.web_url === 'string'
+                  ? shot.web_url
+                  : undefined) ?? shot.thumbnail_url,
+            },
+          ]
+        : [],
     ),
     verification: {
       checked_at: recipe.verification.checked_at,
