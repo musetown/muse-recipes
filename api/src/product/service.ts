@@ -555,10 +555,14 @@ export class Products {
       return fail(409, 'invalid_state', 'This template is no longer accepting submissions.');
     if (!row || row.status !== 'draft')
       return fail(409, 'invalid_state', 'Only a draft can be submitted.');
-    // Only the newest version goes to review: an older draft was replaced by what came after it.
-    const newer = (await this.store.query(m.PK))
-      .filter((v) => v.SK.startsWith('VERSION#'))
-      .map((v) => v.SK.slice('VERSION#'.length))
+    // Only the newest version goes to review, and one at a time: an older draft was
+    // replaced by what came after it, and a review in progress is answered first.
+    const others = (await this.store.query(m.PK)).filter(
+      (v) => v.SK.startsWith('VERSION#') && v.SK !== row.SK,
+    );
+    const numberOf = (v: { SK: string }) => v.SK.slice('VERSION#'.length);
+    const newer = others
+      .map(numberOf)
       .filter((other) => compareVersions(other, version) > 0)
       .sort(compareVersions)
       .at(-1);
@@ -567,6 +571,13 @@ export class Products {
         409,
         'superseded',
         `Version ${version} was replaced by version ${newer}. Only the newest version of a template can be submitted for review.`,
+      );
+    const waiting = others.find((v) => ['in_review', 'publishing'].includes(String(v.status)));
+    if (waiting)
+      return fail(
+        409,
+        'review_in_progress',
+        `Version ${numberOf(waiting)} of this template is already in review. Wait for Ohhana to finish reviewing it, then submit version ${version}.`,
       );
     if (m.rejectionCount >= 2)
       return fail(

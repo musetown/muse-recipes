@@ -1258,6 +1258,37 @@ describe('M5 private writes, review and account lifecycle', () => {
       Object.fromEntries(listed.templates[0]!.versions.map((v) => [v.version, v.status])),
     ).toEqual({ '1.1.0': 'draft', '1.1.1': 'in_review' });
   }, 15000);
+  it('reviews one version at a time: a newer draft waits until the version in review is decided', async () => {
+    const w = await world();
+    await submit(w);
+    // 1.1.0 is in review; a fix saved as 1.1.1 cannot join it in the queue.
+    await expect(revise(w)).rejects.toMatchObject({
+      status: 409,
+      code: 'review_in_progress',
+      message:
+        'Version 1.1.0 of this template is already in review. Wait for Ohhana to finish reviewing it, then submit version 1.1.1.',
+    });
+    const statuses = async (): Promise<Record<string, string>> =>
+      Object.fromEntries(
+        (await w.products.myTemplates(w.principal('creator'))).templates[0]!.versions.map(
+          (v): [string, string] => [String(v.version), String(v.status)],
+        ),
+      );
+    expect(await statuses()).toEqual({ '1.1.0': 'in_review', '1.1.1': 'draft' });
+    // Nor can the version in review be submitted a second time.
+    await expect(
+      w.products.submit(w.principal('creator'), { template_id: 'pocket-budget', version: '1.1.0' }),
+    ).rejects.toMatchObject({ code: 'invalid_state', message: 'Only a draft can be submitted.' });
+    // Once the review is decided, the newest version can go.
+    await w.products.review(w.principal('reviewer'), decision);
+    expect(
+      await w.products.submit(w.principal('creator'), {
+        template_id: 'pocket-budget',
+        version: '1.1.1',
+      }),
+    ).toMatchObject({ version: '1.1.1', status: 'in_review' });
+    expect(await statuses()).toEqual({ '1.1.0': 'published', '1.1.1': 'in_review' });
+  }, 15000);
   it('keeps the previous version public until an immutable, reviewed newer version is approved', async () => {
     const w = await world();
     await submit(w);
