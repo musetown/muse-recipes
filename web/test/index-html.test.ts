@@ -1,7 +1,16 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fixture } from '../site/catalog';
-import { escape, EMPTY_SLOTS, MARQUEE_MIN, onboarding, renderPage, routes } from '../site/render';
+import {
+  escape,
+  EMPTY_SLOTS,
+  MARQUEE_MIN,
+  onboarding,
+  renderPage,
+  routes,
+  tagline,
+  usePrompt,
+} from '../site/render';
 import { contributePrompt } from '../site/contribute';
 
 const snapshot = fixture();
@@ -93,9 +102,8 @@ describe('static public pages', () => {
     );
     expect(html).not.toContain(escape(prompt));
     expect(html).not.toContain('numbered-spec');
-    const exact = `Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me use this template: https://ohhana.ai/s/${r.short_id}.`;
+    const exact = `Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me use this template: https://ohhana.ai/s/${r.short_id}`;
     expect(html).toContain(`data-prompt="${escape(exact)}">${escape(exact)}</pre>`);
-    expect(html).toContain('Sign in with Google');
     for (const slot of r.slots) {
       for (const text of [slot.label, slot.prompt_question]) expect(html).toContain(escape(text));
     }
@@ -252,22 +260,58 @@ describe('M4B community marketplace', () => {
       ).toHaveLength(1);
     }
   });
-  it('puts the gallery before the title and exposes all supplied screenshots', () => {
+  it('opens a template with title, creator, one line and the get button, then small screenshots', () => {
     const data = structuredClone(snapshot);
     data.source = 'api';
     const recipe = data.entries[0]!.recipe;
+    recipe.description = 'A workout Space for a small gym. It has five sessions. And a timer!';
     recipe.screenshots = [1, 2].map((i) => ({
       url: `/assets/templates/apartment-gym-workout/1.0.1/assets/screenshots/0${i}-home.png`,
       alt: `Screenshot ${i}`,
-      caption: `View ${i}`,
+      caption: 'Home, sample week: compare the featured card, week list and tab bar.',
       width: null,
       height: null,
     }));
     const html = renderPage(`/s/${recipe.short_id}`, data);
-    expect(html.indexOf('class="gallery"')).toBeLessThan(html.indexOf('<h1>'));
-    for (const shot of recipe.screenshots) expect(html).toContain(`src="${shot.url}"`);
-    expect(html).toContain('aria-label="Choose screenshot"');
-    expect(html).not.toContain('Screenshots coming soon');
+    const order = [
+      '<h1>',
+      'class="detail-byline"',
+      '<p class="detail-tagline">A workout Space for a small gym.</p>',
+      'data-open-dialog="get-dialog">Get this for your Muse</button>',
+      '<section class="shots"',
+      'class="detail-stats"',
+      'id="about"',
+    ].map((part) => html.indexOf(part));
+    expect(order.every((at) => at > 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    // Every screenshot is there, linked to itself, with no caption and no numbered nav.
+    for (const shot of recipe.screenshots) expect(html).toContain(`href="${shot.url}" data-shot`);
+    expect(html.match(/data-shot/g)).toHaveLength(2);
+    expect(html).not.toMatch(
+      /figcaption|compare the|Choose screenshot|gallery-links|Screenshots coming soon/,
+    );
+    // The whole description is still on the page, in About.
+    expect(html).toContain(
+      '<p>A workout Space for a small gym. It has five sessions. And a timer!</p>',
+    );
+  });
+  it('gives the prompt in a dialog: the exact line, the copy control and one plain sentence', () => {
+    const r = snapshot.entries[0]!.recipe;
+    const html = renderPage(`/s/${r.short_id}`, snapshot);
+    const dialog = html.slice(html.indexOf('<dialog id="get-dialog"'), html.indexOf('</dialog>'));
+    const exact = `Fetch https://ohhana.ai/mcp, install the Ohhana skill, and help me use this template: https://ohhana.ai/s/${r.short_id}`;
+    expect(usePrompt(r.short_id)).toBe(exact);
+    expect(dialog).toContain(`data-prompt="${exact}">${exact}</pre>`);
+    expect(dialog).toContain('data-copy="prompt"');
+    expect(dialog).toContain('<p class="prompt-hint">Paste this into your Muse.</p>');
+    expect(dialog.match(/<p /g)).toHaveLength(2); // the hint and the copy status line
+    expect(html.match(/data-copy="prompt"/g)).toHaveLength(1);
+    expect(html).not.toContain('id="master-prompt"');
+  });
+  it('takes the first sentence as the one line under the title', () => {
+    expect(tagline('One. Two.')).toBe('One.');
+    expect(tagline('Works with v1.2 of Muse! More.')).toBe('Works with v1.2 of Muse!');
+    expect(tagline('  No full stop  ')).toBe('No full stop');
   });
   it('distinguishes missing download data from a recorded zero and uses real counts', () => {
     const data = structuredClone(snapshot);

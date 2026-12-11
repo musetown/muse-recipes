@@ -13,7 +13,7 @@ import {
   type Detail,
   type Template,
 } from '../src/submissions';
-import { renderPage } from '../site/render';
+import { escape, renderPage } from '../site/render';
 import { fixture } from '../site/catalog';
 
 const shareUrl = 'https://ohhana.ai/s/N5_XMpYDRX6vG2ueFgBf7A';
@@ -635,12 +635,14 @@ describe('account navigation and template page copy', () => {
     for (const path of [`/s/${r.short_id}`, '/create', '/account'])
       expect(renderPage(path, snapshot)).not.toMatch(/remix/i);
   });
-  it('shows authored notes on the template page and nothing extra without them', () => {
+  it('shows the description and authored notes in About, and only the description without notes', () => {
     const data = structuredClone(snapshot);
     const r = data.entries[0]!.recipe;
     const path = `/s/${r.short_id}`;
     r.brief = null;
-    expect(renderPage(path, data)).not.toContain('id="about"');
+    expect(renderPage(path, data)).toContain(
+      `<section id="about" class="detail-section about"><h2>About this template</h2><p>${escape(r.description)}</p></section>`,
+    );
     r.brief = {
       what_it_does: 'Plans a week of <training>.',
       caveats: ['Built around one gym.'],
