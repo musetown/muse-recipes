@@ -246,7 +246,7 @@ describe('M4B community marketplace', () => {
       expect(html).toContain(`/s/${snapshot.entries[0]!.recipe.short_id}`);
     }
     expect(home).toContain(
-      '<h1>Find Space templates for Muse <span class="h1-line">Built by the community.</span></h1>',
+      '<h1>Find templates for your Muse <span class="h1-line">Built by the community.</span></h1>',
     );
     expect(home).toContain('href="/browse">Browse all templates');
     expect(home).toContain(
@@ -508,7 +508,7 @@ describe('creation and honest discovery', () => {
       /class="recipe-card"|data-marquee|Browse all templates|Apartment Gym|\d+ downloads/,
     );
     expect(html).toContain(
-      '<h1>Find Space templates for Muse <span class="h1-line">Built by the community.</span></h1>',
+      '<h1>Find templates for your Muse <span class="h1-line">Built by the community.</span></h1>',
     );
     expect(html).toContain(
       '<a class="button secondary" href="/create">Get started <span aria-hidden="true">→</span></a>',
