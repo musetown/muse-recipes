@@ -87,9 +87,17 @@ describe('Google auth infrastructure', () => {
       const isAuth = f === fn;
       const isPurge = String(f.Properties.FunctionName).endsWith('account-purge');
       const isThumbnail = String(f.Properties.FunctionName).endsWith('thumbnails');
+      const isModeration = String(f.Properties.FunctionName).endsWith('prod-moderation');
       const secret = statements.find((s) => s.Action === 'ssm:GetParameter');
+      // Only the moderation worker may read the Anthropic key, and nothing else.
+      expect(JSON.stringify(statements).includes('anthropic-api-key')).toBe(isModeration);
       if (isPurge || isThumbnail) expect(secret).toBeUndefined();
-      else {
+      else if (isModeration) {
+        expect(JSON.stringify(secret?.Resource)).toContain('/ohhana/prod/anthropic-api-key');
+        expect(JSON.stringify(secret?.Resource)).toContain(':ssm:us-west-1:');
+        expect(JSON.stringify(secret?.Resource)).not.toContain('/muse-recipes/');
+        expect(JSON.stringify(statements)).not.toMatch(/s3:PutObject|dynamodb:DeleteItem/);
+      } else {
         expect(JSON.stringify(secret?.Resource)).toContain(PARAMETERS.signingKey);
         expect(JSON.stringify(secret?.Resource).includes(PARAMETERS.googleClientSecret)).toBe(
           isAuth,
@@ -126,6 +134,11 @@ describe('Google auth infrastructure', () => {
       }
     }
     main.hasResourceProperties('AWS::Events::Rule', { ScheduleExpression: 'rate(1 hour)' });
+    main.hasResourceProperties('AWS::Events::Rule', { ScheduleExpression: 'rate(1 minute)' });
+    main.hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'muse-recipes-prod-moderation',
+      Timeout: 300,
+    });
     main.hasResourceProperties('AWS::Lambda::Function', {
       FunctionName: 'muse-recipes-prod-account-purge',
       Timeout: 300,

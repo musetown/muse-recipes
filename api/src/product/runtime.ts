@@ -19,9 +19,28 @@ export function runtimeProducts() {
       ),
       new S3Assets(new S3Client({}), process.env.ASSETS_BUCKET),
       () => new Date(),
-      sonnetModerator(),
     );
   }
   return products;
+}
+/** The moderation worker alone holds the Anthropic key and calls Sonnet. */
+let moderator: Products | undefined;
+export function runtimeModerator() {
+  if (!moderator) {
+    if (!process.env.TABLE_NAME || !process.env.ASSETS_BUCKET)
+      throw new Error('Product storage configuration missing');
+    moderator = new Products(
+      new ProductStore(
+        DynamoDBDocumentClient.from(new DynamoDBClient({}), {
+          marshallOptions: { removeUndefinedValues: true },
+        }),
+        process.env.TABLE_NAME,
+      ),
+      new S3Assets(new S3Client({}), process.env.ASSETS_BUCKET),
+      () => new Date(),
+      sonnetModerator(),
+    );
+  }
+  return moderator;
 }
 export const handler = () => runtimeProducts().purgeDue();
