@@ -28,6 +28,7 @@ describe('embedded skill examples', () => {
   it('documents calls for each creator and installer lifecycle boundary', () => {
     expect(new Set(calls.map((call) => call.name))).toEqual(
       new Set([
+        'check_skill_updates',
         'whoami',
         'build_template',
         'fresh_build_check',
@@ -187,6 +188,119 @@ describe('embedded skill examples', () => {
       expect(section, rule).toContain(rule);
     for (const moment of ['sent for review', 'approved', 'new version', 'rolled back', 'pinned'])
       expect(section, moment).toContain(moment);
+  });
+
+  it('requests every scope at first sign-in and recovers from a narrow connection', () => {
+    const start = skill.indexOf('## Account and username\n');
+    const account = skill.slice(start, skill.indexOf('\n## ', start + 4));
+    expect(account).toContain(
+      '```text\nrecipes:read recipes:install recipes:create recipes:rate\n```',
+    );
+    for (const rule of [
+      'request all four scopes in that one sign-in',
+      'Never request a shorter list',
+      'before any template work or pictures',
+      '`scopes` does not contain `recipes:create`',
+      'HTTP 403 `insufficient_scope`',
+      'Settings → Connectors',
+      'Retry the step that failed, once.',
+      'Never keep sending sign-in or reconnect links',
+      'new connection under a different name',
+      '`ohhana-creator`',
+    ])
+      expect(account, rule).toContain(rule);
+    // What the owner is told never names a scope.
+    const said = account.match(/"[^"\n]{20,}"/g) ?? [];
+    expect(said.length).toBeGreaterThan(2);
+    expect(said.join('\n')).not.toMatch(/scope|recipes:|insufficient|403/i);
+    // The first-time flow checks before the work starts.
+    const flow = skill.slice(skill.indexOf('### First-time creator flow'));
+    expect(flow.indexOf('check that this connection is allowed to publish')).toBeLessThan(
+      flow.indexOf('5. **Make the template'),
+    );
+  });
+
+  it('checks for a skill update, then sign-in, then does the task, at every prompt', () => {
+    const start = skill.indexOf('### Every time an Ohhana prompt runs\n');
+    expect(start).toBeGreaterThan(-1);
+    const section = skill.slice(start, skill.indexOf('\n### ', start + 4));
+    const order = [
+      '1. **Update check first.**',
+      '2. **Then sign-in.**',
+      '3. **Then do what the owner asked.**',
+    ];
+    const at = order.map((step) => section.indexOf(step));
+    expect(at.every((index) => index > -1)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    for (const rule of [
+      'do not install it from scratch',
+      'never ask them to sign in again',
+      'without asking the owner to repeat it',
+      'This check at every prompt is the guarantee',
+    ])
+      expect(section, rule).toContain(rule);
+    const call = calls.find((entry) => entry.name === 'check_skill_updates');
+    expect(call?.arguments).toEqual({ version: /^ {2}version: (\S+)$/m.exec(skill)?.[1] });
+  });
+
+  it('watches a submitted version and speaks once, on the outcome', () => {
+    const start = skill.indexOf('**Watch the review and tell the owner the outcome.**');
+    expect(start).toBeGreaterThan(skill.indexOf('### 12. Package, upload and submit'));
+    const watch = skill.slice(start, skill.indexOf('Then report the exact version', start));
+    for (const rule of [
+      'Set a check every 10 minutes',
+      'for a first template and for a new version alike',
+      "I'll check every 10 minutes and tell you as soon as it's approved.",
+      'Say this only when the scheduled check really exists.',
+      'Silence until there is an outcome.',
+      'no "still in review" messages',
+      'One message on the outcome, then stop the watch',
+      '**Approved**',
+      '**Needs changes**',
+      '**Rejected or taken down**',
+      'Stop after the outcome message.',
+      'Cap: 7 days.',
+      'never stack a second',
+    ])
+      expect(watch, rule).toContain(rule);
+    // Approval is read from the server, never assumed: the link only when one is returned.
+    expect(watch).toContain('`share_url` is not `null`');
+  });
+
+  it('reads the review state from feedback first and lists the common review findings', () => {
+    const start = skill.indexOf('**Reading the review state: feedback first.**');
+    expect(start).toBeGreaterThan(-1);
+    const table = skill.slice(start, skill.indexOf('**In review comes first.**', start));
+    for (const rule of [
+      'Never work out where a version stands from `status`, `visibility` or `submitted_at` alone.',
+      'all the way through review',
+      "read the template's `feedback[]` **first**",
+      '`decision` is `request_changes`',
+      '| **Needs revision** |',
+      'Never tell the owner "in review" twice in a row',
+    ])
+      expect(table, rule).toContain(rule);
+    // Needs revision and rejection are decided before "in review" can be.
+    expect(table.indexOf('| **Needs revision** |')).toBeLessThan(table.indexOf('| In review |'));
+    expect(table.indexOf('| Rejected |')).toBeLessThan(table.indexOf('| In review |'));
+    const watch = skill.slice(
+      skill.indexOf('**Watch the review and tell the owner the outcome.**'),
+    );
+    expect(watch).toContain('**`feedback[]` first, every run**');
+    expect(watch).toContain('"Check again" by hand is the same read.');
+    const checklist = skill.slice(
+      skill.indexOf('**What reviewers send back most.**'),
+      skill.indexOf('### 12. Package, upload and submit'),
+    );
+    for (const item of [
+      'Footer and disclaimers are part of the template.',
+      'One picture per screen.',
+      'The made-up data is obviously made up.',
+      "Each question's default matches what the Space does.",
+      "The brief's caveats say what data it reads and where it is kept.",
+      'Optional parts are labelled.',
+    ])
+      expect(checklist, item).toContain(`- [ ] **${item}**`);
   });
 
   it('deletes a template only on an explicit request and a clear yes', () => {

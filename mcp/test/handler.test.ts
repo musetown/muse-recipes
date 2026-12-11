@@ -3,6 +3,8 @@ import type {
   LambdaFunctionURLEvent,
   APIGatewayProxyStructuredResultV2,
 } from 'aws-lambda';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { createGuard } from '@muse-recipes/auth/guard';
 import { signJwt, JWT_TYPES } from '../../auth/src/lib/jwt';
@@ -189,6 +191,7 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
     expect(body(who).result.structuredContent).toEqual({
       id: 'test-user',
       public_creator_id: 'creator_f85ac825d102b9f2d546aa1679ea991a',
+      scopes: ['recipes:read', 'recipes:install'],
       username: null,
       profile_url: null,
       display_name: 'Test Person',
@@ -324,6 +327,9 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
       expect(response.body).toContain('Ohhana MCP server');
       expect(response.body).toContain('community catalogue of templates for Muse Spaces');
       expect(response.body).toContain(
+        'request all four in one sign-in, whatever the owner came to do: recipes:read recipes:install recipes:create recipes:rate.',
+      );
+      expect(response.body).toContain(
         'MCP connector: https://ohhana.ai/mcp (Model Context Protocol over HTTP POST',
       );
       expect(response.body).toContain('Ohhana skill: https://ohhana.ai/skill (');
@@ -418,6 +424,72 @@ describe('MCP Streamable HTTP against mocked DynamoDB', () => {
   });
 });
 
+describe('skill update when an Ohhana prompt is run again', () => {
+  // A Muse that installed an older skill reruns "Fetch https://ohhana.ai/mcp,
+  // install the Ohhana skill, and ...". It follows the skill's own steps
+  // against this server, with no sign-in, and must end up on the latest.
+  const sha = (text: string) => createHash('sha256').update(text).digest('hex');
+  const released = (version: string) =>
+    readFileSync(
+      new URL(`../../template-spec/skill/releases/${version}/SKILL.md`, import.meta.url),
+      'utf8',
+    );
+  const tool = async (
+    f: Awaited<ReturnType<typeof setup>>,
+    name: string,
+    args: Record<string, unknown>,
+  ) =>
+    body(await f.handler(request('tools/call', { name, arguments: args }), context)).result
+      .structuredContent as Record<string, unknown>;
+  const rerunPrompt = async (f: Awaited<ReturnType<typeof setup>>, installed: string) => {
+    const versionOf = (text: string) => /^ {2}version: (\S+)$/m.exec(text)![1]!;
+    // 1. The prompt fetches /mcp: the note names the current version.
+    const get = request('ping');
+    get.requestContext.http.method = 'GET';
+    delete get.body;
+    delete get.headers['content-type'];
+    delete get.headers['mcp-protocol-version'];
+    delete get.headers.accept;
+    const note = (await f.handler(get, context)).body!;
+    const advertised = /Current skill version: (\S+) \(SHA-256 ([0-9a-f]{64})\)/.exec(note)!;
+    // 2. Update check with the installed version.
+    const check = await tool(f, 'check_skill_updates', { version: versionOf(installed) });
+    if (!check.update_available) return { skill: installed, updated: false, note: advertised };
+    // 3. Fetch, validate exactly as "Keep this skill current" says, replace.
+    const next = await tool(f, 'get_skill', { version: check.version });
+    const content = next.content as string;
+    expect(sha(content)).toBe(check.sha256);
+    expect(sha(content)).toBe(advertised[2]);
+    expect(next.name).toBe('ohhana-templates');
+    expect(versionOf(content)).toBe(check.version);
+    for (const heading of ['## Keep this skill current', '## Creator mode', '## Installer mode'])
+      expect(content).toContain(heading);
+    return { skill: content, updated: true, note: advertised };
+  };
+  it('moves an older installed skill to the latest, checksum-verified, without sign-in', async () => {
+    const f = await setup();
+    const latest = (await tool(f, 'get_skill', {})).version as string;
+    for (const old of ['2.0.12', '2.0.18']) {
+      const first = await rerunPrompt(f, released(old));
+      expect(first.updated).toBe(true);
+      expect(first.note[1]).toBe(latest);
+      expect(first.skill).toBe(released(latest));
+      expect(first.skill).toContain('### Every time an Ohhana prompt runs');
+      // Running the prompt again changes nothing: no reinstall, no second update.
+      const second = await rerunPrompt(f, first.skill);
+      expect(second.updated).toBe(false);
+      expect(second.skill).toBe(first.skill);
+    }
+    expect(f.guard).not.toHaveBeenCalled();
+  });
+  it('keeps the installed skill when the fetched bytes do not match the checksum', async () => {
+    const f = await setup();
+    const check = await tool(f, 'check_skill_updates', { version: '2.0.18' });
+    const next = await tool(f, 'get_skill', { version: check.version });
+    expect(sha(`${next.content as string} `)).not.toBe(check.sha256);
+  });
+});
+
 describe('public skill and template updates over MCP', () => {
   it('serves the skill tool and resource without authentication', async () => {
     const f = await setup();
@@ -428,7 +500,7 @@ describe('public skill and template updates over MCP', () => {
     expect(skill.statusCode).toBe(200);
     expect(body(skill).result.structuredContent).toMatchObject({
       name: 'ohhana-templates',
-      version: '2.0.18',
+      version: '2.0.19',
     });
     const resource = await f.handler(request('resources/read', { uri: 'ohhana://skill' }), context);
     expect(resource.statusCode).toBe(200);

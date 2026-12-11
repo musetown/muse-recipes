@@ -60,7 +60,7 @@ export const TOOLS = [
   {
     name: 'whoami',
     description:
-      'Read your signed-in profile and nullable username. Requires recipes:read. Claim a username before uploading.',
+      'Read your signed-in profile, nullable username and the scopes this connection holds (scopes). Requires recipes:read. Creating needs recipes:create in scopes; check it before template work. Claim a username before uploading.',
     inputSchema: object({}),
     annotations,
   },
