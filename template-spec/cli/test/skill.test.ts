@@ -102,6 +102,28 @@ describe('embedded skill examples', () => {
     expect(skill).not.toContain('Never a score.');
   });
 
+  it('keeps the creator posted on progress with no long silences', () => {
+    const start = skill.indexOf('**Progress: keep the owner in the picture.**');
+    expect(start).toBeGreaterThan(-1);
+    const progress = skill.slice(start, skill.indexOf('**Similarity.**', start));
+    for (const rule of [
+      'At the very start, the plan in one breath',
+      'Step 3 of 6',
+      'what just finished',
+      'what is happening now',
+      'what comes next',
+      'Nothing needed from you right now',
+      'Waiting on you',
+      'No long silent stretches.',
+      'about two minutes',
+      'No made-up exact percentages.',
+    ])
+      expect(progress, rule).toContain(rule);
+    expect(progress).not.toMatch(
+      /checksum|manifest|schema|slot|validator|lint|CLI|bundle|\.oh|fidelity|MCP|_template/i,
+    );
+  });
+
   it('deletes a template only on an explicit request and a clear yes', () => {
     const start = skill.indexOf('### 14. Deleting a template\n');
     expect(start).toBeGreaterThan(-1);

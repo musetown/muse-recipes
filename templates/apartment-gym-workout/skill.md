@@ -2,7 +2,7 @@
 name: ohhana-templates
 description: Turn a fine-tuned Muse Space into an Ohhana template that another Muse can rebuild faithfully for a different owner, or install, customise and keep an Ohhana template up to date. Use for "share/publish my Space as a template", "use/install this template", a pasted Ohhana prompt, or an update check.
 metadata:
-  version: 2.0.14
+  version: 2.0.15
 ---
 
 # Ohhana templates
@@ -54,11 +54,11 @@ A creator who already has a template arrives from their page on ohhana.ai with o
 
 A template's file names and ids (`template:<slug>`, `<slug>-<version>.oh`, `template.md`, `muse_account_id`) are exact: write them as shown.
 
-Skill version 2.0.14. Template format 1.0. A copy is embedded in every `.oh` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
+Skill version 2.0.15. Template format 1.0. A copy is embedded in every `.oh` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
 
 ### First-time creator flow
 
-The steps below go in this order, because each one depends on the one before it: for example, the account comes before the work, so the upload cannot fail at the end. Each step names the section with the detail. This is a guided conversation, not a silent run: tell the owner in one line where you are as you go, ask them every choice that is theirs with your suggestion, keep the needs-your-decision list and the similarity number in view (see *Guide the creator* and *Talk to the owner in plain words*).
+The steps below go in this order, because each one depends on the one before it: for example, the account comes before the work, so the upload cannot fail at the end. Each step names the section with the detail. This is a guided conversation, not a silent run. Give frequent progress updates (step x of 6, what just finished, what is happening now, what is next, and whether you are waiting on the owner), ask them every choice that is theirs with your suggestion, and keep the needs-your-decision list and the similarity number in view (see *Guide the creator* and *Talk to the owner in plain words*).
 
 1. **Connect Ohhana.** If the Ohhana MCP connection is not set up, add the MCP server `https://ohhana.ai/mcp`. No sign-in is needed for this.
 2. **Install this skill, checked.** The owner's prompt asks you to install it. Read `https://ohhana.ai/skill/version.json` (or call `get_skill` on the connection). Check that the SHA-256 of the exact skill bytes equals its `sha256` and that `metadata.version` equals its `version`, then save it as your Ohhana skill. If the check fails, fetch once more; if it still fails, stop and tell the owner. Later updates follow *Keep this skill current*.
@@ -165,17 +165,18 @@ Say this instead:
 | The visual-fidelity gate | "Checking the pictures look exactly like your Space." |
 | Building and validating | "Checking the template is complete and has nothing personal in it." |
 | Making the icon | "Making a small icon for your template. Here it is: do you like it?" |
-| The fresh-build check, while it runs | "Now I'm testing that a fresh Muse can rebuild your Space from the template. This takes a few minutes; you don't need to do anything." |
+| The fresh-build check, while it runs | "Step 5 of 6: now I'm testing that a fresh Muse can rebuild your Space from the template. This takes a few minutes; nothing needed from you. I'll tell you as each of the two tests finishes." |
 | The fresh-build check, result | "It rebuilt your Space correctly. Similarity: 96 out of 100, measured by rebuilding it." or "Two things came out different: … Similarity is 82 for now. I'm fixing the template and testing again." |
 | A decision that is the owner's | "One thing I need you to decide: … I suggest …, because …" |
-| Where things stand | "Step 3 of 6: pictures and icon. Similarity so far: about 90." |
+| Where things stand | "Step 3 of 6, about halfway. Done: everything is decided. Now: taking the pictures. Next: I'll show them to you. Nothing needed from you right now." |
+| Waiting on the owner | "Waiting on you: two things to decide before I can take the pictures." |
 | Saving the draft | "Saved privately. Only you can see it, and it has not been sent." |
 | Submitting | "Sent to Ohhana for review." |
 | Deleting, before | "Deleting it cannot be undone and takes it offline for everyone. Do you want me to delete it?" |
 
 How to speak:
 
-- One or two short lines per step. No lists of internal steps, no file names, no counts of errors. The one list the owner sees is the needs-your-decision list.
+- Short lines, often: a progress update at every step and never a long silence (*Guide the creator*, *Progress*). No lists of internal steps, no file names, no counts of errors. The one list the owner sees is the needs-your-decision list.
 - When a check finds something, say what is wrong in terms of their Space and what you will do: "The settings screen is not in any picture yet, so I'll take one", never "L06 failed" or "3 schema errors". Fix what you can without asking; ask for every decision that is theirs (*Guide the creator*).
 - For the rebuild test say how it went in words, with the similarity number and what would raise it: "It rebuilt your Space correctly. Similarity: 96 out of 100" or "Two things came out different: the rest timer and the accent colour. Similarity is 82 for now. I'm fixing the template and testing again." Never the parts behind the number, a grade or a check name.
 - Ask for confirmation in plain questions: "Is there anything personal in these pictures?", "Do they look like your Space?", "Shall I send it for review?"
@@ -222,7 +223,23 @@ Yours, never asked: how the template is written down, file names and order, word
 >
 > Or say "use your suggestions" and I'll go with all three.
 
-**Progress.** Say where things stand in one short line as you move on, using these six stages and no others: 1 Looking at your Space, 2 Deciding together, 3 Pictures and icon, 4 Checking it, 5 Testing a fresh rebuild, 6 Sending for review. For example: "Step 3 of 6: pictures and icon."
+**Progress: keep the owner in the picture.** Making a template takes a while, and a quiet Muse looks like a stuck one. Give short, frequent updates in plain words, so the owner always knows where things are and whether anything is needed from them. Use these six stages and no others: 1 Looking at your Space, 2 Deciding together, 3 Pictures and icon, 4 Checking it, 5 Testing a fresh rebuild, 6 Sending for review.
+
+- **At the very start, the plan in one breath:** the six stages by name, roughly how long it takes, and when you will need them. "There are six steps: I look at your Space, we decide a few things together, I make pictures and an icon, I check it, I test that a fresh Muse can rebuild it, and we send it for review. About 20 to 30 minutes. I'll need you for a few questions in step 2 and to look at the pictures in step 3."
+- **Every update says, in two or three short lines:**
+  1. **where**: "Step 3 of 6: pictures and icon" and a rough share of the whole ("about halfway");
+  2. **what just finished**, as a result the owner can picture ("Done: I've noted all four screens and your colours");
+  3. **what is happening now** ("Now: taking pictures of a copy with made-up data");
+  4. **what comes next** ("Next: I'll show you the pictures");
+  5. **who is on**: either "Nothing needed from you right now" or "Waiting on you: …". Always one of the two, never left unsaid.
+- **When to give one:** when a stage starts; when a stage or a visible piece of work finishes; before anything that takes more than a minute, with how long ("this takes about five minutes"); on each round of a longer job ("Test 1 of 2 done, second one running", "Fixing the timer, then testing again: round 2 of 3"); when you start waiting on the owner; and when you pick up again after their answer.
+- **No long silent stretches.** Never work for more than about two minutes without a line to the owner. If nothing has finished, say what you are in the middle of and that it is going fine. If your tools only let you speak between pieces of work, break the work into smaller pieces so you can.
+- **Waiting versus working is always clear.** When you need the owner, say so first and plainly, with the needs-your-decision list. Say what you are carrying on with meanwhile, or that you are paused until they answer. Never leave the owner wondering whether you are waiting for them.
+- **Rough progress, honestly.** Give the step number and a plain share ("about a third of the way", "nearly done"). No made-up exact percentages. If something takes longer than you said, or a step has to be repeated, say so and why in plain words ("The test found two differences, so this step is taking a second round").
+- **When something goes wrong**, say it at once: what happened, what you are doing about it, and whether the owner needs to do anything.
+- **Close each stage** with one line and the similarity number when it has moved: "Step 2 of 6 done: everything is decided. Similarity so far: about 90. Next: pictures and icon. Nothing needed from you for a few minutes."
+
+Keep each update short: the point is that the owner is never left guessing. Updates never carry internals (see *Talk to the owner in plain words*) and never replace a question that is the owner's.
 
 **Similarity.** Give the owner one number they can follow: how close a Space that someone else's Muse builds from this template will be to theirs. Explain it once, simply: "Similarity is how close a copy built from your template comes to your Space. 100 would be the same in everything except their own data."
 
@@ -1087,7 +1104,7 @@ Finish helping the owner first. Then ask in one short line, for example: "That s
 Sending needs the owner's free sign-in (*Account and username*), no username:
 
 ```json
-{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.14"}}}
+{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.15"}}}
 ```
 
 Use `"type":"feedback"` for suggestions and confusion rather than errors. `message` is 10 to 2,000 characters. `context` is optional; its fields are `flow` (`install`, `create`, `publish`, `update`, `account`, `browse` or `other`), `tool`, `error`, `skill_version`, `template_slug` and `page`. Tell the owner in one line that it was sent.

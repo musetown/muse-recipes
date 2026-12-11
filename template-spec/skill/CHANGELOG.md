@@ -2,6 +2,15 @@
 
 Newest first. The first bullet of each entry is the one line shown to owners when their skill updates.
 
+## 2.0.15 — 2026-12-10
+
+- Your Muse keeps you posted while it makes a template: which step it is on, what just finished, what it is doing now, what comes next, and whether it is waiting on you. No long silences.
+- *Guide the creator*, **Progress**, is now a full rule set. At the start Muse gives the plan: the six steps, roughly how long, and when the owner is needed.
+- Every update says where (step x of 6 and a rough share of the whole), what just finished, what is happening now, what comes next, and either "Nothing needed from you right now" or "Waiting on you: …".
+- Updates come when a step starts or finishes, before anything longer than a minute, on each round of the rebuild test and its fixes, and when Muse starts or stops waiting. Never more than about two minutes of work without a line.
+- Rough progress is honest: no made-up exact percentages, and delays or repeated steps are said with the reason. Problems are reported at once.
+- Still plain words only, and updates never replace a question that is the owner's.
+
 ## 2.0.14 — 2026-12-10
 
 - Your Muse can delete one of your templates when you ask. It first tells you plainly that this is permanent and takes the template offline for everyone, and only deletes after a clear yes.

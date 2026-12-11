@@ -1,6 +1,13 @@
 {
-  "latest": "2.0.14",
+  "latest": "2.0.15",
   "releases": [
+    {
+      "version": "2.0.15",
+      "sha256": "93317c3d4196ccc1520083b8842ae5772fb5a07726e0d8b9a42e1fcfd60526f1",
+      "released_at": "2026-12-10",
+      "supports_formats": ["1.0.0"],
+      "summary": "Your Muse keeps you posted while it makes a template: which step it is on, what just finished, what it is doing now, what comes next, and whether it is waiting on you. No long silences."
+    },
     {
       "version": "2.0.14",
       "sha256": "41931b93ec0dad34271971a4360425a4b533bcadf6ff7db2413b0382c9421fda",
