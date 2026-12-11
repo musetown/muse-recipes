@@ -1,6 +1,13 @@
 {
-  "latest": "2.0.17",
+  "latest": "2.0.18",
   "releases": [
+    {
+      "version": "2.0.18",
+      "sha256": "68f2dc5d011a827a8ec9fecc1f68f2235a300344f70d66ed4890c7e6a764e32e",
+      "released_at": "2026-12-10",
+      "supports_formats": ["1.0.0"],
+      "summary": "Your Space now remembers which Ohhana template it belongs to and which version it is on, so setting Ohhana up again never makes a duplicate."
+    },
     {
       "version": "2.0.17",
       "sha256": "b5b7d227d1553e0b908882d3f7c98775da82f8a0fe2f8aab31b0fe0535ad4071",
