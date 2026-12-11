@@ -122,6 +122,9 @@ describe('Edge', () => {
       expect(config.CacheBehaviors.map((b) => b.PathPattern)).toEqual([
         '/mcp',
         '/delivery/*',
+        '/assets/templates/*/assets/screenshots/thumbs/*-640.webp',
+        '/assets/templates/*/assets/screenshots/thumbs/*-1080.webp',
+        '/assets/templates/*/assets/thumbs/cover-*.webp',
         '/assets/templates/*/assets/screenshots/thumbs/*-400.webp',
         '/assets/templates/*/assets/thumbs/icon-256.webp',
         '/api/*',
@@ -267,6 +270,9 @@ describe('Edge', () => {
       for (const pattern of [
         '/api/*',
         '/.well-known/oauth-*',
+        '/assets/templates/*/assets/screenshots/thumbs/*-640.webp',
+        '/assets/templates/*/assets/screenshots/thumbs/*-1080.webp',
+        '/assets/templates/*/assets/thumbs/cover-*.webp',
         '/assets/templates/*/assets/screenshots/thumbs/*-400.webp',
         '/assets/templates/*/assets/thumbs/icon-256.webp',
       ]) {

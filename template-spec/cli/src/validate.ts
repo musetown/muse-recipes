@@ -1,3 +1,4 @@
+import { MAX_BUNDLE_BYTES } from './transport';
 /**
  * `ohhana validate` (DESIGN.md §1.9): schema, lint L01–L15, integrity,
  * generation check, privacy scan, prompt-injection scan.
@@ -66,7 +67,7 @@ export const SKILL_PATH = new URL(
 const KB = 1024;
 const MB = 1024 * KB;
 export const LIMITS = {
-  bundle: 25 * MB,
+  bundle: MAX_BUNDLE_BYTES,
   manifest: 500 * KB,
   recipe: 500 * KB,
   prompt: 200 * KB,

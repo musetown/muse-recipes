@@ -1,3 +1,4 @@
+import { readImageIndex, revisionPrefix, variant } from '../thumbnail/image-index';
 import { pendingReview, type Moderator } from './moderation';
 import { usernameOf, requireUsername } from './usernames';
 import { expireInstallState } from './install-state';
@@ -727,6 +728,68 @@ export class Products {
     }
     return { items, checklist: REVIEW_CHECKS, rating_flags: ratingFlags };
   }
+  /** Image-only account read: no archive decoding, image writes, prompts or originals. */
+  async images(
+    p: Principal,
+    slug: string,
+    version: string,
+    reviewer = false,
+    delivery?: (file: string) => Promise<string>,
+    privateOnly = false,
+  ) {
+    await this.active(p.sub);
+    const m = await this.store.get<Template>(`TEMPLATE#${slug}`, 'METADATA');
+    const row = await this.store.get<VersionRow>(`TEMPLATE#${slug}`, `VERSION#${version}`);
+    if (reviewer) requireRole(p, 'reviewer');
+    if (
+      !m ||
+      !row ||
+      (reviewer && ['removed', 'deprecated'].includes(m.status)) ||
+      (reviewer ? !awaitingListing(m, row) && !awaitingApproval(row) : m.ownerSub !== p.sub)
+    )
+      return fail(404, 'not_found', 'Template version not found.');
+    if (reviewer) await this.active(m.ownerSub);
+    const published = !privateOnly && isLive(m) && row.status === 'published';
+    const prefix = published ? `${row.assetPrefix}/` : revisionPrefix(row.bundleKey);
+    const index = await readImageIndex((key) => this.assets.read(key), prefix);
+    const link = (file: string) =>
+      published
+        ? Promise.resolve(`/${prefix}${file}`)
+        : delivery
+          ? delivery(file)
+          : this.assets.download(`${prefix}${file}`);
+    const images = await Promise.all(
+      (index?.images ?? []).map(async (image) => {
+        const variants = await Promise.all(
+          image.variants.map(async (v) => ({ ...v, url: await link(v.path) })),
+        );
+        const small = variant(image, 400),
+          card = variant(image, 640),
+          web = variant(image, 1080);
+        const bySize = (size?: number) => variants.find((v) => v.size === size);
+        const shown = bySize(web?.size) ?? variants[0];
+        return {
+          kind: image.kind,
+          alt: image.alt,
+          caption: image.caption,
+          url: shown?.url ?? '',
+          width: shown?.width ?? null,
+          height: shown?.height ?? null,
+          thumbnail_url: bySize(small?.size)?.url ?? null,
+          card_url: bySize(card?.size)?.url ?? null,
+          web_url: shown?.url ?? null,
+          variants,
+        };
+      }),
+    );
+    return {
+      tagline: index?.tagline ?? null,
+      image_status: index ? (index.rejected ? 'partial' : 'ready') : 'pending',
+      cover: images.find((i) => i.kind === 'cover') ?? null,
+      icon: images.find((i) => i.kind === 'icon') ?? null,
+      screenshots: images.filter((i) => i.kind === 'screenshot'),
+    };
+  }
   async inspect(
     p: Principal,
     slug: string,
@@ -747,45 +810,14 @@ export class Products {
       return fail(404, 'not_found', 'Template version not found.');
     if (reviewer) await this.active(m.ownerSub);
     const { files, report } = validateArchive(await this.assets.read(row.bundleKey));
-    const privatePrefix = row.bundleKey.slice(0, -'bundle.oh'.length);
-    // The card image, kept private like the screenshots: only its owner or a reviewer can load it.
-    const coverAsset = report.manifest?.assets.cover;
-    let cover: { url: string; alt: string } | null = null;
-    if (coverAsset && files[coverAsset.path]) {
-      await this.assets.write(
-        `${privatePrefix}${coverAsset.path}`,
-        files[coverAsset.path]!,
-        mime(coverAsset.path),
-      );
-      cover = {
-        url: delivery
-          ? await delivery(coverAsset.path)
-          : await this.assets.download(`${privatePrefix}${coverAsset.path}`),
-        alt: coverAsset.alt,
-      };
-    }
-    // The icon, private the same way until the version is approved.
-    const iconAsset = report.manifest?.assets.icon;
-    let icon: { url: string; alt: string } | null = null;
-    if (iconAsset && files[iconAsset.path]) {
-      await this.assets.write(
-        `${privatePrefix}${iconAsset.path}`,
-        files[iconAsset.path]!,
-        mime(iconAsset.path),
-      );
-      icon = {
-        url: delivery
-          ? await delivery(iconAsset.path)
-          : await this.assets.download(`${privatePrefix}${iconAsset.path}`),
-        alt: iconAsset.alt,
-      };
-    }
+    const images = await this.images(p, slug, version, reviewer, delivery, true);
     return {
       slug,
       version,
       status: row.status,
-      cover,
-      icon,
+      cover: images.cover,
+      icon: images.icon,
+      image_status: images.image_status,
       moderation: row.moderation ?? null,
       validation: row.validation,
       manifest: report.manifest,
@@ -795,17 +827,7 @@ export class Products {
           Buffer.from(files[name]!).toString('utf8'),
         ]),
       ),
-      screenshots: await Promise.all(
-        (report.manifest?.assets.screenshots ?? []).map(async (shot) => {
-          // A private preview copy, with the same owner/reviewer gate as the text.
-          const key = `${row.bundleKey.slice(0, -'bundle.oh'.length)}${shot.path}`;
-          await this.assets.write(key, files[shot.path]!, mime(shot.path));
-          return {
-            url: delivery ? await delivery(shot.path) : await this.assets.download(key),
-            alt: shot.alt,
-          };
-        }),
-      ),
+      screenshots: images.screenshots,
       bundle_url: delivery ? await delivery('bundle') : await this.assets.download(row.bundleKey),
     };
   }

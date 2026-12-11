@@ -1,3 +1,4 @@
+import { publicImageFields, type ImageIndex } from '../thumbnail/image-index';
 import { briefOf } from '../../../web/site/about';
 import { discoveryView } from './preview';
 import { iconKey, thumbnailKeys } from '../thumbnail/keys';
@@ -136,7 +137,10 @@ function matches(m: Metadata, opts: ListOptions) {
   );
 }
 export class Catalog {
-  constructor(readonly store: CatalogStore) {}
+  constructor(
+    readonly store: CatalogStore,
+    readonly imageIndex?: (prefix: string) => Promise<ImageIndex | undefined>,
+  ) {}
 
   async publicMetadata() {
     const indexed = await this.store.published();
@@ -218,13 +222,40 @@ export class Catalog {
               : b.createdAt.localeCompare(a.createdAt);
       return order || a.slug.localeCompare(b.slug);
     });
-    const templates: ReturnType<typeof summary>[] = [];
+    const templates: (ReturnType<typeof summary> & {
+      thumbnail_url?: string | null;
+      cover_url?: string | null;
+      icon_url?: string | null;
+      image_status?: string;
+    })[] = [];
     while (offset < rows.length && templates.length < opts.limit) {
       const batch = rows.slice(offset, offset + opts.limit - templates.length);
       offset += batch.length;
       // GSI propagation is asynchronous. Re-read each result before exposing it.
       const fresh = await Promise.all(batch.map((row) => this.store.metadata(row.slug)));
-      for (const row of fresh) if (row && matches(row, opts)) templates.push(summary(row, mean));
+      const allowed = fresh.filter((row): row is Metadata => !!row && matches(row, opts));
+      templates.push(
+        ...(await Promise.all(
+          allowed.map(async (row) => {
+            const item = summary(row, mean);
+            if (!this.imageIndex) return item;
+            const prefix = this.store.imagePrefix
+              ? await this.store.imagePrefix(row.slug, row.currentVersion)
+              : (await this.store.version(row.slug, row.currentVersion))?.assetPrefix;
+            const images = publicImageFields(
+              prefix ?? '',
+              prefix ? await this.imageIndex(prefix) : undefined,
+            );
+            return {
+              ...item,
+              thumbnail_url: images.thumbnail_url,
+              cover_url: images.cover_url,
+              icon_url: images.icon_url,
+              image_status: images.image_status,
+            };
+          }),
+        )),
+      );
     }
     return {
       templates,
@@ -262,6 +293,9 @@ export class Catalog {
       slots: manifest.slots,
       // The optional brief; older bundles have none and pages fall back.
       brief: briefOf(manifest),
+      thumbnail_url: null as string | null,
+      cover_url: null as string | null,
+      image_status: 'pending',
       // The public, resized copy of this approved version's icon; null for a template without one.
       icon_url: iconUrl(
         record.assetPrefix ?? `assets/templates/${slug}/${record.version}`,
@@ -298,6 +332,14 @@ export class Catalog {
       ambiguities: manifest.ambiguities ?? [],
       verification: manifest.verification,
       license: manifest.license ?? COMMUNITY_LICENSE,
+      ...(this.imageIndex
+        ? publicImageFields(
+            record.assetPrefix ?? `assets/templates/${slug}/${record.version}`,
+            await this.imageIndex(
+              record.assetPrefix ?? `assets/templates/${slug}/${record.version}`,
+            ),
+          )
+        : {}),
     };
   }
 

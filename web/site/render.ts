@@ -37,12 +37,12 @@ function placeholder(r: Recipe) {
   return `<div class="template-placeholder"><span class="placeholder-label">${escape(categories[r.category] ?? r.category)}</span><strong>${escape(r.title)}</strong><span class="placeholder-caption">Screenshots coming soon</span></div>`;
 }
 /**
- * A published screenshot, or its public 400px thumbnail. The public catalog
- * serves only the thumbnail (`…/screenshots/thumbs/<name>-400.webp`): originals
- * and the 800px size need a signed-in session, so a public page never links them.
+ * Public approved screenshot variants. Cards use 400px; detail galleries can
+ * use 640/1080px. Legacy source paths are recognized for local preview fixtures;
+ * production indexes never advertise originals or ungenerated files.
  */
 export function safeImage(url: string) {
-  return /^\/assets\/templates\/[a-z0-9-]+\/\d+\.\d+\.\d+\/(?:[a-f0-9]{32}\/)?assets\/screenshots\/(?:thumbs\/[a-z0-9-]+-400\.webp|[a-z0-9-]+\.(?:png|webp))$/.test(
+  return /^\/assets\/templates\/[a-z0-9-]+\/\d+\.\d+\.\d+\/(?:[a-f0-9]{32}\/)?assets\/screenshots\/(?:thumbs\/[a-z0-9-]+-(?:400|640|1080)\.webp|[a-z0-9-]+\.(?:png|webp))$/.test(
     url,
   )
     ? url
@@ -62,7 +62,8 @@ function visual(r: Recipe) {
   if (!shot) return placeholder(r);
   // An original becomes its public thumbnail; a thumbnail URL is used as it is.
   const thumb = thumbnailKeys(shot.url.slice(1))[0];
-  return `<img src="${escape(thumb ? `/${thumb.key}` : shot.url)}" ${thumb ? `data-original="${escape(shot.url)}" ` : ''}alt="${escape(shot.alt)}" loading="lazy" width="800" height="600" />`;
+  const small = shot.thumbnail_url ?? (thumb ? `/${thumb.key}` : shot.url);
+  return `<img src="${escape(small)}" ${thumb ? `data-original="${escape(shot.url)}" ` : ''}alt="${escape(shot.alt)}" loading="lazy" width="800" height="600" />`;
 }
 function ratings(r: Recipe) {
   return r.rating.count >= 3 && r.rating.average !== null

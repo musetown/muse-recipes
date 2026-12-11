@@ -156,9 +156,12 @@ describe('Storage', () => {
       expect(allows(assets)).toEqual([
         expect.objectContaining({
           Action: 's3:GetObject',
-          // Resized screenshots and icons of approved versions; no originals, covers or files.
+          // Only resized approved assets; private variants and originals stay inaccessible.
           Resource: [
+            '/assets/templates/*/assets/screenshots/thumbs/*-1080.webp',
             '/assets/templates/*/assets/screenshots/thumbs/*-400.webp',
+            '/assets/templates/*/assets/screenshots/thumbs/*-640.webp',
+            '/assets/templates/*/assets/thumbs/cover-*.webp',
             '/assets/templates/*/assets/thumbs/icon-256.webp',
           ].map((path) => ({ 'Fn::Join': ['', [bucketArn, path]] })),
         }),
