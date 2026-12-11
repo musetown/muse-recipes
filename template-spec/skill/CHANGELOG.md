@@ -8,8 +8,10 @@ Newest first. The first bullet of each entry is the one line shown to owners whe
 - **Fix.** A connection first made for using a template asked for too few permissions, so saving a template later was refused, and reconnecting changed nothing. The skill never said which scopes to request.
 - Every sign-in now requests all four scopes at once, `recipes:read recipes:install recipes:create recipes:rate`, whether the owner came to use a template or make one.
 - Creator mode checks right after sign-in, before any template work or pictures, that the connection can publish (`whoami` now returns `scopes`).
-- If a creator call is refused with `insufficient_scope`: Muse asks the owner, in plain words, to remove Ohhana in Settings → Connectors and add it again, then retries the failed step once. It never keeps sending reconnect links.
+- If a creator call is refused with `insufficient_scope`: Muse asks the owner, in plain words, to remove Ohhana in Settings → Connectors and add it again, then retries the failed step once. It never keeps sending reconnect links. When removing and adding again does not take (Muse can keep the old connection's permissions under its old name), the proven fix is a fresh connection under a second name, `ohhana-creator`, with the same address.
 - The `/mcp` landing text and the connection's instructions state the same scope set.
+- **Every time an Ohhana prompt runs**, and at the start of any Ohhana task: if the skill is already installed, Muse checks for a newer version first and applies it, checksum-verified, with one line to the owner; it never reinstalls from scratch. Then it signs the owner in only if they are not signed in, and carries on with the original request without asking again. The daily check stays as an extra.
+- The `/mcp` landing text now states the current skill version and checksum, so a rerun prompt sees a newer version even from an old skill.
 
 ## 2.0.18 — 2026-12-10
 

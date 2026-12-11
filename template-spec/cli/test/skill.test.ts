@@ -28,6 +28,7 @@ describe('embedded skill examples', () => {
   it('documents calls for each creator and installer lifecycle boundary', () => {
     expect(new Set(calls.map((call) => call.name))).toEqual(
       new Set([
+        'check_skill_updates',
         'whoami',
         'build_template',
         'fresh_build_check',
@@ -203,7 +204,9 @@ describe('embedded skill examples', () => {
       'HTTP 403 `insufficient_scope`',
       'Settings → Connectors',
       'Retry the step that failed, once.',
-      'never keep sending sign-in or reconnect links',
+      'Never keep sending sign-in or reconnect links',
+      'new connection under a different name',
+      '`ohhana-creator`',
     ])
       expect(account, rule).toContain(rule);
     // What the owner is told never names a scope.
@@ -215,6 +218,29 @@ describe('embedded skill examples', () => {
     expect(flow.indexOf('check that this connection is allowed to publish')).toBeLessThan(
       flow.indexOf('5. **Make the template'),
     );
+  });
+
+  it('checks for a skill update, then sign-in, then does the task, at every prompt', () => {
+    const start = skill.indexOf('### Every time an Ohhana prompt runs\n');
+    expect(start).toBeGreaterThan(-1);
+    const section = skill.slice(start, skill.indexOf('\n### ', start + 4));
+    const order = [
+      '1. **Update check first.**',
+      '2. **Then sign-in.**',
+      '3. **Then do what the owner asked.**',
+    ];
+    const at = order.map((step) => section.indexOf(step));
+    expect(at.every((index) => index > -1)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    for (const rule of [
+      'do not install it from scratch',
+      'never ask them to sign in again',
+      'without asking the owner to repeat it',
+      'This check at every prompt is the guarantee',
+    ])
+      expect(section, rule).toContain(rule);
+    const call = calls.find((entry) => entry.name === 'check_skill_updates');
+    expect(call?.arguments).toEqual({ version: /^ {2}version: (\S+)$/m.exec(skill)?.[1] });
   });
 
   it('deletes a template only on an explicit request and a clear yes', () => {

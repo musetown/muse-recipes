@@ -50,6 +50,21 @@ A creator who already has a template arrives from their page on ohhana.ai with o
 - **"…submit version X.Y.Z of my template … for review"** (older pages say "publish version X.Y.Z of my template …"): that version must be a `draft` in `my_templates`. If it has not passed the fresh-build check, run it now (*Creator mode* step 10). Run the publish checklist (step 11), then submit it (step 12). If something is missing, say what in plain words instead of submitting. "Submit for review", "publish" and "submit" mean the same thing: the version goes to review.
 - **"…help me address the review feedback on my template …"**: *Creator mode* step 13, *Needs changes*.
 
+### Every time an Ohhana prompt runs
+
+The owner may run one of these prompts many times, and each prompt says "install the Ohhana skill". When you already have it, that does **not** mean install it again. At every Ohhana prompt, and at the start of any Ohhana task (a prompt, a request in the owner's own words, an update check), do these three things in this order, then the task:
+
+1. **Update check first.** If this skill is already installed, do not install it from scratch and do not throw away your Ohhana notes, install records or pins. Check for a newer version: call `check_skill_updates` with your installed version, or read `https://ohhana.ai/skill/version.json` (the note at `https://ohhana.ai/mcp` also states the current version). If it is newer, apply it now, checked, exactly as in *Keep this skill current*, and tell the owner in one line: "Ohhana skill updated 2.0.18 → 2.0.19." If it is not newer, say nothing. If the skill is not installed, install it, checked (*First-time creator flow* step 2). A pinned skill is not updated; mention the newer version once.
+
+```json
+{"name":"check_skill_updates","arguments":{"version":"2.0.19"}}
+```
+
+2. **Then sign-in.** If the task needs a sign-in (using a template, or anything in creator mode) and the connection is not signed in, sign the owner in once, requesting all four scopes (*Account and username*). If they are already signed in, carry on: never ask them to sign in again, never ask for the username again, and never re-add a connection that works. In creator mode, also do *Check that this connection can publish*.
+3. **Then do what the owner asked.** Keep the original request in mind through the update and the sign-in and carry it out afterwards, without asking the owner to repeat it. An update or a sign-in is never the end of the turn.
+
+This check at every prompt is the guarantee that the skill is current. The daily check (*Keep this skill current*) is extra, for owners who do not run a prompt for a long time.
+
 `https://ohhana.ai/mcp` is Ohhana's MCP server. Fetching it with a plain GET returns a short text note that points here. The server itself speaks MCP over POST, so add it to Muse as an MCP server (connector). This skill is served at `https://ohhana.ai/skill`, with its version and checksum at `https://ohhana.ai/skill/version.json`.
 
 A template's file names and ids (`template:<slug>`, `<slug>-<version>.oh`, `template.md`, `muse_account_id`) are exact: write them as shown.
@@ -102,7 +117,7 @@ Words used below: the **owner** is the person you work for. The **author** is th
 
 ## Keep this skill current
 
-Check for a newer version at the start of each use of this skill. Where Muse offers scheduled checks, also check at most once a day. It takes one read, and no sign-in.
+Check for a newer version **every time an Ohhana prompt runs and at the start of each use of this skill**, before anything else (*Every time an Ohhana prompt runs*). That check is the guarantee. Where Muse offers scheduled checks, also check at most once a day. It takes one read, and no sign-in.
 
 1. Call `check_skill_updates({version: "<this file's metadata.version>"})` on the Ohhana connection (no sign-in needed), or read `https://ohhana.ai/skill/version.json`. It gives the latest `version`, its SHA-256 checksum (`sha256`), its `url` and the changelog since your version.
 2. If there is no newer version, continue without saying anything.
@@ -111,7 +126,7 @@ Check for a newer version at the start of each use of this skill. Where Muse off
    - its frontmatter parses, `name` is still `ohhana-templates`, and `metadata.version` equals the advertised one;
    - it still contains the sections *Keep this skill current*, *Creator mode*, *Installer mode*, the privacy checklist and the safety read;
    - its supported template formats (`supports_formats`) still include the format of every template the owner has installed.
-4. **Valid**: save it in place of this skill, keep this one as the previous version, and tell the owner in one line: "Ohhana skill updated 2.0.0 → 2.1.0: <its changelog summary>." Then continue the task with the new skill.
+4. **Valid**: save it in place of this skill, keep this one as the previous version, and tell the owner in one line: "Ohhana skill updated 2.0.0 → 2.1.0: <its changelog summary>." Then continue the task the owner asked for, following the new skill; do not ask them to repeat the request.
 5. **Invalid or unreachable**: keep using this version, and tell the owner in one line why ("Ohhana skill update 2.1.0 failed validation; staying on 2.0.0."). Try again at the next daily check. Never run from a partly written skill.
 6. The owner may say "pin the Ohhana skill" (stop updating, but still mention a newer version once) or "roll back the Ohhana skill" (restore the previous version and pin it).
 
@@ -1224,8 +1239,11 @@ When the check above fails, or a creator call (`claim_username`, `upload_templat
 
 1. Tell the owner once, in plain words: "This Ohhana connection was set up only for using templates, so it can't save your own yet. Please open **Settings → Connectors**, remove **Ohhana**, then add it again and sign in with Google. Tell me when that's done. Nothing you've made is lost."
 2. Wait for the owner. When they say it is done, the new sign-in requests all four scopes (above). Call `whoami` and check `scopes` again.
-3. **Retry the step that failed, once.** Your work so far (the template, the pictures) is kept; only the failed call is repeated.
-4. If it fails the same way again, stop. Do not ask them to reconnect a second time and never keep sending sign-in or reconnect links. Say plainly that the connection still cannot publish, and offer to report it to Ohhana (*Reporting a problem to Ohhana*).
+3. **If removing and adding it again did not work** (the add dialog fails, it still says the connection is already added, or `scopes` is still short), use the proven fix: add Ohhana as a **new connection under a different name**, `ohhana-creator`, with the same address `https://ohhana.ai/mcp`, and sign in there with all four scopes. Muse can hold on to the old connection's permissions under its old name; a new name starts clean, and it is the same Ohhana account, username and templates. Say it plainly: "That didn't take, so I'll set Ohhana up fresh under a second name. You'll sign in with Google once more." Use the new connection for everything from then on, and leave the old one alone or let the owner remove it.
+4. **Retry the step that failed, once.** Your work so far (the template, the pictures) is kept; only the failed call is repeated.
+5. If it still fails the same way on the new connection, stop. Never keep sending sign-in or reconnect links, and do not add a third connection. Say plainly that the connection still cannot publish, and offer to report it to Ohhana (*Reporting a problem to Ohhana*).
+
+If you can add connections yourself and the owner would rather not go through Settings, you may go straight to step 3.
 
 The same applies to rating (`rate_template`, `recipes:rate`) and to using a template (`recipes:install`) on a connection that lacks them. A 401 (`missing_token`, `invalid_token`) is different: that is "not signed in", and the ordinary sign-in fixes it.
 

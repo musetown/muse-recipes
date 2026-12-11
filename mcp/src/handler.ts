@@ -48,6 +48,7 @@ function acceptsEventStream(accept: string | undefined): boolean {
 }
 /** Plain-text answer to a GET of /mcp: what this URL is and where to go next. */
 export function getPointer(site: string): string {
+  const skill = getSkill();
   return [
     'Ohhana MCP server',
     '',
@@ -57,9 +58,12 @@ export function getPointer(site: string): string {
     `MCP connector: ${site}/mcp (Model Context Protocol over HTTP POST; a GET returns this page).`,
     `Ohhana skill: ${site}/skill (how to create and install templates).`,
     `Skill version and SHA-256 of its exact bytes: ${site}/skill/version.json`,
+    `Current skill version: ${skill.version} (SHA-256 ${skill.sha256}).`,
+    '',
+    `Already have the Ohhana skill? Do not install it from scratch. Compare your installed version with ${skill.version}: if yours is older, fetch the new one, check its SHA-256, replace yours and tell the owner in one line. Then, if the owner is not signed in and the task needs it, sign them in; if they are, do not ask again. Then carry on with exactly what the owner asked.`,
     '',
     'Browsing templates needs no account. Using a template needs a free Google sign-in, once; no username. Publishing a template also needs a claimed Ohhana username.',
-    `Sign-in scopes: when you connect, request all four in one sign-in, whatever the owner came to do: ${SCOPES.join(' ')}. A connection made with fewer cannot publish later, and reconnecting does not widen it; the owner would have to remove the connector and add it again.`,
+    `Sign-in scopes: when you connect, request all four in one sign-in, whatever the owner came to do: ${SCOPES.join(' ')}. A connection made with fewer cannot publish later, and reconnecting does not widen it; the owner would have to remove the connector and add it again, or add Ohhana as a new connector under a different name (for example ohhana-creator) with the same address.`,
     'This page requests no passwords, tokens, personal Space data or uploads.',
     '',
     `Questions or problems: ${site}/report`,
@@ -242,12 +246,12 @@ export function createMcpHandler(deps: Deps) {
             instructions: [
               'Ohhana is a community catalogue of Muse Space templates (https://ohhana.ai).',
               'The full guide is the Ohhana skill: read the ohhana://skill resource or call get_skill.',
-              `When signing in, always request all four scopes in one sign-in, for installing and for creating alike: ${SCOPES.join(' ')}. whoami returns the scopes this connection holds. If a call answers 403 insufficient_scope, the connection was made with too few: the owner must remove the Ohhana connector in Settings → Connectors and add it again (a reconnect link alone changes nothing), then retry once.`,
+              `When signing in, always request all four scopes in one sign-in, for installing and for creating alike: ${SCOPES.join(' ')}. whoami returns the scopes this connection holds. If a call answers 403 insufficient_scope, the connection was made with too few: the owner must remove the Ohhana connector in Settings → Connectors and add it again (a reconnect link alone changes nothing); if adding it again fails or changes nothing, add Ohhana as a new connector under a different name such as ohhana-creator with the same address, which is the proven fix. Then retry once.`,
               'Two flows. Installer ("help me find a Muse Space template"): list_templates (it takes a query; browsing needs no account), then get_template; using a template needs a free Google sign-in, so when a call answers 401 missing_token, start the connection\'s sign-in once and retry (no username needed); ask the template\'s few questions, build, then use_template with the install_id; answers stay with the owner.',
               'Creator ("help me create my first Space template"): ask which Space to share; publishing needs Google sign-in and a claimed username (whoami, claim_username); turn the Space into a template with personal data removed and screenshots from made-up data only; the owner reviews and confirms before upload_template saves a private draft; submit_template only when the owner asks (a submitted template is in review and not live, with no share link, until a human reviewer approves it); report the status from my_templates, and the share link only once it returns one.',
               "Never ask for passwords or tokens in chat, never upload without the owner's OK, never send their personal data.",
               'Speak to the owner in plain words about what is happening to their template and what is being checked; keep internals (checksums, manifest, slots, validator, bundle, scores, tool names) out of what you say to them.',
-              'Check get_skill/check_skill_updates for a newer skill and tell the owner about any change.',
+              'Every time an Ohhana prompt runs and at the start of any Ohhana task: if the skill is already installed, call check_skill_updates with your installed version first; when update_available is true, fetch it with get_skill, verify its SHA-256, replace yours and tell the owner in one line. Never reinstall from scratch. Then sign the owner in only if they are not signed in, and carry on with exactly what they asked.',
               'Use MCP 2025-06-18; upgrade if unsupported. Sessions are stateless and not resumable.',
             ].join(' '),
           });

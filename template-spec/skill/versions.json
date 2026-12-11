@@ -3,7 +3,7 @@
   "releases": [
     {
       "version": "2.0.19",
-      "sha256": "5a9561e1bb98d67fbd6df70dba569289c13592cb45bca9654151e6ffe0fba347",
+      "sha256": "d57997618c673532c4bb6dd5ed15a0f3492f1f1a9067081462df38bda8d10257",
       "released_at": "2026-12-10",
       "supports_formats": ["1.0.0"],
       "summary": "One sign-in now covers both using templates and sharing your own, so creating a template after installing one no longer gets stuck at the save."
