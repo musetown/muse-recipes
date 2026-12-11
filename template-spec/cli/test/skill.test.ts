@@ -267,6 +267,42 @@ describe('embedded skill examples', () => {
     expect(watch).toContain('`share_url` is not `null`');
   });
 
+  it('reads the review state from feedback first and lists the common review findings', () => {
+    const start = skill.indexOf('**Reading the review state: feedback first.**');
+    expect(start).toBeGreaterThan(-1);
+    const table = skill.slice(start, skill.indexOf('**In review comes first.**', start));
+    for (const rule of [
+      'Never work out where a version stands from `status`, `visibility` or `submitted_at` alone.',
+      'all the way through review',
+      "read the template's `feedback[]` **first**",
+      '`decision` is `request_changes`',
+      '| **Needs revision** |',
+      'Never tell the owner "in review" twice in a row',
+    ])
+      expect(table, rule).toContain(rule);
+    // Needs revision and rejection are decided before "in review" can be.
+    expect(table.indexOf('| **Needs revision** |')).toBeLessThan(table.indexOf('| In review |'));
+    expect(table.indexOf('| Rejected |')).toBeLessThan(table.indexOf('| In review |'));
+    const watch = skill.slice(
+      skill.indexOf('**Watch the review and tell the owner the outcome.**'),
+    );
+    expect(watch).toContain('**`feedback[]` first, every run**');
+    expect(watch).toContain('"Check again" by hand is the same read.');
+    const checklist = skill.slice(
+      skill.indexOf('**What reviewers send back most.**'),
+      skill.indexOf('### 12. Package, upload and submit'),
+    );
+    for (const item of [
+      'Footer and disclaimers are part of the template.',
+      'One picture per screen.',
+      'The made-up data is obviously made up.',
+      "Each question's default matches what the Space does.",
+      "The brief's caveats say what data it reads and where it is kept.",
+      'Optional parts are labelled.',
+    ])
+      expect(checklist, item).toContain(`- [ ] **${item}**`);
+  });
+
   it('deletes a template only on an explicit request and a clear yes', () => {
     const start = skill.indexOf('### 14. Deleting a template\n');
     expect(start).toBeGreaterThan(-1);

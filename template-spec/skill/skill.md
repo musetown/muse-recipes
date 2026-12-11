@@ -1099,6 +1099,15 @@ Every mismatch you fixed becomes a `troubleshooting` entry in `spec.playbook`, a
 - [ ] Screenshots captured from a clean copy of the actual Space in the author's own theme, with fictional data: never the author's live data, never a mock-up or replica. Each image verified for privacy and passed the visual-fidelity gate; the author confirmed the set contains nothing personal and looks like their Space.
 - [ ] Signed in with a claimed username (*Account and username*).
 
+**What reviewers send back most.** Each of these was a real review finding that the creator's Muse could have caught. Check them all before submitting:
+
+- [ ] **Footer and disclaimers are part of the template.** Any footer, disclaimer or legal line the Space shows is a defined element in the build order, with its exact wording written out, and has its own checklist item. "A footer" with no text is not enough.
+- [ ] **One picture per screen.** Every view and every tab has its own dedicated screenshot, captured from that view. Never use one image for two views, and never a crop or copy of another. Each picture's `alt` and caption describe what that picture really shows.
+- [ ] **The made-up data is obviously made up.** No real banks, brokers or other institutions; nothing that looks like a real account or card number; no real or real-looking stock tickers; no names that could be real people. Use plainly invented ones ("Example Bank", "Account ••00", "DEMO", "Sam Sample").
+- [ ] **Each question's default matches what the Space does.** If the Space falls back to something when a question is skipped (the device's timezone, today's date, the first item), the default written for that question says exactly that, and the behaviour rule agrees with it.
+- [ ] **The brief's caveats say what data it reads and where it is kept.** If the Space reads from a connected account or outside service (for example a bank connection such as Plaid), a caveat says so in plain words, and another says where copies or snapshots of that data are stored.
+- [ ] **Optional parts are labelled.** For a card or section that is off by default, its picture's caption says it is off by default and how it is turned on. Every date shown in any picture is made up, not a real recent date from the owner's Space.
+
 ### 12. Package, upload and submit
 
 Create `<slug>-<version>.oh`, a ZIP, outside the source directory. From inside the template directory (replace the example filename with the real slug and version):
@@ -1151,6 +1160,21 @@ An expired upload needs a new prepare and transfer. The save result carries `val
 {"name":"my_templates","arguments":{}}
 ```
 
+**Reading the review state: feedback first.** Never work out where a version stands from `status`, `visibility` or `submitted_at` alone. A template's own `status` and `visibility` read `draft` before it is submitted, all the way through review, and after it is sent back, so "draft" tells you nothing; and a version that was sent back is a `draft` that still has a `submitted_at`. Every time you read `my_templates`, for the version you care about, read the template's `feedback[]` **first**: take the entries whose `version` matches, and look at the newest by `at`. Then use the first row that fits:
+
+| What `my_templates` shows | It means | What you say |
+| --- | --- | --- |
+| Newest feedback `decision` is `reject`, or `visibility` is `taken_down` | Rejected | The `reason` in plain words and the appeal path |
+| Newest feedback `decision` is `request_changes`, and its `at` is later than the version's `submitted_at` | **Needs revision** | The reviewer's `note` and every comment in plain words, then the next step (step 13) |
+| Version `status` is `published` and `share_url` is not `null` | Approved | The link; "listed" only when `visibility` is `listed` |
+| Version `status` is `publishing` | Approved, being finalised | Nothing yet; no link until `share_url` appears |
+| `submitted_at` is set, and there is no feedback for this version newer than it | In review | In review, no link yet |
+| `submitted_at` is `null` | Never sent | A private draft |
+
+- A `request_changes` that is **older** than `submitted_at` belongs to an earlier round: the version was fixed and sent again, so it is in review.
+- "In review" is only ever the answer after you have looked at `feedback[]` and found nothing newer. If you are not sure, read `my_templates` again rather than repeat what the submit result said: that result was true when it was sent, and a reviewer may have answered since.
+- Never tell the owner "in review" twice in a row without having read `feedback[]` in between.
+
 **In review comes first.** A submitted version is read by a person before anyone else can open it. The submit result says `status: in_review` and its `share_url` is `null`. Tell the author, in substance: *Your template is in review. A reviewer reads it before it goes on ohhana.ai. There is no link to share yet; you will get one when it is approved. You can follow it at https://ohhana.ai/submissions.* Relay the result's `message` if it says more. Do not say the template is live, published, shared or shareable, and do not promise how long review takes.
 
 **No share link until approval.** A share link exists only when a call returns a `share_url` that is not `null`. While it is `null`, give no template link of any kind: never build one from the slug, the template id, an earlier answer or the `https://ohhana.ai/s/…` pattern, and never offer the `.oh` file or the prompt as a way to share in the meantime. If the author asks for a link, say it comes with approval. Canonical template links are `https://ohhana.ai/s/<short-uuid>`: a permanent, random URL-safe ID independent of the slug and version. The old `/recipe/<slug>` URL scheme is unsupported and returns 404.
@@ -1161,17 +1185,18 @@ An expired upload needs a new prepare and transfer. The save result carries `val
 
 **Watch the review and tell the owner the outcome.** The owner should not have to come back and ask. Right after every submit, for a first template and for a new version alike:
 
-1. **Set a check every 10 minutes** with Muse's scheduling (a scheduled job), for this one template and version. One watch per submitted version: reuse it if it exists, never stack a second. Each check is one quiet call to `my_templates`, reading that version's status with the `template_id` you kept.
+1. **Set a check every 10 minutes** with Muse's scheduling (a scheduled job), for this one template and version. One watch per submitted version: reuse it if it exists, never stack a second. Each check is one quiet call to `my_templates` for the `template_id` you kept, read with the table above: **`feedback[]` first, every run**, then the version's status and `share_url`.
 2. **Tell the owner at submit time, once:** "Sent for review. I'll check every 10 minutes and tell you as soon as it's approved." Say this only when the scheduled check really exists. If Muse cannot schedule here, say what is true instead: "Sent for review. I can't check in the background here, so I'll look each time we talk, or ask me any time", and check at the start of every session and whenever asked.
 3. **Silence until there is an outcome.** While it is still in review, a check says nothing: no "still in review" messages, no progress notes, nothing in the chat.
 4. **One message on the outcome, then stop the watch:**
    - **Approved** (the version is `published` and `share_url` is not `null`): "Your template was approved. Here is its link: …" Say it is listed on ohhana.ai only when `visibility` is `listed`. Give the link exactly as returned. Update the Space's marker (*The Space marker*).
-   - **Needs changes** (the version is back to `draft` with `feedback`, or `changes_requested`): the reviewer's points in plain words, one line each, and the next step: "Shall I fix these and send it again?" Then step 13 when the owner says yes. Do not start fixing or resubmit on your own.
-   - **Rejected or taken down** (`taken_down`): the reason in plain words and the appeal path, https://ohhana.ai/report.
+   - **Needs changes** (the newest `feedback` for this version has `decision` `request_changes`, newer than `submitted_at`; the version reads `draft` again, or the template `changes_requested`): the reviewer's points in plain words, one line each, and the next step: "Shall I fix these and send it again?" Then step 13 when the owner says yes. Do not start fixing or resubmit on your own.
+   - **Rejected or taken down** (newest `feedback` `decision` is `reject`, or `visibility` is `taken_down`): the reason in plain words and the appeal path, https://ohhana.ai/report.
    - **Deleted, or no longer in `my_templates`:** stop the watch and say nothing unless the owner asks.
 5. **Stop after the outcome message.** Delete the scheduled check as soon as you have told the owner; never leave it running. A resubmission or a new version starts a new watch.
 6. **Cap: 7 days.** If there is still no outcome after 7 days, send one final note, "Your template is still in review. I'll stop checking in the background; you can follow it at https://ohhana.ai/submissions or ask me any time", and stop the watch.
-7. If a check fails (no connection, sign-in expired), skip it quietly and try at the next one. Tell the owner only if it has been failing for a day: one line, with what they need to do.
+7. **"Check again" by hand is the same read.** When the owner asks how the review is going, call `my_templates` then and there and read it with the same table, `feedback[]` first; never answer from memory or from the last check. If there is an outcome, give the outcome message and stop the watch.
+8. If a check fails (no connection, sign-in expired), skip it quietly and try at the next one. Tell the owner only if it has been failing for a day: one line, with what they need to do.
 
 The outcome message is the one time a check speaks. It carries nothing personal and no internals, and it is never a reason to do anything else in the owner's Space.
 
@@ -1181,7 +1206,7 @@ Then report the exact version, its status, remaining blockers and **https://ohha
 
 - Template `visibility`: `draft` (not live: never submitted, in review, or sent back for changes; read the version `status` and `feedback` to tell which), `listed` (approved and on ohhana.ai), `taken_down` (rejected or removed: the link no longer works and the template accepts no new draft), `deprecated`. A template submitted before review came first may show `unlisted` or `changes_requested`: it is already live by its link and keeps that link.
 - Version `status`: `draft`: private and editable. `in_review`: with a reviewer, not live, no share link. `publishing`: approved and being finalised; do not upload over it. `published`: approved, live and immutable.
-- **Check on a review.** The review watch (step 12) tells the author the outcome on its own. Also, at the start of a session where the author has a version in review, and whenever they ask, call `my_templates` and report only what changed: still in review, approved (give the `share_url`), needs changes, or taken down.
+- **Check on a review.** The review watch (step 12) tells the author the outcome on its own. Also, at the start of a session where the author has a version in review, and whenever they ask, call `my_templates`, read it with the table in step 12 (`feedback[]` first, never `status` or `submitted_at` alone), and report only what changed: still in review, approved (give the `share_url`), needs changes, or taken down.
 - **Needs changes.** A reviewer who wants changes sends the version back to `draft` with `feedback` whose `decision` is `request_changes`. Nothing is live and there is still no link. The site shows this as "Needs revision". Tell the author plainly: *Ohhana's reviewer asked for changes before this can be approved.* Then:
   1. Read the newest `feedback` for that version: `note`, and each comment's `file`, `line` and `text`. Relay every point in plain words, in the reviewer's order, without softening or dropping any. Map comments on generated lines (`template.md`, `prompt.txt`) back to the manifest field they come from.
   2. For each point, say what you would change and ask the author to agree. Stop and ask when a point is unclear, when the author disagrees, or when the fix needs something only they can give (a new screenshot from a fictional-data build, a decision about the Space). Never resubmit unchanged, and never argue a point by resubmitting.
