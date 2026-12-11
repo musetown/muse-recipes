@@ -2,7 +2,7 @@
 name: ohhana-templates
 description: Turn a fine-tuned Muse Space into an Ohhana template that another Muse can rebuild faithfully for a different owner, or install, customise and keep an Ohhana template up to date. Use for "share/publish my Space as a template", "use/install this template", a pasted Ohhana prompt, or an update check.
 metadata:
-  version: 2.0.17
+  version: 2.0.18
 ---
 
 # Ohhana templates
@@ -54,7 +54,7 @@ A creator who already has a template arrives from their page on ohhana.ai with o
 
 A template's file names and ids (`template:<slug>`, `<slug>-<version>.oh`, `template.md`, `muse_account_id`) are exact: write them as shown.
 
-Skill version 2.0.17. Template format 1.0. A copy is embedded in every `.oh` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
+Skill version 2.0.18. Template format 1.0. A copy is embedded in every `.oh` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
 
 ### First-time creator flow
 
@@ -62,7 +62,7 @@ The steps below go in this order, because each one depends on the one before it:
 
 1. **Connect Ohhana.** If the Ohhana MCP connection is not set up, add the MCP server `https://ohhana.ai/mcp`. No sign-in is needed for this.
 2. **Install this skill, checked.** The owner's prompt asks you to install it. Read `https://ohhana.ai/skill/version.json` (or call `get_skill` on the connection). Check that the SHA-256 of the exact skill bytes equals its `sha256` and that `metadata.version` equals its `version`, then save it as your Ohhana skill. If the check fails, fetch once more; if it still fails, stop and tell the owner. Later updates follow *Keep this skill current*.
-3. **Ask which Space to share**, unless the owner already named it. Confirm it is theirs to share.
+3. **Ask which Space to share**, unless the owner already named it. Confirm it is theirs to share. Then read the Space's marker (*The Space marker*): if a template was already made from this Space, say so and ask whether to update that one or make a separate new one. Never silently make a second.
 4. **Account and username.** Publishing needs a Google sign-in and a claimed, permanent username. Do it now, before the work, so the upload cannot fail at the end: follow *Account and username*. Browsing never needs an account, and using a template needs only the sign-in, not a username.
 5. **Make the template, deciding together**: *Creator mode* steps 1–7a (purpose, inputs, capture, decisions, layers and privacy checklist, ambiguities, manifest, the template's own Skill). After you have looked at the Space, bring the owner the first round of decisions: what goes in, what people can change, anything unclear, and the name and description. Give the first similarity estimate.
 6. **Pictures and icon from fictional data only**: *Creator mode* step 8. Never the owner's live data. Every image checked. The owner chooses or approves the icon and any media, and confirms the picture set before anything is uploaded.
@@ -138,6 +138,93 @@ A template is one file, `<slug>-<version>.oh`: a ZIP holding
 `prompt.txt`, `template.md` and `skill.md` are never written or edited by hand. **Ohhana writes them; you need no tool installed.** You write `manifest.json` and the assets, check the manifest with `build_template`, and upload a ZIP of `manifest.json` and `assets/`: the upload writes the three generated files into the bundle and validates it (step 9). Never report that packaging or validation is blocked because a command-line tool is missing.
 
 Limits: bundle 25 MB, manifest 500 KB, `template.md` 500 KB, `prompt.txt` 200 KB, each screenshot 2 MB, each demo 5 MB, all demos 15 MB.
+
+---
+
+## The Space marker (`ohhana.json`)
+
+A Space remembers its own link to Ohhana. Your notes, this skill and the Ohhana connection can all be removed and set up again; the Space stays. So the facts that say "this Space already has a template" or "this Space was built from a template" are written **into the Space itself**, in a small record called the marker. A Muse that has never seen the Space before reads it and knows which template, which version, and who made it, instead of making a duplicate.
+
+**Where it lives.** One file named `ohhana.json` at the top level of the Space's own files, next to its main page or entry file. It travels with the Space and survives removing the Ohhana skill, the connection and your local files.
+
+- It is never shown: no screen, link, menu or build step of the Space reads it, and nothing in the Space's interface mentions it.
+- **Fallback, in this order,** when a Space cannot hold a loose file: (1) a record under the single key `ohhana` in the Space's own configuration or settings store, the one kept with its structure, never among the owner's entries; (2) one comment at the top of the Space's main source file, `ohhana-marker: ` followed by the same JSON on one line. Read in the same order: file, then key, then comment. If none of the three can be written, keep the same record in your notes for that Space and say once, plainly, that this Space cannot remember its template on its own.
+- One marker per Space. If you find it in more than one place, the one with the latest `updated_at` wins: write it to the first place that works and remove the others.
+
+**What it holds.** Exactly this, and nothing else:
+
+```json
+{
+  "ohhana_marker": 1,
+  "records": [
+    {
+      "role": "creator",
+      "template_id": "template:pocket-budget",
+      "share_url": null,
+      "template_version": "1.1.0",
+      "creator_username": "alice",
+      "skill_version": "2.0.18",
+      "created_at": "2026-12-10T18:00:00Z",
+      "updated_at": "2026-12-10T18:20:00Z"
+    },
+    {
+      "role": "installer",
+      "template_id": "template:home-strength-plan",
+      "share_url": "https://ohhana.ai/s/3f9a1c2e",
+      "template_version": "1.2.0",
+      "creator_username": "bob",
+      "install_id": "d1171ff1-4367-4d2a-bf2d-6dbdb6f215aa",
+      "pinned_version": null,
+      "skill_version": "2.0.18",
+      "created_at": "2026-11-02T09:00:00Z",
+      "updated_at": "2026-12-01T09:00:00Z"
+    }
+  ]
+}
+```
+
+- `ohhana_marker`: the marker's own format version, `1`. If you read a higher number than you know, leave the file alone, use the fields you understand, and update this skill (*Keep this skill current*).
+- `role`: `creator` (a template was made from this Space) or `installer` (this Space was built from a template). A Space can have both: built from one template, then shared as another. At most one `installer` record. One `creator` record per template made from this Space; normally one.
+- `template_id`: the id Ohhana returned, exactly (never built from the name).
+- `share_url`: the template's link, or `null` until a call returns one. Never made up.
+- `template_version`: for a creator, the latest version you saved from this Space; for an installer, the version this Space is on now.
+- `creator_username`: who made the template.
+- `install_id` (installer only): the same id used when the install was registered, so that use counts and update checks join up again instead of counting twice.
+- `pinned_version` (installer only): the version the owner pinned, or `null`.
+- `skill_version`: the version of this skill that last wrote the record. `created_at` never changes; `updated_at` is set at every write. Both ISO 8601 UTC.
+
+**Nothing personal goes in it.** No answers to the template's questions, no email, no real name, no content from the Space. The installer's answers, open choices and the owner's own changes stay in the install record (*Installer mode* step 6), which is separate and also kept in the Space. The marker only says which template and version; if the install record is ever lost, the marker is still enough to find the template again.
+
+**The marker is not part of a template.** When you make a template from a Space, leave `ohhana.json` (and the fallback key or comment) out of the inventory, the template, every picture and the clean copy. A Space built from a template gets its own new marker at install; a marker is never copied from one Space to another.
+
+**When you write it.** Read the file, change only the record for that template, keep every other record and any field you do not know, and write it back.
+
+| Moment | What you write |
+| --- | --- |
+| Creator: the private draft is saved (first time) | a new `creator` record: `template_id` from the save result, `template_version`, `creator_username`, `share_url: null` |
+| Creator: saved again, or sent for review | `template_version`, `updated_at` |
+| Creator: approved, a `share_url` appears | `share_url` |
+| Creator: a new version is saved | `template_version` |
+| Creator: the template is deleted | remove that `creator` record |
+| Installer: the build is verified and registered | a new `installer` record with the `install_id` you registered |
+| Installer: an update is applied and confirmed | `template_version` |
+| Installer: rolled back | `template_version` (the restored one) and `pinned_version` |
+| Installer: pinned or unpinned | `pinned_version` |
+
+Write it only after the step it records has really happened (the save returned, the build was verified). Never before.
+
+**When you read it.** Every time you start Ohhana work on a Space: before making a template from it, before installing into it, and before any update check. Then:
+
+- **Check it against Ohhana when signed in.** A marker can be out of date, and a Space can have been copied along with its marker. For a `creator` record, find its `template_id` in `my_templates`: if it is there, refresh `share_url` and the latest version from the answer; if it is not there (deleted, or made under another account), do not act on the record, tell the owner in one line, and ask before removing it. For an `installer` record, use its `template_id` and `template_version` with `check_for_updates`, and reuse its `install_id` in every `use_template` call.
+- **Creator record found, and the owner asks to make a template from this Space:** never start a second template silently. Say what you found and ask, with your recommendation: "You already made **Pocket Budget**, version 1.1.0, from this Space. Do you want to update that one (I suggest this), or make a separate new template?" Update means a new version of the same template (*Creator mode* step 13) with its `template_id`. Separate means a new template and a second `creator` record; do it only on a clear answer.
+- **Installer record found:** this Space is on that template and version. Do not install the same template into it again; offer the update check instead. To answer "is there a newer one?", call `check_for_updates` with the marker's `template_id` and `template_version`.
+- **A fresh Muse can answer from the marker alone:** which template (`template_id`, `share_url`), which version this Space is on (`template_version`), who made it (`creator_username`), and, with one `check_for_updates` call, whether a newer one exists.
+
+**Backfill.** Whenever you touch a Space that you know has a template or an install (from your notes, the install record, `my_templates` or `my_installs`) and it has no marker, write one then, from what Ohhana returns. If you cannot tell which of the owner's Spaces a template came from, ask; do not guess.
+
+**No marker and no notes** (everything was removed before markers existed): before making a new template, read `my_templates`. If the owner already has templates, ask whether this Space is the source of one of them before starting a new one. Before installing, read `my_installs` and ask the same.
+
+**To the owner, the marker is not a topic.** It is an internal note: do not announce writing it, name the file or show its contents. Say only what it lets you know, in plain words: "This Space was built from Home Strength Plan by @bob, version 1.2.0." If the owner asks what `ohhana.json` is, answer simply: "A small note that lets your Space remember which Ohhana template it belongs to. Nothing personal is in it."
 
 ---
 
@@ -282,6 +369,7 @@ Short never means skipping a question that is the owner's, the pictures check, o
 Collect these before you start. Ask the author for whatever is missing, in one pass.
 
 - The source Space (resolve it with available Space tools before asking for a URL) and read access to its structure, files, data model, styles and configuration.
+- The Space's marker, if it has one (*The Space marker*). A `creator` record means a template already exists for this Space: ask update-existing or make-separate before anything else. The marker itself is never part of the inventory or the template.
 - The ability to capture screenshots, and a fresh Space for the self-test.
 - The author's answers: template name, slug, 1–2 categories, tags, and **which parts of the Space are personal to them**.
 - Whether the Space was built from another Ohhana template. Its install record names it (`template_id`, version). If so, keep that creator's credit: say it in `description`, e.g. "Based on Pocket Budget by @alice.", and keep any credit that template already carried.
@@ -363,7 +451,7 @@ Show the author a compact mapping before finalising: source concept → scaffold
 - [ ] No secrets: no keys, tokens, passwords, private URLs, signed asset links, connector credentials or internal Space/account identifiers. Connections are configured by the installer.
 - [ ] Every asset inspected visually, image by image, including its metadata and filename: every visible string, number and face checked against this list. Image metadata (EXIF, location) stripped; filenames neutral (`01-home.png`, never names or dates). A text scan cannot prove pixels or audio are clean. Re-capture instead of blurring.
 - [ ] The author has seen the final screenshot set and confirmed nothing personal is in it (step 8).
-- [ ] The final ZIP holds only the manifest, generated files and declared assets: no exports, logs, `.env`, caches, install records or test notes.
+- [ ] The final ZIP holds only the manifest, generated files and declared assets: no exports, logs, `.env`, caches, install records, Space marker (`ohhana.json`) or test notes.
 
 The validator scans for these too. It is a net, not a proof. You are responsible for the checklist.
 
@@ -1054,6 +1142,8 @@ An expired upload needs a new prepare and transfer. The save result carries `val
 
 **After approval.** When `my_templates` shows the version `published` and a `share_url`, tell the author once: *Your template was approved. Here is its link: `share_url`.* Say it is listed on ohhana.ai only when its `visibility` is `listed`. An update to a template that is already live is also reviewed first: the existing link keeps serving the approved version until the new one is approved; say which version the link serves.
 
+**Keep the Space's marker in step** (*The Space marker*): write the `creator` record when the draft is first saved, and update it when you save again, submit, see the approval and its `share_url`, or save a new version. Silently; it is not something to tell the owner.
+
 Then report the exact version, its status, remaining blockers and **https://ohhana.ai/submissions**. Always read `versions`. Never say a template is approved, live or listed from anything but what `my_templates` returns.
 
 ### 13. Review feedback and new versions
@@ -1094,7 +1184,7 @@ Never overwrite a version in review or a published version, and never infer appr
 {"name":"delete_template","arguments":{"template_id":"template:pocket-budget","confirm":true}}
 ```
 
-- Relay the returned `message` in plain words ("Deleted. Its link no longer works."). Do not retry on an error without reading `my_templates` first. If the owner later uploads a template with the same name, it is a new template with a new link; the old link stays dead and its ratings and installs do not carry over. Never delete and upload again to get round review feedback, a rejection or a takedown. The manage page on ohhana.ai can also delete a template, with its own confirmation.
+- Relay the returned `message` in plain words ("Deleted. Its link no longer works."). After a successful delete, remove that template's `creator` record from the Space's marker. Do not retry on an error without reading `my_templates` first. If the owner later uploads a template with the same name, it is a new template with a new link; the old link stays dead and its ratings and installs do not carry over. Never delete and upload again to get round review feedback, a rejection or a takedown. The manage page on ohhana.ai can also delete a template, with its own confirmation.
 
 ---
 
@@ -1133,7 +1223,7 @@ Finish helping the owner first. Then ask in one short line, for example: "That s
 Sending needs the owner's free sign-in (*Account and username*), no username:
 
 ```json
-{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.17"}}}
+{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.18"}}}
 ```
 
 Use `"type":"feedback"` for suggestions and confusion rather than errors. `message` is 10 to 2,000 characters. `context` is optional; its fields are `flow` (`install`, `create`, `publish`, `update`, `account`, `browse` or `other`), `tool`, `error`, `skill_version`, `template_slug` and `page`. Tell the owner in one line that it was sent.
@@ -1204,6 +1294,8 @@ Keep one install record per template **inside the owner's Space** (it is the own
 
 `slot_values` is keyed by slot id; `choices` by ambiguity id. `personalisations` lists every change the owner asked for outside the slots as `{"target": "<view, token, item or rule id>", "change": "<what>", "at": "<ISO date>"}`. This list is what lets an update keep the owner's changes instead of guessing.
 
+**The Space marker.** Alongside the install record, the Space carries the marker (*The Space marker*): write its `installer` record once the build is verified and registered, with the same `install_id`, and keep `template_version` and `pinned_version` in step after every update, rollback, pin and unpin. The marker never holds answers; those stay in this install record. Before installing into a Space, read its marker: if it already has an `installer` record for this template, do not install again, reuse its `install_id` and offer the update check.
+
 After a verified build, register the install on the Ohhana connection so the creator's use count and update checks work (see step 9). Registration uses the owner's Ohhana sign-in.
 
 ### 7. Customise afterwards
@@ -1216,7 +1308,7 @@ After a verified build, register the install on the Ohhana connection so the cre
 
 **When:** at each use of an installed template, when the owner asks, and once a day where scheduling is available and the owner agreed. Create one daily schedule if the owner wants it, reuse an existing one, and never claim a schedule exists without creating it. Without scheduling, check at the next conversation.
 
-**Check:** send the installed versions (not the latest catalogue version) to `check_for_updates`. A pinned install is only reported, never updated.
+**Check:** send the installed versions (not the latest catalogue version) to `check_for_updates`. The installed version is the one in the install record; when that is missing, the Space marker's `installer` record gives the `template_id`, `template_version`, `install_id` and pin. A pinned install is only reported, never updated.
 
 **Merge.** Fetch **base** (the installed version), **theirs** (the new version) and look at **ours** (the owner's actual Space and install record). For every L0 element (view, element, token, collection item, behaviour rule, including decisions, states and flows):
 

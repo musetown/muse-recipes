@@ -143,6 +143,52 @@ describe('embedded skill examples', () => {
     expect(skill).not.toContain('slug_taken');
   });
 
+  it('documents the Space marker with exactly the agreed fields and no personal data', () => {
+    const start = skill.indexOf('## The Space marker (`ohhana.json`)\n');
+    expect(start).toBeGreaterThan(-1);
+    const section = skill.slice(start, skill.indexOf('\n## ', start + 4));
+    const block = /```json\n([\s\S]*?)\n```/.exec(section);
+    expect(block).not.toBeNull();
+    const marker = JSON.parse(block![1]!) as {
+      ohhana_marker: number;
+      records: Record<string, unknown>[];
+    };
+    expect(marker.ohhana_marker).toBe(1);
+    const common = [
+      'role',
+      'template_id',
+      'share_url',
+      'template_version',
+      'creator_username',
+      'skill_version',
+      'created_at',
+      'updated_at',
+    ];
+    const creator = marker.records.find((record) => record.role === 'creator')!;
+    const installer = marker.records.find((record) => record.role === 'installer')!;
+    expect(Object.keys(creator).sort()).toEqual([...common].sort());
+    expect(Object.keys(installer).sort()).toEqual(
+      [...common, 'install_id', 'pinned_version'].sort(),
+    );
+    expect(creator.share_url).toBeNull();
+    expect(creator.skill_version).toBe(/^ {2}version: (\S+)$/m.exec(skill)?.[1]);
+    expect(installer.install_id).toMatch(/^[0-9a-f-]{36}$/);
+    for (const rule of [
+      'survives removing the Ohhana skill, the connection and your local files',
+      'Fallback, in this order,',
+      'Nothing personal goes in it.',
+      'The marker is not part of a template.',
+      'never start a second template silently',
+      'update that one (I suggest this), or make a separate new template',
+      'Do not install the same template into it again',
+      '**Backfill.**',
+      'To the owner, the marker is not a topic.',
+    ])
+      expect(section, rule).toContain(rule);
+    for (const moment of ['sent for review', 'approved', 'new version', 'rolled back', 'pinned'])
+      expect(section, moment).toContain(moment);
+  });
+
   it('deletes a template only on an explicit request and a clear yes', () => {
     const start = skill.indexOf('### 14. Deleting a template\n');
     expect(start).toBeGreaterThan(-1);

@@ -2,6 +2,15 @@
 
 Newest first. The first bullet of each entry is the one line shown to owners when their skill updates.
 
+## 2.0.18 — 2026-12-10
+
+- Your Space now remembers which Ohhana template it belongs to and which version it is on, so setting Ohhana up again never makes a duplicate.
+- New section *The Space marker*: a small record, `ohhana.json`, kept with the Space's own files, so it survives removing the Ohhana skill, the connection and Muse's local files. Fallbacks for Spaces that cannot hold a file: a single `ohhana` key in the Space's configuration, then one comment in its main source file, then Muse's notes.
+- It holds only: marker version, role (`creator` or `installer`), template id, share link (`null` until there is one), template version, creator username, the skill version that wrote it, created and updated times; for an installer also the install id and the pinned version. Nothing personal: answers stay in the install record.
+- Written when a draft is saved, sent for review, approved, given a new version or deleted, and when an install is verified, updated, rolled back, pinned or unpinned.
+- Read whenever Ohhana work starts on a Space and checked against Ohhana when signed in. If a template was already made from the Space, Muse says so and asks whether to update it or make a separate one; it never silently makes a second. An installed Space is not installed again, and its install id is reused.
+- Muse writes a missing marker the next time it touches a Space it knows has a template or an install. The marker is never part of a template and is not narrated to the owner.
+
 ## 2.0.17 — 2026-12-10
 
 - Your Muse says less while it makes a template: the step it is on and one plain sentence, and a single result line after testing with the similarity and anything you need to decide.
