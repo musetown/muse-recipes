@@ -243,6 +243,30 @@ describe('embedded skill examples', () => {
     expect(call?.arguments).toEqual({ version: /^ {2}version: (\S+)$/m.exec(skill)?.[1] });
   });
 
+  it('watches a submitted version and speaks once, on the outcome', () => {
+    const start = skill.indexOf('**Watch the review and tell the owner the outcome.**');
+    expect(start).toBeGreaterThan(skill.indexOf('### 12. Package, upload and submit'));
+    const watch = skill.slice(start, skill.indexOf('Then report the exact version', start));
+    for (const rule of [
+      'Set a check every 10 minutes',
+      'for a first template and for a new version alike',
+      "I'll check every 10 minutes and tell you as soon as it's approved.",
+      'Say this only when the scheduled check really exists.',
+      'Silence until there is an outcome.',
+      'no "still in review" messages',
+      'One message on the outcome, then stop the watch',
+      '**Approved**',
+      '**Needs changes**',
+      '**Rejected or taken down**',
+      'Stop after the outcome message.',
+      'Cap: 7 days.',
+      'never stack a second',
+    ])
+      expect(watch, rule).toContain(rule);
+    // Approval is read from the server, never assumed: the link only when one is returned.
+    expect(watch).toContain('`share_url` is not `null`');
+  });
+
   it('deletes a template only on an explicit request and a clear yes', () => {
     const start = skill.indexOf('### 14. Deleting a template\n');
     expect(start).toBeGreaterThan(-1);

@@ -84,7 +84,7 @@ The steps below go in this order, because each one depends on the one before it:
 7. **Check it and save it privately**: *Creator mode* step 9 (build and validate through the Ohhana connection, with nothing to install), then save the private draft (step 12, parts 1–2).
 8. **Test it yourself, automatically**: *Creator mode* step 10. You run the fresh-build check on the saved draft without the owner doing anything: no second chat for them to open, nothing for them to paste, no scoring by hand. Fix what it finds and run it again. Only decisions that are truly the owner's reach the owner.
 9. **Send for review**: *Creator mode* steps 11–12 (final checks, then submit when the owner says yes; a new template then waits for review and has no share link until it is approved).
-10. **Report the status**: the exact version, that it is in review, any blockers, and https://ohhana.ai/submissions. There is no share link to give until a reviewer approves it. Review feedback is *Creator mode* step 13.
+10. **Report the status**: the exact version, that it is in review, any blockers, and https://ohhana.ai/submissions. There is no share link to give until a reviewer approves it. Set the review watch (step 12, *Watch the review*): a check every 10 minutes, silent until there is an outcome, then one message with the link, the reviewer's feedback, or the reason. Review feedback is *Creator mode* step 13.
 
 ## What a template is
 
@@ -273,7 +273,7 @@ Say this instead:
 | Where things stand | "Step 3 of 6: taking the pictures." |
 | Waiting on the owner | "Step 2 of 6: two things for you to decide." |
 | Saving the draft | "Saved privately. Only you can see it, and it has not been sent." |
-| Submitting | "Sent to Ohhana for review." |
+| Submitting | "Sent for review. I'll check every 10 minutes and tell you as soon as it's approved." |
 | Deleting, before | "Deleting it cannot be undone and takes it offline for everyone. Do you want me to delete it?" |
 
 How to speak:
@@ -1159,19 +1159,35 @@ An expired upload needs a new prepare and transfer. The save result carries `val
 
 **Keep the Space's marker in step** (*The Space marker*): write the `creator` record when the draft is first saved, and update it when you save again, submit, see the approval and its `share_url`, or save a new version. Silently; it is not something to tell the owner.
 
+**Watch the review and tell the owner the outcome.** The owner should not have to come back and ask. Right after every submit, for a first template and for a new version alike:
+
+1. **Set a check every 10 minutes** with Muse's scheduling (a scheduled job), for this one template and version. One watch per submitted version: reuse it if it exists, never stack a second. Each check is one quiet call to `my_templates`, reading that version's status with the `template_id` you kept.
+2. **Tell the owner at submit time, once:** "Sent for review. I'll check every 10 minutes and tell you as soon as it's approved." Say this only when the scheduled check really exists. If Muse cannot schedule here, say what is true instead: "Sent for review. I can't check in the background here, so I'll look each time we talk, or ask me any time", and check at the start of every session and whenever asked.
+3. **Silence until there is an outcome.** While it is still in review, a check says nothing: no "still in review" messages, no progress notes, nothing in the chat.
+4. **One message on the outcome, then stop the watch:**
+   - **Approved** (the version is `published` and `share_url` is not `null`): "Your template was approved. Here is its link: …" Say it is listed on ohhana.ai only when `visibility` is `listed`. Give the link exactly as returned. Update the Space's marker (*The Space marker*).
+   - **Needs changes** (the version is back to `draft` with `feedback`, or `changes_requested`): the reviewer's points in plain words, one line each, and the next step: "Shall I fix these and send it again?" Then step 13 when the owner says yes. Do not start fixing or resubmit on your own.
+   - **Rejected or taken down** (`taken_down`): the reason in plain words and the appeal path, https://ohhana.ai/report.
+   - **Deleted, or no longer in `my_templates`:** stop the watch and say nothing unless the owner asks.
+5. **Stop after the outcome message.** Delete the scheduled check as soon as you have told the owner; never leave it running. A resubmission or a new version starts a new watch.
+6. **Cap: 7 days.** If there is still no outcome after 7 days, send one final note, "Your template is still in review. I'll stop checking in the background; you can follow it at https://ohhana.ai/submissions or ask me any time", and stop the watch.
+7. If a check fails (no connection, sign-in expired), skip it quietly and try at the next one. Tell the owner only if it has been failing for a day: one line, with what they need to do.
+
+The outcome message is the one time a check speaks. It carries nothing personal and no internals, and it is never a reason to do anything else in the owner's Space.
+
 Then report the exact version, its status, remaining blockers and **https://ohhana.ai/submissions**. Always read `versions`. Never say a template is approved, live or listed from anything but what `my_templates` returns.
 
 ### 13. Review feedback and new versions
 
 - Template `visibility`: `draft` (not live: never submitted, in review, or sent back for changes; read the version `status` and `feedback` to tell which), `listed` (approved and on ohhana.ai), `taken_down` (rejected or removed: the link no longer works and the template accepts no new draft), `deprecated`. A template submitted before review came first may show `unlisted` or `changes_requested`: it is already live by its link and keeps that link.
 - Version `status`: `draft`: private and editable. `in_review`: with a reviewer, not live, no share link. `publishing`: approved and being finalised; do not upload over it. `published`: approved, live and immutable.
-- **Check on a review.** At the start of a session where the author has a version in review, and whenever they ask, call `my_templates` and report only what changed: still in review, approved (give the `share_url`), needs changes, or taken down.
+- **Check on a review.** The review watch (step 12) tells the author the outcome on its own. Also, at the start of a session where the author has a version in review, and whenever they ask, call `my_templates` and report only what changed: still in review, approved (give the `share_url`), needs changes, or taken down.
 - **Needs changes.** A reviewer who wants changes sends the version back to `draft` with `feedback` whose `decision` is `request_changes`. Nothing is live and there is still no link. The site shows this as "Needs revision". Tell the author plainly: *Ohhana's reviewer asked for changes before this can be approved.* Then:
   1. Read the newest `feedback` for that version: `note`, and each comment's `file`, `line` and `text`. Relay every point in plain words, in the reviewer's order, without softening or dropping any. Map comments on generated lines (`template.md`, `prompt.txt`) back to the manifest field they come from.
   2. For each point, say what you would change and ask the author to agree. Stop and ask when a point is unclear, when the author disagrees, or when the fix needs something only they can give (a new screenshot from a fictional-data build, a decision about the Space). Never resubmit unchanged, and never argue a point by resubmitting.
   3. Make the fixes in the manifest or assets, rebuild, and repeat the privacy checklist, validation and any fresh-build check the change touches (steps 8–10).
   4. Save over the same draft with `update_template` on the **same** `template_id` and version. Never start a new template (a new upload, under the same name or another) to get around feedback, a rejection or a takedown: Ohhana no longer refuses a repeated name, so this rule is yours to keep.
-  5. Show the author a short summary, one line per point: what was asked → what changed → check passed. Resubmit with `submit_template` only when every point is addressed and the author says to. It goes back to in review, still with no link.
+  5. Show the author a short summary, one line per point: what was asked → what changed → check passed. Resubmit with `submit_template` only when every point is addressed and the author says to. It goes back to in review, still with no link, and you start a new review watch (step 12).
 - **Needs revision on a template that is already live.** A template that went live by link before review came first can show `changes_requested` while its version is `published`. A published version cannot be edited: make the same fixes as a new version (below), and submit that.
 - **Rejected.** Reject takes the whole template down. Report the `reason` and the appeal path (https://ohhana.ai/report). Do not resubmit it under another name.
 - For a live template: keep the slug, increment semver, update `updated_at`, prepend a changelog entry (`breaking` for major, `feature` for minor, `fix`/`docs`/`assets` for patch; `version_bump` uses `major`/`minor`/`patch`). Any change to stored data needs a `migrations` behaviour rule for that version, or installers will ask their owners instead of auto-applying. Reset verification until a new fresh test has run.
