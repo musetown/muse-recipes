@@ -615,8 +615,20 @@ describe('M5 private writes, review and account lifecycle', () => {
     expect(links[0]).toMatch(/^https:\/\/ohhana\.ai\/s\/[A-Za-z0-9_-]{22}$/);
     expect(links[1]).toMatch(/^https:\/\/ohhana\.ai\/s\/[A-Za-z0-9_-]{22}$/);
     expect(links[0]).not.toBe(links[1]);
-    for (const link of links)
-      expect((await api(w, new URL(String(link)).pathname)).statusCode).toBe(200);
+    // Each page names its own template for installing, and that is what the installer resolves.
+    for (const [link, made] of [
+      [links[0], first],
+      [links[1], second],
+    ] as const) {
+      const page = await api(w, new URL(String(link)).pathname);
+      expect(page.statusCode).toBe(200);
+      expect(page.body).toContain(`/api/templates/${made.slug}/download`);
+      const got = await mcp(w, 'get_template', { slug: made.slug }, 'other');
+      expect(got.body.result?.structuredContent).toMatchObject({
+        id: made.template_id,
+        slug: made.slug,
+      });
+    }
     // One creator may have two of the same name; then the name alone does not say which.
     const twin = await save('other');
     expect(twin.template_id).not.toBe(second.template_id);
