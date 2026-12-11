@@ -635,24 +635,31 @@ describe('account navigation and template page copy', () => {
     for (const path of [`/s/${r.short_id}`, '/create', '/account'])
       expect(renderPage(path, snapshot)).not.toMatch(/remix/i);
   });
-  it('shows the description and authored notes in About, and only the description without notes', () => {
+  it('shows authored notes under their labels, without repeating what the description says', () => {
     const data = structuredClone(snapshot);
     const r = data.entries[0]!.recipe;
     const path = `/s/${r.short_id}`;
     r.brief = null;
-    expect(renderPage(path, data)).toContain(
-      `<section id="about" class="detail-section about"><h2>About this template</h2><p>${escape(r.description)}</p></section>`,
-    );
+    const bare = renderPage(path, data);
+    expect(bare).toContain(`<p class="detail-description">${escape(r.description)}</p>`);
+    expect(bare).not.toMatch(/<h2>(What it does|How people use it|Caveats)<\/h2>/);
+    // With no note from the creator, the questions Muse asks are listed once.
+    expect(bare.match(/<h2>What Muse asks you first<\/h2>/g)).toHaveLength(1);
     r.brief = {
       what_it_does: 'Plans a week of <training>.',
       caveats: ['Built around one gym.'],
       how_to_use: [],
     };
     const html = renderPage(path, data);
-    expect(html).toContain('<h2>About this template</h2>');
-    expect(html).toContain('<a href="#about">About</a>');
-    expect(html).toContain('<h3>What it does</h3><p>Plans a week of &lt;training&gt;.</p>');
-    expect(html).toContain('<h3>Caveats</h3>');
-    expect(html).not.toContain('<h3>How people use it</h3>');
+    // "What it does" would say the description again, so it is not shown.
+    expect(html).not.toContain('Plans a week of');
+    expect(html).toContain('<h2>Caveats</h2><p>Built around one gym.</p>');
+    expect(html).not.toContain('<h2>How people use it</h2>');
+    r.brief = { customization: ['Muse asks about <your> gym.'] };
+    const noted = renderPage(path, data);
+    expect(noted).toContain(
+      '<h2>How your Muse customizes it</h2><p>Muse asks about &lt;your&gt; gym.</p>',
+    );
+    expect(noted).not.toContain('What Muse asks you first');
   });
 });
