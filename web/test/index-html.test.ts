@@ -121,21 +121,30 @@ describe('static public pages', () => {
     expect(html).toContain(escape(r.title));
     expect(html).not.toContain('src="javascript:');
   });
-  it('shows an approved template’s icon on its page and its cards, and nothing in its place without one', () => {
+  it('shows an approved template’s icon on its page, its browse card and its home tile; without one, only home fills the place, with a letter', () => {
     const data = structuredClone(snapshot);
     data.source = 'api';
     const r = data.entries[0]!.recipe;
     const none = [`/s/${r.short_id}`, '/', '/browse'].map((path) => renderPage(path, data));
     for (const html of none) expect(html).not.toContain('class="template-icon"');
+    expect(none[1]).toContain(
+      `<span class="tile-letter" aria-hidden="true">${r.title.charAt(0)}</span><h3>${escape(r.title)}</h3>`,
+    );
+    expect(`${none[0]}${none[2]}`).not.toContain('tile-letter');
     const icon = `/assets/templates/${r.slug}/1.0.2/${'9'.repeat(32)}/assets/thumbs/icon-256.webp`;
     r.icon_url = icon;
     expect(renderPage(`/s/${r.short_id}`, data)).toContain(
       `<div class="title-line"><img class="template-icon" src="${icon}" alt="" width="56" height="56" loading="lazy" /><h1>`,
     );
-    for (const path of ['/', '/browse'])
-      expect(renderPage(path, data)).toContain(
-        `<span class="card-title"><img class="template-icon" src="${icon}" alt="" width="28" height="28" loading="lazy" /><h3>`,
-      );
+    expect(renderPage('/browse', data)).toContain(
+      `<span class="card-title"><img class="template-icon" src="${icon}" alt="" width="28" height="28" loading="lazy" /><h3>`,
+    );
+    // Home is a row of icons with the name underneath: no screenshot, creator or numbers.
+    const home = renderPage('/', data);
+    expect(home).toContain(
+      `<article class="recipe-card tile"><a class="card-link" href="/s/${r.short_id}" aria-label="Explore ${escape(r.title)}"><img class="template-icon" src="${icon}" alt="" width="80" height="80" loading="lazy" /><h3>${escape(r.title)}</h3></a></article>`,
+    );
+    expect(home).not.toMatch(/card-visual|class="author"|tile-letter/);
     // Only the public resized copy is ever linked: not the original, a private link or another site.
     for (const bad of [
       icon.replace('thumbs/icon-256.webp', 'icon.png'),
@@ -170,13 +179,13 @@ describe('static public pages', () => {
     expect(page).toContain(
       `property="og:image" content="https://ohhana.ai${base}/thumbs/01-home-400.webp"`,
     );
-    for (const path of ['/', '/browse']) {
-      const html = renderPage(path, data);
-      expect(html).not.toContain('Screenshots coming soon');
-      expect(html).toContain(`<img src="${base}/thumbs/01-home-400.webp" alt=`);
-      // Only the 400px size is public: no 800px candidate, no original to fall back to.
-      expect(html).not.toMatch(/-800\.webp|srcset=|data-original=/);
-    }
+    const cards = renderPage('/browse', data);
+    expect(cards).not.toContain('Screenshots coming soon');
+    expect(cards).toContain(`<img src="${base}/thumbs/01-home-400.webp" alt=`);
+    // Only the 400px size is public: no 800px candidate, no original to fall back to.
+    expect(cards).not.toMatch(/-800\.webp|srcset=|data-original=/);
+    // Home shows icons, not screenshots.
+    expect(renderPage('/', data)).not.toMatch(/screenshots\/|Screenshots coming soon/);
     // An original still resolves to its public thumbnail.
     r.screenshots = [
       { url: `${base}/01-home.png`, alt: 'Home', caption: '', width: 1170, height: 2532 },
@@ -421,14 +430,14 @@ describe('creation and honest discovery', () => {
     };
     for (const n of [1, MARQUEE_MIN - 1]) {
       const html = make(n);
-      expect(html.match(/class="recipe-card"/g)).toHaveLength(n);
+      expect(html.match(/class="recipe-card tile"/g)).toHaveLength(n);
       expect(html).not.toMatch(/data-marquee/);
       expect(html).toContain('showcase-few');
     }
     const many = make(20);
     expect(many).toContain('data-marquee');
     expect(many).toContain('data-marquee-toggle');
-    expect(many.match(/class="recipe-card"/g)).toHaveLength(12);
+    expect(many.match(/class="recipe-card tile"/g)).toHaveLength(12);
     expect(many.indexOf('href="/s/short-test-only-19"')).toBeLessThan(
       many.indexOf('href="/s/short-test-only-18"'),
     );
