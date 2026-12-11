@@ -2,6 +2,7 @@ import './status';
 import './rating';
 import './product';
 import './carousel';
+import './blink';
 import { copyPrompt } from './copy';
 import { selectCards, type SearchCard } from './browse';
 

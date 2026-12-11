@@ -223,7 +223,7 @@ describe('M4B community marketplace', () => {
     );
     expect(home).toContain('href="/browse">Browse all templates');
     expect(home).toContain(
-      '<a class="button" href="/create">Get started <span aria-hidden="true">→</span></a>',
+      '<a class="button secondary" href="/create">Get started <span aria-hidden="true">→</span></a>',
     );
     expect(home.indexOf('Browse all templates')).toBeLessThan(home.indexOf('Get started'));
     expect(home).not.toContain(contributePrompt);
@@ -359,7 +359,7 @@ describe('creation and honest discovery', () => {
       '<h1>Find Space templates for Muse <span class="h1-line">Built by the community.</span></h1>',
     );
     expect(html).toContain(
-      '<a class="button" href="/create">Get started <span aria-hidden="true">→</span></a>',
+      '<a class="button secondary" href="/create">Get started <span aria-hidden="true">→</span></a>',
     );
   });
   it('moves the showcase only when there are enough real templates, never padding or repeating in markup', () => {

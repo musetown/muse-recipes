@@ -1959,11 +1959,11 @@ h1 em {
 }
 
 /* Home: two sells on one screen. Find templates (a small moving row of real
-   cards), then the Create panel. The whole Create panel, button included, must
-   sit inside the first screen on desktop (1440x900) and mobile (390x844) with
-   cards, and start in the top half when the catalog is empty. */
+   cards), then Create. All of Create, button included, must sit inside the
+   first screen on desktop (1440x900) and mobile (390x844), with or without
+   cards. */
 .home-find {
-  padding-top: 20px;
+  padding-top: 48px;
   text-align: center;
 }
 .home-intro {
@@ -1994,7 +1994,7 @@ body {
 }
 .showcase {
   --gutter: max(0px, (100vw - 1200px) / 2, 32px);
-  margin-top: 22px;
+  margin-top: 40px;
   margin-inline: calc(50% - 50vw);
 }
 .showcase-track {
@@ -2118,15 +2118,33 @@ body {
 .showcase-pause[aria-pressed='true'] .icon-play {
   display: inline;
 }
-/* Create: the second hero. A quiet panel so it reads as its own offer, not a
-   footer to the row above. Headline, one line of why, one button. */
+/* Create: the second hero, led by its type. No box and no fill: the deer on
+   a hairline sets it apart from the row above, then headline, one line, one
+   quiet outlined button. */
 .home-create {
-  margin: 14px 0 56px;
-  padding: 40px 32px 36px;
-  border: 1px solid var(--rule);
-  border-radius: 24px;
-  background: var(--surface);
+  margin: 20px 0 64px;
   text-align: center;
+}
+.home-create-mark {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 28px;
+  color: var(--ink);
+}
+.home-create-mark::before,
+.home-create-mark::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--rule);
+}
+.home-create-mark svg {
+  display: block;
+}
+/* Eyes close about their own middle (web/src/blink.ts runs the blink). */
+.deer-eye {
+  transform-box: fill-box;
+  transform-origin: center;
 }
 .home-create h2 {
   font-size: clamp(30px, 3vw, 42px);
@@ -2138,15 +2156,12 @@ body {
 .home-create .hero-description {
   max-width: 560px;
   margin: 12px auto 0;
-  color: #4a4a4a;
   font-size: 17px;
 }
 .home-create .button {
   gap: 8px;
-  min-height: 48px;
-  margin-top: 22px;
-  padding-inline: 32px;
-  font-size: 15px;
+  margin-top: 24px;
+  padding-inline: 20px;
 }
 @media (prefers-reduced-motion: no-preference) {
   .home-intro h1 {
@@ -2168,10 +2183,10 @@ body {
 @media (max-width: 640px) {
   .showcase {
     --gutter: 18px;
-    margin-top: 16px;
+    margin-top: 28px;
   }
   .home-find {
-    padding-top: 8px;
+    padding-top: 28px;
   }
   .home-intro h1 {
     font-size: clamp(27px, 7.6vw, 31px);
@@ -2193,9 +2208,15 @@ body {
     font-size: 13px;
   }
   .home-create {
-    margin: 8px 0 40px;
-    padding: 24px 20px 22px;
-    border-radius: 20px;
+    margin: 12px 0 44px;
+  }
+  .home-create-mark {
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .home-create-mark svg {
+    width: 40px;
+    height: 32px;
   }
   .home-create h2 {
     font-size: clamp(24px, 7vw, 28px);
@@ -2206,8 +2227,7 @@ body {
     line-height: 1.5;
   }
   .home-create .button {
-    width: 100%;
-    margin-top: 16px;
+    margin-top: 18px;
   }
 }
 
