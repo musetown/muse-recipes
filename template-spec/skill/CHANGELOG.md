@@ -2,6 +2,13 @@
 
 Newest first. The first bullet of each entry is the one line shown to owners when their skill updates.
 
+## 2.0.14 — 2026-12-10
+
+- Your Muse can delete one of your templates when you ask. It first tells you plainly that this is permanent and takes the template offline for everyone, and only deletes after a clear yes.
+- New Creator mode step 14, *Deleting a template*, for the `delete_template` tool: only on the owner's explicit request; the plain-words warning (cannot be undone, offline for everyone, files erased, the name stays taken, people who built it keep their copy); a clear yes to that question before `confirm: true`; one template per yes.
+- Never used to start over, to fix a version that was sent back, or to get round a rejection: a new draft, addressing the feedback, or a new version do those.
+- *What this skill never does* now says it never deletes a template unless the owner asks.
+
 ## 2.0.13 — 2026-12-10
 
 - Making a template is now a guided conversation: your Muse asks you each choice that is yours, with a suggestion, keeps a short list of what still needs deciding, and shows how similar the template is to your Space.

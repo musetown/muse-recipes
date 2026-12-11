@@ -35,6 +35,7 @@ describe('embedded skill examples', () => {
         'submit_template',
         'my_templates',
         'update_template',
+        'delete_template',
         'use_template',
         'my_installs',
         'check_for_updates',
@@ -99,6 +100,25 @@ describe('embedded skill examples', () => {
     // The plain-words section no longer forbids the one number the owner follows.
     expect(section('Talk to the owner in plain words')).toContain('**similarity**');
     expect(skill).not.toContain('Never a score.');
+  });
+
+  it('deletes a template only on an explicit request and a clear yes', () => {
+    const start = skill.indexOf('### 14. Deleting a template\n');
+    expect(start).toBeGreaterThan(-1);
+    const section = skill.slice(start, skill.indexOf('\n---\n', start));
+    for (const rule of [
+      'Only when the owner asks to delete it',
+      'cannot be undone',
+      'offline for everyone',
+      'The name stays taken',
+      'keep their own copy',
+      'A clear yes, to that question.',
+      'To start over, save a new draft.',
+      'A rejected template is not fixed by deleting it',
+    ])
+      expect(section, rule).toContain(rule);
+    const call = calls.find((entry) => entry.name === 'delete_template');
+    expect(call?.arguments).toEqual({ template_id: 'template:pocket-budget', confirm: true });
   });
 
   it('uses declared, type-valid answers and the actual version in the installer example', () => {
