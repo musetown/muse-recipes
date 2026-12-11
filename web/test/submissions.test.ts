@@ -424,8 +424,12 @@ describe('manage template page', () => {
       );
       expect(html).toContain('<dialog id="delete-template" class="muse-dialog danger-dialog"');
       expect(html).toContain('Delete &lt;Example&gt;?');
-      expect(html).toContain('Deleting takes it offline for all users');
-      expect(html).toContain('People who already use it keep using their own copy.');
+      // Said the same way on the page and in the confirmation.
+      expect(
+        html.match(
+          /Deleting your template will take it off the Ohhana platform, but users already using it will keep their local copy\./g,
+        ),
+      ).toHaveLength(2);
       expect(html).toContain('This cannot be undone.');
       expect(html).toContain('<button type="button" class="danger" id="confirm-delete">');
       // The page asks first: the button that deletes is only inside the dialog.
@@ -433,8 +437,6 @@ describe('manage template page', () => {
         html.indexOf('<dialog id="delete-template"'),
       );
     }
-    expect(manageTemplate(states[0]!)).toContain('its link stops working and it leaves ohhana.ai');
-    expect(manageTemplate(states[1]!)).not.toContain('its link stops working');
   });
   it('says In review, with no link promised, while a first submission waits for a reviewer', () => {
     const waiting = {

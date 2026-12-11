@@ -197,7 +197,7 @@ export const TOOLS = [
   {
     name: 'delete_template',
     description:
-      'Delete one of your own templates, in any state (draft, in review, live). Requires recipes:create. It cannot be undone: the template goes offline for everyone, its link stops working and it leaves ohhana.ai; people who already use it keep their own copy. Before calling, tell the owner exactly that and get a clear yes, then send confirm: true. Never call it to "start over" or fix a problem: a new version does that.',
+      'Delete one of your own templates, in any state (draft, in review, live). Requires recipes:create. It cannot be undone: deleting the template takes it off the Ohhana platform (its link stops working), but users already using it keep their local copy. Before calling, tell the owner exactly that and get a clear yes, then send confirm: true. Never call it to "start over" or fix a problem: a new version does that.',
     inputSchema: object({ template_id: text, confirm: { type: 'boolean' } }, [
       'template_id',
       'confirm',

@@ -2896,3 +2896,56 @@ button.danger:hover {
     align-items: flex-start;
   }
 }
+
+/* Phone: every version is the same stack: what it is, its images, then its one action across the row. */
+@media (max-width: 700px) {
+  .manage .version-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 18px 0;
+  }
+  .manage .version-row .version-info {
+    order: 1;
+    gap: 4px;
+  }
+  .manage .version-shots {
+    order: 2;
+    justify-self: start;
+  }
+  .manage .version-actions {
+    order: 3;
+  }
+  .manage .version-actions button {
+    width: 100%;
+    min-height: 44px;
+  }
+  .manage .text-button {
+    margin-top: 4px;
+  }
+  .manage .new-version {
+    margin: 8px 0 0;
+  }
+  .manage .detail-section > h2 + .version-row {
+    padding-top: 6px;
+  }
+  .danger-zone {
+    gap: 16px;
+    margin-top: 32px;
+    padding: 18px;
+  }
+  .danger-zone > button,
+  .muse-dialog .actions button {
+    width: 100%;
+    min-height: 44px;
+  }
+  .muse-dialog .actions {
+    flex-direction: column-reverse;
+  }
+}
+/* Wider screens: the same image column on every row, so the text lines up. */
+@media (min-width: 701px) {
+  .manage .version-shots {
+    width: 136px;
+  }
+}
