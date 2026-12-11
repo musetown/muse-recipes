@@ -278,6 +278,14 @@ export function createApiHandler(deps: Deps) {
           slug: detail[1],
           ...(query.has('version') ? { version: query.get('version') } : {}),
         });
+        if (deps.products)
+          result = {
+            ...result,
+            viewer_rating: await new Engagement(deps.products, deps.catalog).viewerRating(
+              result.slug,
+              principal?.sub,
+            ),
+          };
         if (deps.products && !detail[2])
           await new Engagement(deps.products, deps.catalog).download(
             result.slug,
@@ -331,7 +339,12 @@ export function createApiHandler(deps: Deps) {
             },
             body: '',
           };
-        const response = json((status = error.status), context.awsRequestId, { error: error.code });
+        const response = json((status = error.status), context.awsRequestId, {
+          error: error.code,
+          ...(error.status === 401 && /^\/api\/engagement\/(rate|rating\/)/.test(event.rawPath)
+            ? { message: 'Sign in to rate this template.', sign_in_url: '/api/auth/login' }
+            : {}),
+        });
         return {
           ...response,
           headers: {

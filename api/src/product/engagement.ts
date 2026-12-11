@@ -64,6 +64,11 @@ export class Engagement {
       return fail(404, 'not_found', 'Template not found.');
     return m;
   }
+  async viewerRating(slug: string, sub?: string): Promise<number | null> {
+    if (!sub) return null;
+    const row = await this.store.get(`TEMPLATE#${slug}`, `RATING#${sub}`);
+    return typeof row?.stars === 'number' ? row.stars : null;
+  }
   async ratingState(p: Principal, slug: string) {
     const profile = await this.products.active(p.sub);
     const m = await this.publicTemplate(slug);

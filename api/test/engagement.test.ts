@@ -121,12 +121,12 @@ async function mcp(
   };
 }
 describe('M6 ratings, counters and private installs', () => {
-  it('stores one rating, replaces by delta, computes the current global Bayesian prior and renders real aggregates', async () => {
+  it('stores one rating, replaces by delta, computes the arithmetic mean and renders real aggregates', async () => {
     const w = await setup();
     expect((await api(w, '/api/engagement/rate', { template_id: slug, stars: 5 })).statusCode).toBe(
       200,
     );
-    expect((await w.catalog.get({ slug })).rating).toEqual({ count: 1, average: null });
+    expect((await w.catalog.get({ slug })).rating).toEqual({ count: 1, average: 5 });
     await w.engagement.rate(w.principal('reviewer'), { template_id: slug, stars: 3 });
     w.put({ PK: 'USER#third', SK: 'PROFILE', createdAt: '2026-01-01T00:00:00Z' });
     await w.engagement.rate(w.principal('third'), { template_id: slug, stars: 4 });
@@ -140,19 +140,68 @@ describe('M6 ratings, counters and private installs', () => {
       ratingSum: 20,
       GSI1SK: 'second',
     });
-    // m = 32/13; C = 5, so (5*m + 12)/8 = 3.038…
-    expect((await w.catalog.get({ slug })).rating.average).toBe(3);
+    // Other templates do not affect this template’s displayed average.
+    expect((await w.catalog.get({ slug })).rating.average).toBe(4);
     const changed = await mcp(w, 'rate_template', { template_id: slug, stars: 1 });
-    expect(changed.body.result.structuredContent.rating).toEqual({ count: 3, average: 2.3 });
+    expect(changed.body.result.structuredContent.rating).toEqual({ count: 3, average: 2.7 });
     expect(w.get(`TEMPLATE#${slug}`, 'METADATA')).toMatchObject({
       ratingCount: 3,
       ratingSum: 8,
       ratingDistribution: { '1': 1, '3': 1, '4': 1, '5': 0 },
     });
     const page = await api(w, `/s/${(await w.catalog.get({ slug })).short_id}`, undefined, '', '');
-    expect(page.body).toContain('2.3 / 5 · 3 ratings');
+    expect(page.body).toContain('2.7 / 5 · 3 ratings');
     expect(page.body).toContain('No written reviews yet');
     expect(page.body).not.toContain('creator@example.test');
+  }, 15000);
+  it('rejects non-whole stars and text, blocks signed-out writes and exposes only the viewer rating', async () => {
+    const w = await setup();
+    for (const stars of [0, 6, 2.5, -1, '5', null, true]) {
+      const response = await api(w, '/api/engagement/rate', { template_id: slug, stars });
+      expect(response.statusCode).toBe(400);
+    }
+    for (const field of ['text', 'review', 'review_text'])
+      expect(
+        (
+          await api(w, '/api/engagement/rate', {
+            template_id: slug,
+            stars: 5,
+            [field]: 'legacy secret review',
+          })
+        ).statusCode,
+      ).toBe(400);
+    const denied = await api(w, '/api/engagement/rate', { template_id: slug, stars: 5 }, '', '');
+    expect(denied.statusCode).toBe(401);
+    expect(JSON.parse(denied.body!)).toMatchObject({ sign_in_url: '/api/auth/login' });
+    expect((await w.catalog.get({ slug })).rating).toEqual({ count: 0, average: null });
+    await w.engagement.rate(w.principal('other'), { template_id: slug, stars: 5 });
+    const row = w.get(`TEMPLATE#${slug}`, 'RATING#other')!;
+    w.put({ ...row, text: 'legacy secret review', review: 'legacy secret review' });
+    for (const path of [
+      `/api/templates/${slug}/preview`,
+      `/api/templates/${slug}`,
+      `/api/engagement/rating/${slug}`,
+    ]) {
+      const response = await api(w, path);
+      expect(response.statusCode).toBe(200);
+      expect(response.body).not.toContain('legacy secret review');
+      if (path.startsWith('/api/templates/'))
+        expect((JSON.parse(response.body!) as { viewer_rating: number | null }).viewer_rating).toBe(
+          5,
+        );
+    }
+    const anonymous = await api(w, `/api/templates/${slug}/preview`, undefined, '', '');
+    expect(
+      (JSON.parse(anonymous.body!) as { viewer_rating: number | null }).viewer_rating,
+    ).toBeNull();
+    const other = await api(w, `/api/templates/${slug}/preview`, undefined, undefined, 'reviewer');
+    expect((JSON.parse(other.body!) as { viewer_rating: number | null }).viewer_rating).toBeNull();
+    const result = await mcp(w, 'get_template', { slug });
+    expect(result.body.result.structuredContent).toMatchObject({ viewer_rating: 5 });
+    expect(JSON.stringify(result.body)).not.toContain('legacy secret review');
+    await w.engagement.rate(w.principal('other'), { template_id: slug, stars: 2 });
+    expect((await w.catalog.get({ slug })).rating).toEqual({ count: 1, average: 2 });
+    expect(w.get(`TEMPLATE#${slug}`, 'RATING#other')).not.toHaveProperty('text');
   }, 15000);
   it('enforces 24 hours, creator exclusion, scope, current deactivation and rating-change budgets', async () => {
     const w = await setup();
