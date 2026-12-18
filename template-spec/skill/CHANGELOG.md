@@ -2,6 +2,17 @@
 
 Newest first. The first bullet of each entry is the one line shown to owners when their skill updates.
 
+## 2.0.20 — 2026-12-18
+
+- Your Muse now always deletes the test copies it makes while creating a template, and checks they are gone, before it tells you the work is done.
+- **Fix.** Making a template could leave a duplicate test Space in the owner's sidebar. "Delete the test Spaces" was one sentence at the end of the fresh-build check, and the clean copy used for pictures had no cleanup instruction at all.
+- New Creator mode rule, *Clean up: nothing temporary is left behind*, and a matching line in *What this skill never does*: the clean copy, every fresh-build test Space (both runs, every round) and any trial build are temporary and are deleted before the work is reported done. The owner's original Space is never touched.
+- Muse records each temporary Space's id the moment it creates it, and deletes only what is on that list, never anything picked by name.
+- Each one is deleted as soon as its evidence is captured, not in a batch at the end; on failure, interruption or abandoning the flow, Muse cleans up before stopping, and a later session cleans leftovers first.
+- Deletion is verified before Muse says it is done. If deleting needs the owner's approval, Muse asks then and there. The only exception is the owner explicitly asking to keep one, which is recorded.
+- The publish checklist gains "No temporary Spaces remain", and the final report is not done while cleanup is outstanding. The owner hears one line: "Test copies cleaned up."
+- Installer mode applies the same rule to any throwaway trial build; the owner's real installed Space stays.
+
 ## 2.0.19 — 2026-12-10
 
 - One sign-in now covers both using templates and sharing your own, so creating a template after installing one no longer gets stuck at the save.
