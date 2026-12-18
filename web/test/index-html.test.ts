@@ -26,7 +26,13 @@ describe('static public pages', () => {
       const title = /<title>(.*?)<\/title>/.exec(html)?.[1];
       expect(html).toContain(`property="og:title" content="${title}"`);
       expect(html).toContain('property="og:description"');
-      expect(title).toBe('Ohhana - Muse Spaces built by the community');
+      // A template's page is titled by the template; every other page keeps the site's title.
+      const shared = snapshot.entries.find((entry) => path === `/s/${entry.recipe.short_id}`);
+      expect(title).toBe(
+        shared
+          ? `${escape(shared.recipe.title)} on Ohhana`
+          : 'Ohhana - Muse Spaces built by the community',
+      );
       expect(html).toContain(
         'property="og:site_name" content="Ohhana - Muse Spaces built by the community"',
       );
@@ -438,6 +444,106 @@ describe('not-found page', () => {
       expect(html).not.toMatch(/rel="canonical"|property="og:url"/);
       expect(html).toContain('<meta name="robots" content="noindex" />');
     }
+  });
+});
+
+describe('link previews', () => {
+  const SITE = 'Ohhana - Muse Spaces built by the community';
+  const dir = `/assets/templates/apartment-gym-workout/1.0.1/${'a'.repeat(32)}/assets`;
+  const withCover = () => {
+    const data = structuredClone(snapshot);
+    data.source = 'api';
+    const r = data.entries[0]!.recipe;
+    r.cover_url = `${dir}/thumbs/cover-640.webp`;
+    r.screenshots = [
+      {
+        url: `${dir}/screenshots/thumbs/01-home-1080.webp`,
+        alt: 'Home in dark mode',
+        caption: '',
+        width: 499,
+        height: 1080,
+      },
+    ];
+    return { data, r };
+  };
+  it('shares a template by its own name, description and large cover, with a large-image card', () => {
+    const { data, r } = withCover();
+    const html = renderPage(`/s/${r.short_id}`, data);
+    const head = html.slice(0, html.indexOf('</head>'));
+    const name = `${escape(r.title)} on Ohhana`;
+    expect(head).toContain(`<title>${name}</title>`);
+    expect(head).toContain(`<meta property="og:title" content="${name}" />`);
+    expect(head).toContain(`<meta name="twitter:title" content="${name}" />`);
+    expect(head).toContain(`<meta property="og:site_name" content="${SITE}" />`);
+    expect(head).toContain('<meta property="og:type" content="website" />');
+    for (const tag of [
+      'name="description"',
+      'property="og:description"',
+      'name="twitter:description"',
+    ])
+      expect(head).toContain(`<meta ${tag} content="${escape(r.description)}" />`);
+    const cover = `https://ohhana.ai${dir}/thumbs/cover-1080.webp`;
+    expect(head).toContain(`<meta property="og:image" content="${cover}" />`);
+    expect(head).toContain(`<meta name="twitter:image" content="${cover}" />`);
+    expect(head).toContain('<meta name="twitter:card" content="summary_large_image" />');
+    expect(head).toContain(`<meta property="og:image:alt" content="${escape(r.title)} cover" />`);
+    // No size is claimed: the catalog does not carry the cover's dimensions.
+    expect(head).not.toMatch(/og:image:(?:width|height)|Home in dark mode/);
+    expect(head.match(/property="og:image"/g)).toHaveLength(1);
+  });
+  it('falls back to the first screenshot without a usable cover, then to the brand image', () => {
+    const { data, r } = withCover();
+    const og = () =>
+      /property="og:image" content="([^"]*)"/.exec(renderPage(`/s/${r.short_id}`, data))![1];
+    const shot = `https://ohhana.ai${dir}/screenshots/thumbs/01-home-1080.webp`;
+    // Only the catalog's own cover address, on an approved revision's path, counts.
+    for (const url of [
+      null,
+      `${dir}/thumbs/cover-1080.webp`,
+      `${dir}/thumbs/cover-640.webp?x=1`,
+      `${dir}/thumbs/../thumbs/cover-640.webp`,
+      `/assets/templates/apartment-gym-workout/1.0.1/assets/thumbs/cover-640.webp`,
+      `https://evil.example${dir}/thumbs/cover-640.webp`,
+      `${dir}/cover.png`,
+    ]) {
+      r.cover_url = url;
+      expect(og()).toBe(shot);
+    }
+    const html = renderPage(`/s/${r.short_id}`, data);
+    expect(html).toContain('<meta property="og:image:alt" content="Home in dark mode" />');
+    expect(html).toContain(`<meta name="twitter:image" content="${shot}" />`);
+    r.screenshots = [];
+    expect(og()).toBe('https://ohhana.ai/brand/og-image.png');
+    expect(renderPage(`/s/${r.short_id}`, data)).toContain(
+      `<meta property="og:image:alt" content="${SITE}" />`,
+    );
+  });
+  it('leaves home, browse and create as they were: the site title, the brand image, no card tags', () => {
+    const { data } = withCover();
+    for (const path of ['/', '/browse', '/create']) {
+      const html = renderPage(path, data);
+      expect(html).toContain(`<title>${SITE}</title>`);
+      expect(html).toContain(`<meta property="og:title" content="${SITE}" />`);
+      expect(html).toContain(
+        `<meta property="og:image" content="https://ohhana.ai/brand/og-image.png" /><meta property="og:image:alt" content="${SITE}" />`,
+      );
+      expect(html).not.toContain('twitter:');
+    }
+  });
+  it('escapes a hostile template title everywhere in the head', () => {
+    const { data, r } = withCover();
+    r.title = `"><script>alert(1)</script> & 'Co'`;
+    const html = renderPage(`/s/${r.short_id}`, data);
+    const head = html.slice(0, html.indexOf('</head>'));
+    const safe = escape(`${r.title} on Ohhana`);
+    expect(safe).not.toMatch(/[<>"]/);
+    expect(head).toContain(`<title>${safe}</title>`);
+    expect(head).toContain(`<meta property="og:title" content="${safe}" />`);
+    expect(head).toContain(`<meta name="twitter:title" content="${safe}" />`);
+    expect(head).toContain(
+      `<meta property="og:image:alt" content="${escape(`${r.title} cover`)}" />`,
+    );
+    expect(html).not.toContain('<script>alert(1)</script>');
   });
 });
 

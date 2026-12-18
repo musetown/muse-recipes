@@ -1069,7 +1069,7 @@ describe('M5 private writes, review and account lifecycle', () => {
     const page = await api(w, `/s/${(await w.catalog.get({ slug: 'pocket-budget' })).short_id}`);
     expect(page.statusCode).toBe(200);
     expect(page.body).not.toContain('noindex');
-    expect(page.body).toContain('<title>Ohhana - Muse Spaces built by the community</title>');
+    expect(page.body).toContain('<title>Pocket Budget on Ohhana</title>');
     expect(page.headers?.['cache-control']).toBe('no-store');
     expect([...w.objects.keys()].some((key) => key.startsWith('assets/templates/'))).toBe(true);
     for (const missing of ['/creator/nobody-here', '/@nobody-here']) {

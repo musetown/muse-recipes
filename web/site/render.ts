@@ -53,6 +53,20 @@ export function safeImage(url: string) {
 /** The public, resized copy of an approved version's icon; nothing else is ever linked as one. */
 export const PUBLIC_ICON =
   /^\/assets\/templates\/[a-z0-9-]+\/\d+\.\d+\.\d+\/[a-f0-9]{32}\/assets\/thumbs\/icon-256\.webp$/;
+/** The public, resized copy of an approved version's cover (1200x630 artwork), as the catalog links it. */
+export const PUBLIC_COVER =
+  /^\/assets\/templates\/[a-z0-9-]+\/\d+\.\d+\.\d+\/[a-f0-9]{32}\/assets\/thumbs\/cover-640\.webp$/;
+/**
+ * The picture a shared template link shows: the cover at its largest size.
+ * The catalog links the 640 px cover; the 1080 px one is made beside it by the
+ * same step, so it is derived only from a URL that matches exactly. Anything
+ * else is no cover.
+ */
+export function shareCover(r: Recipe) {
+  return r.cover_url && PUBLIC_COVER.test(r.cover_url)
+    ? r.cover_url.replace(/cover-640\.webp$/, 'cover-1080.webp')
+    : undefined;
+}
 /** A template's icon as a small square tile; a template without one shows nothing in its place. */
 function icon(r: Recipe, size: number) {
   return r.icon_url && PUBLIC_ICON.test(r.icon_url)
@@ -419,7 +433,14 @@ export function renderPage(
   // /upload is the old address of the Create page, and /submissions of the
   // account page: same page, one canonical URL.
   const canonical = path === '/upload' ? '/create' : path === '/submissions' ? '/account' : path;
-  const image =
-    (recipe?.screenshots[0] && safeImage(recipe.screenshots[0].url)) || '/brand/og-image.png';
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${escape(title)}</title><meta name="description" content="${escape(description)}" />${notFound ? '' : `<link rel="canonical" href="https://ohhana.ai${escape(canonical)}" />`}<meta property="og:type" content="website" /><meta property="og:site_name" content="${title}" /><meta property="og:title" content="${escape(title)}" /><meta property="og:description" content="${escape(description)}" />${notFound ? '' : `<meta property="og:url" content="https://ohhana.ai${escape(canonical)}" />`}${image ? `<meta property="og:image" content="https://ohhana.ai${escape(image)}" /><meta property="og:image:alt" content="${escape(recipe?.screenshots[0]?.alt ?? title)}" />` : ''}${snapshot.source === 'preview' || notFound || recipe?.listed === false ? '<meta name="robots" content="noindex" />' : ''}<meta name="color-scheme" content="light" /><link rel="manifest" href="/site.webmanifest" /><link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="icon" href="/favicon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin />${assets}</head><body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="/" aria-label="Ohhana home" title="${title}"><img src="/brand/ohhana.svg" alt="Ohhana" width="132" height="29" /></a><nav aria-label="Main navigation"><a href="/browse" ${path === '/browse' ? 'aria-current="page"' : ''}>Browse</a><a href="/create" ${['/create', '/upload'].includes(path) ? 'aria-current="page"' : ''}>Create</a><a href="/account" ${['/account', '/submissions'].includes(path) ? 'aria-current="page"' : ''}>Account</a></nav></header><main id="main">${body}</main><footer class="site-footer"><p>Not affiliated with Meta.</p><div class="footer-links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/report">Report an issue</a></div></footer></body></html>`;
+  // A template's link is shared by its own name and cover; every other page keeps the site's title.
+  const pageTitle = recipe ? `${recipe.title} on Ohhana` : title;
+  const cover = recipe && shareCover(recipe);
+  const shot = recipe?.screenshots[0] && safeImage(recipe.screenshots[0].url);
+  const image = cover ?? (shot || '/brand/og-image.png');
+  const imageAlt = cover ? `${recipe.title} cover` : shot ? recipe.screenshots[0]!.alt : title;
+  const twitter = recipe
+    ? `<meta name="twitter:card" content="summary_large_image" /><meta name="twitter:title" content="${escape(pageTitle)}" /><meta name="twitter:description" content="${escape(description)}" /><meta name="twitter:image" content="https://ohhana.ai${escape(image)}" /><meta name="twitter:image:alt" content="${escape(imageAlt)}" />`
+    : '';
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${escape(pageTitle)}</title><meta name="description" content="${escape(description)}" />${notFound ? '' : `<link rel="canonical" href="https://ohhana.ai${escape(canonical)}" />`}<meta property="og:type" content="website" /><meta property="og:site_name" content="${title}" /><meta property="og:title" content="${escape(pageTitle)}" /><meta property="og:description" content="${escape(description)}" />${notFound ? '' : `<meta property="og:url" content="https://ohhana.ai${escape(canonical)}" />`}<meta property="og:image" content="https://ohhana.ai${escape(image)}" /><meta property="og:image:alt" content="${escape(imageAlt)}" />${twitter}${snapshot.source === 'preview' || notFound || recipe?.listed === false ? '<meta name="robots" content="noindex" />' : ''}<meta name="color-scheme" content="light" /><link rel="manifest" href="/site.webmanifest" /><link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="icon" href="/favicon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin />${assets}</head><body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="/" aria-label="Ohhana home" title="${title}"><img src="/brand/ohhana.svg" alt="Ohhana" width="132" height="29" /></a><nav aria-label="Main navigation"><a href="/browse" ${path === '/browse' ? 'aria-current="page"' : ''}>Browse</a><a href="/create" ${['/create', '/upload'].includes(path) ? 'aria-current="page"' : ''}>Create</a><a href="/account" ${['/account', '/submissions'].includes(path) ? 'aria-current="page"' : ''}>Account</a></nav></header><main id="main">${body}</main><footer class="site-footer"><p>Not affiliated with Meta.</p><div class="footer-links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/report">Report an issue</a></div></footer></body></html>`;
 }
