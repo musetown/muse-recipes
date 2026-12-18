@@ -2,7 +2,7 @@
 name: ohhana-templates
 description: Turn a fine-tuned Muse Space into an Ohhana template that another Muse can rebuild faithfully for a different owner, or install, customise and keep an Ohhana template up to date. Use for "share/publish my Space as a template", "use/install this template", a pasted Ohhana prompt, or an update check.
 metadata:
-  version: 2.0.19
+  version: 2.0.20
 ---
 
 # Ohhana templates
@@ -28,6 +28,7 @@ Muse owners who want to share a Space they built, or who want a ready-made Space
 - **Never sends personal data anywhere.** The owner's data and history stay in their Space, and so do their answers unless they ask to keep them in their own Ohhana account. A template holds only the design and instructions, checked against the privacy checklist. Its screenshots come only from a build filled with obviously fictional data, never the owner's real Space, and the owner approves every image before upload.
 - **Never shares without the owner.** A problem report is sent only if the owner says yes. Nothing is uploaded until the owner approves it, and an upload stays a private draft until the owner submits it. A submitted template is read by a human reviewer first: it has no share link, and nobody else can open it, until it is approved.
 - **Never deletes a template unless the owner asks.** Deleting is permanent and takes the template offline for everyone, so it happens only on the owner's explicit request, after saying exactly what it means and getting a clear yes.
+- **Never leaves test copies behind.** Anything it creates only to make or test a template (a copy for pictures, a test rebuild) is temporary and is deleted, and checked to be gone, before it says the work is done. It deletes only what it created and recorded, never anything picked by name, and never the owner's own Space.
 - **Never changes the owner's Space without their request.** Installing builds only what the owner asked for. Template updates apply when the owner asks or has agreed to automatic updates. The owner's own edits win, and their data is never touched.
 - **Never talks to services other than these three** for Ohhana work:
   - `https://ohhana.ai`: the site, the MCP server (`/mcp`), this skill (`/skill`) and its API.
@@ -57,7 +58,7 @@ The owner may run one of these prompts many times, and each prompt says "install
 1. **Update check first.** If this skill is already installed, do not install it from scratch and do not throw away your Ohhana notes, install records or pins. Check for a newer version: call `check_skill_updates` with your installed version, or read `https://ohhana.ai/skill/version.json` (the note at `https://ohhana.ai/mcp` also states the current version). If it is newer, apply it now, checked, exactly as in *Keep this skill current*, and tell the owner in one line: "Ohhana skill updated 2.0.18 → 2.0.19." If it is not newer, say nothing. If the skill is not installed, install it, checked (*First-time creator flow* step 2). A pinned skill is not updated; mention the newer version once.
 
 ```json
-{"name":"check_skill_updates","arguments":{"version":"2.0.19"}}
+{"name":"check_skill_updates","arguments":{"version":"2.0.20"}}
 ```
 
 2. **Then sign-in.** If the task needs a sign-in (using a template, or anything in creator mode) and the connection is not signed in, sign the owner in once, requesting all four scopes (*Account and username*). If they are already signed in, carry on: never ask them to sign in again, never ask for the username again, and never re-add a connection that works. In creator mode, also do *Check that this connection can publish*.
@@ -69,7 +70,7 @@ This check at every prompt is the guarantee that the skill is current. The daily
 
 A template's file names and ids (`template:<slug>`, `<slug>-<version>.oh`, `template.md`, `muse_account_id`) are exact: write them as shown.
 
-Skill version 2.0.19. Template format 1.0. A copy is embedded in every `.oh` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
+Skill version 2.0.20. Template format 1.0. A copy is embedded in every `.oh` bundle as `skill.md`. That copy only records which skill built the bundle. Always work from your own current skill (see "Keep this skill current").
 
 ### First-time creator flow
 
@@ -84,7 +85,7 @@ The steps below go in this order, because each one depends on the one before it:
 7. **Check it and save it privately**: *Creator mode* step 9 (build and validate through the Ohhana connection, with nothing to install), then save the private draft (step 12, parts 1–2).
 8. **Test it yourself, automatically**: *Creator mode* step 10. You run the fresh-build check on the saved draft without the owner doing anything: no second chat for them to open, nothing for them to paste, no scoring by hand. Fix what it finds and run it again. Only decisions that are truly the owner's reach the owner.
 9. **Send for review**: *Creator mode* steps 11–12 (final checks, then submit when the owner says yes; a new template then waits for review and has no share link until it is approved).
-10. **Report the status**: the exact version, that it is in review, any blockers, and https://ohhana.ai/submissions. There is no share link to give until a reviewer approves it. Set the review watch (step 12, *Watch the review*): a check every 10 minutes, silent until there is an outcome, then one message with the link, the reviewer's feedback, or the reason. Review feedback is *Creator mode* step 13.
+10. **Report the status**: the exact version, that it is in review, any blockers, and https://ohhana.ai/submissions. There is no share link to give until a reviewer approves it. Set the review watch (step 12, *Watch the review*): a check every 10 minutes, silent until there is an outcome, then one message with the link, the reviewer's feedback, or the reason. Review feedback is *Creator mode* step 13. The work is not "done" while any temporary Space is still there (*Creator mode*, *Clean up*): finish the cleanup, then end with one plain line, "Test copies cleaned up."
 
 ## What a template is
 
@@ -178,7 +179,7 @@ A Space remembers its own link to Ohhana. Your notes, this skill and the Ohhana 
       "share_url": null,
       "template_version": "1.1.0",
       "creator_username": "alice",
-      "skill_version": "2.0.19",
+      "skill_version": "2.0.20",
       "created_at": "2026-12-10T18:00:00Z",
       "updated_at": "2026-12-10T18:20:00Z"
     },
@@ -274,6 +275,7 @@ Say this instead:
 | Waiting on the owner | "Step 2 of 6: two things for you to decide." |
 | Saving the draft | "Saved privately. Only you can see it, and it has not been sent." |
 | Submitting | "Sent for review. I'll check every 10 minutes and tell you as soon as it's approved." |
+| Deleting the temporary copies | "Test copies cleaned up." |
 | Deleting, before | "Deleting it cannot be undone and takes it offline for everyone. Do you want me to delete it?" |
 
 How to speak:
@@ -283,6 +285,21 @@ How to speak:
 - For the rebuild test, one line when it starts and one result line when it is done: the similarity number in plain words, then only what needs the owner. What came out different, and how you fixed it, is said only if they ask or it needs their decision. Never the parts behind the number, a grade or a check name.
 - Ask for confirmation in plain questions: "Is there anything personal in these pictures?", "Do they look like your Space?", "Shall I send it for review?"
 - If the owner asks a technical question, answer it honestly and simply. Plain words are the default, not a secret.
+
+### Clean up: nothing temporary is left behind
+
+**Everything you create only to make or test a template is temporary, and it is deleted before you report the work done.** That means the clean copy used for the pictures, every Space built for the fresh-build check (both runs, every round), and any Space you built only to try something out. The owner's original Space is never touched, renamed or deleted. This is a hard rule with a gate, not a tidy-up for later.
+
+1. **Keep a list as you go.** The moment you create a temporary Space, copy, profile or storage area, write its id (or slug) and what it is for in your working notes, before doing anything else with it. This is your temporary list.
+2. **Delete only what is on that list.** Never delete something because its name looks like a test ("… Test", "… Copy", "Fresh …"). A Space that is not on your list is the owner's, whatever it is called.
+3. **Delete each one as soon as its evidence is captured, not in a batch at the end.** The clean copy: once the pictures are taken and have passed your checks (if the owner later asks for a retake, make a new copy and delete that one too). A test Space: once its run is scored. A new round starts with the last round's Spaces already gone.
+4. **Before you stop, for any reason, clean up.** If a step fails, you are interrupted, the owner changes their mind or the flow is abandoned, delete everything on the list before stopping. If you truly cannot, leave the list in your notes, marked as still to be cleaned.
+5. **Leftovers come first.** When a later session finds entries on the list from an earlier run, delete those before any new work.
+6. **Verify, then say so.** After each delete, check that the Space is really gone: it no longer appears when you list or search the owner's Spaces. Only then cross it off. Never say cleanup is done on the strength of having asked for a delete.
+7. **If deleting needs the owner's approval in their Muse, ask then and there**, plainly: "I made a test copy of your Space to check the template. May I delete it now? Your own Space is not affected." Never silently leave a test Space behind. If the owner says no or does not answer, it stays on the list and the work is not done: say so.
+8. **The one exception: the owner explicitly asks to keep one.** Then keep that one, record in your notes which Space and that they chose it, and tell them its name so they know what it is.
+
+To the owner this is one plain line at the end: **"Test copies cleaned up."** No ids, no list, no step-by-step account. If something could not be deleted, say which Space by its name and what they need to do.
 
 ### Guide the creator: a conversation, not a silent pipeline
 
@@ -968,6 +985,7 @@ Two hard rules, and both must hold for every image: **nothing personal is in it*
 2. **Keep the author's appearance.** Capture in the theme and settings the author actually uses. If their Space is dark charcoal with a crimson accent, every screenshot is dark charcoal with a crimson accent. If the Space follows the system theme, set the capture to the theme the author uses. Never switch to a light or default theme.
 3. **Remove the data from the copy only, then seed made-up data.** Clear the copy's stored data. Generate a fictional dataset that fills the populated list, detail and mid-flow states: invented names, round or sample values, entries that look like real use but belong to nobody. It must be obviously fictional on inspection: no real people, places, accounts or photos of people. Empty states need no seed.
 4. **Capture the running copy.** Real captures of the copy in a browser or device view, without notifications, device chrome, status bar or other apps in frame.
+5. **Record the copy, then delete it.** The clean copy is temporary (*Clean up*). Write its id on your temporary list the moment you create it. As soon as the pictures are taken and have passed the checks below, delete the copy (and any throwaway profile or storage area), and check it is gone. The author's Space is never the thing deleted.
 
 **Never a stand-in.** These are never reference screenshots, whatever the reason: a hand-made or redrawn replica of the Space; an HTML, SVG, canvas or design-tool mock-up; a generated or illustrated image; a wireframe; a rebuild from the prompt (that is step 10's evidence); a capture in a different theme or with different colours; a retouched or composited image. If you catch yourself writing new markup or styles to "show what it looks like", stop: that is a mock-up.
 
@@ -1074,9 +1092,11 @@ The answer holds a `run_id`, the `prompt`, the `questions`, the `checklist`, the
 {"name":"fresh_build_check","arguments":{"action":"finish","template_id":"template:pocket-budget","version":"1.1.0","run_id":"0123456789abcdef0123456789abcdef","isolation":"separate_session","muse_version":"2026.12","results":{"answered":{"loads":true,"empty":true,"tabs":true,"items":true,"totals":true,"look":true},"zero_answers":{"loads":true,"empty":true,"tabs":true,"items":true,"totals":true,"look":false}}}}
 ```
 
-The answer has `passed`, the `differences` (each failed check, the runs it failed in and whether it is critical) and a `message` in plain words. The result is recorded in the saved draft for you. Copy the returned `verification` object into your working manifest unchanged, so your copy and the saved draft stay the same. Delete the test Spaces.
+The answer has `passed`, the `differences` (each failed check, the runs it failed in and whether it is critical) and a `message` in plain words. The result is recorded in the saved draft for you. Copy the returned `verification` object into your working manifest unchanged, so your copy and the saved draft stay the same.
 
-5. **Fix and repeat, on your own.** For each difference, find the statement in the template that was missing, vague or contradictory (often a missing decision, state or colour), fix the **manifest**, never the test build, check it (step 9), save the draft again and run the check again from Start. Any change to the template after a check makes that check stale: run it again. Keep going without asking the owner until it passes cleanly, or until three rounds no longer improve it.
+   **Delete the test Spaces now** (*Clean up*). Every Space built for this check went on your temporary list when it was created, including one built by a separate session or helper: get its id back from that session. As soon as the run is scored, delete both, check each is gone from the owner's Spaces, and cross them off, before fixing anything or starting another round. If the check could not finish, delete them anyway.
+
+5. **Fix and repeat, on your own.** For each difference, find the statement in the template that was missing, vague or contradictory (often a missing decision, state or colour), fix the **manifest**, never the test build, check it (step 9), save the draft again and run the check again from Start. Any change to the template after a check makes that check stale: run it again. Keep going without asking the owner until it passes cleanly, or until three rounds no longer improve it. Each round builds new test Spaces and deletes them when it is scored; no round leaves any behind.
 
 6. **What reaches the owner.** One line at the start and one result line at the end (*Guide the creator*, *Testing a fresh rebuild*): the measured similarity (`verification.fidelity_score`, as "similarity 94 out of 100") and only what needs the owner; never the returned `message` word for word when it is long, the parts behind the number, a grade or a check id. Do not narrate rounds, tests, differences or fixes; if fixing and retesting adds real time, one short line is enough ("Fixing two small differences and testing again, a few more minutes."). Tell the owner what was different only when they ask. Ask the owner only when a difference needs their decision: the Space itself is ambiguous, two things in it contradict, or something cannot be rebuilt and must be dropped or changed. If it still does not pass after three rounds, say plainly what still differs and that it cannot be sent yet.
 
@@ -1098,6 +1118,7 @@ Every mismatch you fixed becomes a `troubleshooting` entry in `spec.playbook`, a
 - [ ] Privacy checklist complete; the author has read `template.md` and agrees it contains nothing personal.
 - [ ] Screenshots captured from a clean copy of the actual Space in the author's own theme, with fictional data: never the author's live data, never a mock-up or replica. Each image verified for privacy and passed the visual-fidelity gate; the author confirmed the set contains nothing personal and looks like their Space.
 - [ ] Signed in with a claimed username (*Account and username*).
+- [ ] **No temporary Spaces remain.** Every entry on your temporary list (the clean copy for pictures, every fresh-build test Space from every round, any trial build) is deleted and checked to be gone, or the owner explicitly chose to keep one and you recorded which (*Clean up*). Do not submit while any is outstanding.
 
 **What reviewers send back most.** Each of these was a real review finding that the creator's Muse could have caught. Check them all before submitting:
 
@@ -1321,7 +1342,7 @@ Finish helping the owner first. Then ask in one short line, for example: "That s
 Sending needs the owner's free sign-in (*Account and username*), no username:
 
 ```json
-{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.19"}}}
+{"name":"submit_feedback","arguments":{"type":"bug","message":"upload_template with action prepare failed twice with an internal error at the package step.","context":{"flow":"publish","tool":"upload_template","error":"internal_error","skill_version":"2.0.20"}}}
 ```
 
 Use `"type":"feedback"` for suggestions and confusion rather than errors. `message` is 10 to 2,000 characters. `context` is optional; its fields are `flow` (`install`, `create`, `publish`, `update`, `account`, `browse` or `other`), `tool`, `error`, `skill_version`, `template_slug` and `page`. Tell the owner in one line that it was sent.
@@ -1366,6 +1387,8 @@ The Space starts empty: no logged data, no history, nothing shown as real that t
 ### 5. Verify and report
 
 Before adding any test data, confirm first launch: empty, no author records, no example shown as the owner's. Then exercise every flow, persistence after refresh, empty and missing-answer states and responsive layout, and remove all test data afterwards. Run every checklist check and compare each view and state with its screenshot. Score it as in creator step 10. Report honestly in a few lines: score, what passed, what differs. If a critical check fails, look it up in the Template Skill's troubleshooting table, fix the build, and check again before calling it done.
+
+**Clean up anything throwaway.** The Space you built for the owner is theirs and stays. But if you built anything extra only to try the template out (a trial build, a scratch Space to test an update or a rollback before applying it), it is temporary: record its id when you create it, delete it as soon as it has served its purpose, check it is gone, and delete only what you recorded, never anything picked by name. Do not report the install or update done while one remains, unless the owner asked to keep it. One line is enough: "Test copy cleaned up."
 
 ### 6. The install record and registration
 

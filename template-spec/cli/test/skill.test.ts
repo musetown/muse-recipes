@@ -303,6 +303,44 @@ describe('embedded skill examples', () => {
       expect(checklist, item).toContain(`- [ ] **${item}**`);
   });
 
+  it('makes cleanup of temporary Spaces a gated rule', () => {
+    const start = skill.indexOf('### Clean up: nothing temporary is left behind\n');
+    expect(start).toBeGreaterThan(skill.indexOf('## Creator mode'));
+    expect(start).toBeLessThan(skill.indexOf('### 1. Purpose and non-goals'));
+    const rule = skill.slice(start, skill.indexOf('\n### ', start + 4));
+    for (const line of [
+      'is temporary, and it is deleted before you report the work done',
+      "The owner's original Space is never touched",
+      'Keep a list as you go.',
+      'Delete only what is on that list.',
+      'as soon as its evidence is captured, not in a batch at the end',
+      'Before you stop, for any reason, clean up.',
+      'Leftovers come first.',
+      'Verify, then say so.',
+      'ask then and there',
+      'the owner explicitly asks to keep one',
+      '"Test copies cleaned up."',
+    ])
+      expect(rule, line).toContain(line);
+    expect(skill).toContain('- **Never leaves test copies behind.**');
+    const part = (from: string, to: string) =>
+      skill.slice(skill.indexOf(from), skill.indexOf(to, skill.indexOf(from)));
+    // The clean copy, the fresh-build check, the checklist, the report and installer mode all carry it.
+    expect(part('### 8. Screenshots', '### 9. ')).toContain('Record the copy, then delete it.');
+    expect(part('### 10. The fresh-build check', '### 11. ')).toContain(
+      '**Delete the test Spaces now**',
+    );
+    expect(part('### 11. Publish checklist', '### 12. ')).toContain(
+      '- [ ] **No temporary Spaces remain.**',
+    );
+    expect(part('10. **Report the status**', '\n')).toContain('Test copies cleaned up.');
+    expect(part('## Installer mode', '### 6. The install record')).toContain(
+      '**Clean up anything throwaway.**',
+    );
+    // The update announcement wording is untouched.
+    expect(skill).toContain('"Ohhana skill updated 2.0.0 → 2.1.0: <its changelog summary>."');
+  });
+
   it('deletes a template only on an explicit request and a clear yes', () => {
     const start = skill.indexOf('### 14. Deleting a template\n');
     expect(start).toBeGreaterThan(-1);
